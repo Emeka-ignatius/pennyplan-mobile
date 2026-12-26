@@ -89,6 +89,13 @@ const spacing = {
   touch: "48px",
   nav: "64px",
   gutter: "16px",
+  // Component sizes from DESIGN.md `components` (front matter), so a class can name them: `h-control`, `w-fab`.
+  control: "52px", // button-primary / secondary / destructive, input-field
+  key: "56px", // amount-keypad-key
+  fab: "60px", // fab-add
+  chip: "36px", // chip
+  row: "64px", // entry-row
+  badge: "24px", // channel-badge
 };
 
 /** Elevation (DESIGN.md "Elevation & Depth"); React Native's new architecture draws box shadows. */
