@@ -1,0 +1,10 @@
+# Files copied from penny-plan / penny-plan-backend must stay byte-for-byte identical to their source
+# (test/shared-copies.test.ts checks them against shared-manifest.json). Never convert their line endings.
+test/fixtures/* -text
+lib/money.ts -text
+lib/debts/** -text
+lib/business/** -text
+lib/messages/** -text
+lib/i18n/** -text
+lib/tour/** -text
+shared-manifest.json -text
