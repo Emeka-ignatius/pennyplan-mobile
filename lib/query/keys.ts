@@ -31,4 +31,10 @@ export const keys = {
   activityEntry: (id: string) => ["derived", "activity", "entry", id] as const,
   /** GET /v1/insights/weekly (same name as the web) */
   weeklyDigest: ["derived", "weekly-digest"] as const,
+  // home + quick add
+  /** GET /v1/habits: the logging streak (worked out from entries, so under "derived") */
+  habits: ["derived", "habits"] as const,
+  /** app only: reads of the diary on the phone (SQLite, not the API). Invalidate after a save, an Undo or a sync. */
+  diary: ["diary"] as const,
+  diaryDay: (day: string) => ["diary", "day", day] as const,
 };

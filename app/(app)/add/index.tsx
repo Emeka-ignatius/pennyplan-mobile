@@ -1,7 +1,6 @@
-import { PlaceholderScreen } from "@/components/shell/placeholder-screen";
-import { homeCopyEnglish } from "@/lib/messages/copy";
+import { AddScreen } from "@/components/add/add-screen";
 
-/** Placeholder until the quick-add agent builds it (P2-AddType and friends). */
+/** Quick add (P2-AddType, P2-Income, P2-AddPaste, P2-Confirm). Built in components/add. */
 export default function Add() {
-  return <PlaceholderScreen area={homeCopyEnglish.navAdd} owner="Quick add agent" />;
+  return <AddScreen />;
 }

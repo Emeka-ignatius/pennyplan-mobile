@@ -1,0 +1,244 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ScrollView, View } from "react-native";
+
+import { useLang, useRecentOnPhone } from "@/components/home/hooks";
+import { Button } from "@/components/ui/button";
+import { Sheet, useSheetDraft } from "@/components/ui/sheet";
+import { useToast } from "@/components/ui/toast";
+import { koboToDigits } from "@/lib/keypad";
+import { homeCopy } from "@/lib/messages/copy";
+import { addCopy } from "@/lib/messages-native/add-copy";
+import { getDb } from "@/lib/offline-sync/runtime";
+import { lastAccountQuery, useAccountList, useCategories } from "@/lib/queries/add-lists";
+import { readText, type CaptureResponse } from "@/lib/queries/capture";
+
+import { draftFromCapture, draftOnPhone, needsCard, readOnPhone, savedName, suggestedCategories, withLastAccount, withType, type AddDraft, type EntryType } from "./add-logic";
+import { ConfirmCard } from "./confirm-card";
+import { HowTabs, SheetNote, TypeToggle, type AddWay } from "./parts";
+import { PasteTab } from "./paste-tab";
+import { announceSaved, saveDraft } from "./save-entry";
+import { TypeTab, type Pick } from "./type-tab";
+
+/** How long to wait for the words to be read before saving with what the phone can read itself (3G is slow). */
+export const READ_WAIT_MS = 8_000;
+
+interface QuickAdd {
+  how: AddWay;
+  text: string;
+  pasteText: string;
+  pick: Pick;
+  /** the Confirm Card being checked, and where it came from */
+  card: AddDraft | null;
+  cardFrom: AddWay | null;
+}
+
+const blank = (): QuickAdd => ({ how: "type", text: "", pasteText: "", pick: { type: "EXPENSE", categoryId: null, accountId: null, when: "today", whenTouched: false }, card: null, cardFrom: null });
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("slow")), ms);
+    promise.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(timer);
+        reject(e);
+      },
+    );
+  });
+}
+
+/**
+ * Quick add (the ＋): P2-AddType, P2-Income, P2-AddPaste and P2-Confirm in one sheet. Opened by the nav's ＋ and the Penny
+ * Bar; `/add?type=income` opens on Received, `/add?tab=paste&text=…` on Paste alert with the words in (for the share
+ * target later). `tab=speak` and `tab=receipt` are accepted and open on Type until those ways exist.
+ *
+ * Every entry is saved through the outbox (`saveDraft` → `createEntry`), committed on the phone; the screen never sends
+ * anything itself, so logging works with no signal. Closing keeps the draft (SPEC 13.1 item 9); a failed read or save keeps every word.
+ */
+export function AddScreen() {
+  const lang = useLang();
+  const copy = homeCopy(lang);
+  const words = addCopy(lang);
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const params = useLocalSearchParams<{ type?: string; tab?: string; text?: string }>();
+  const [state, setState, clear] = useSheetDraft<QuickAdd>("quick-add", blank);
+  const [reading, setReading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const { list: categories, nameOf } = useCategories();
+  const accounts = useAccountList();
+  const lastAccountId = useQuery(lastAccountQuery).data ?? null;
+  const recentEntries = useRecentOnPhone();
+  const busy = reading || saving;
+  const closing = useRef(false);
+
+  const patch = (changes: Partial<QuickAdd>) => setState((s) => ({ ...s, ...changes }));
+  const kindOf = (id: string) => categories.find((c) => c.id === id)?.kind;
+
+  // A link may say where to start (Received, Paste alert with words). It never throws away a draft's words.
+  useEffect(() => {
+    setState((s) => {
+      let next = s;
+      if (params.type === "income" || params.type === "expense") {
+        const type: EntryType = params.type === "income" ? "INCOME" : "EXPENSE";
+        next = { ...next, pick: { ...next.pick, type, categoryId: next.pick.categoryId && kindOf(next.pick.categoryId) === type ? next.pick.categoryId : null } };
+      }
+      // tab = type | speak | receipt | paste. Speak and Receipt open on Type until the app can record and take photos.
+      if (params.tab === "paste") next = { ...next, how: "paste", card: null };
+      else if (params.tab === "type" || params.tab === "speak" || params.tab === "receipt") next = { ...next, how: "type", card: null };
+      if (params.text && !next.pasteText) next = { ...next, pasteText: String(params.text).slice(0, 500) };
+      return next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.type, params.tab, params.text]);
+
+  const recent = useMemo(() => suggestedCategories(recentEntries.data ?? [], categories, state.pick.type), [recentEntries.data, categories, state.pick.type]);
+
+  const close = () => {
+    if (closing.current) return;
+    closing.current = true;
+    if (router.canGoBack()) router.back();
+    else router.replace("/home");
+  };
+
+  const setType = (type: EntryType) => {
+    setProblem(null);
+    setState((s) => ({
+      ...s,
+      pick: { ...s.pick, type, categoryId: s.pick.categoryId && kindOf(s.pick.categoryId) === type ? s.pick.categoryId : null },
+      card: s.card ? withType(s.card, type, kindOf) : null,
+    }));
+  };
+
+  /** The person's own choices on the sheet: they always win over a reading. */
+  const picked = (): Partial<AddDraft> => {
+    const p = state.pick;
+    return { type: p.type, ...(p.categoryId ? { categoryId: p.categoryId } : {}), ...(p.accountId ? { accountId: p.accountId } : {}), ...(p.whenTouched ? { when: p.when } : {}) };
+  };
+
+  async function save(draft: AddDraft) {
+    if (saving) return;
+    if (draft.amountKobo === null) return setProblem(copy.noAmount);
+    setProblem(null);
+    setSaving(true);
+    try {
+      const db = await getDb();
+      const entry = await saveDraft(db, { ...draft, amountKobo: draft.amountKobo });
+      const name = savedName(draft.note, nameOf(draft.categoryId), draft.type === "INCOME" ? copy.received : copy.spent);
+      clear();
+      close();
+      void announceSaved({ db, entry, name, captureId: draft.captureId, toast, queryClient, lang });
+    } catch {
+      setProblem(words.saveProblem); // everything typed stays
+      setSaving(false);
+    }
+  }
+
+  async function read(from: AddWay) {
+    if (busy) return;
+    const text = (from === "type" ? state.text : state.pasteText).trim();
+    const onPhone = readOnPhone(text);
+    if (!text || (from === "type" && onPhone.amountKobo === null)) return setProblem(copy.noAmount);
+    setProblem(null);
+    setReading(true);
+    let capture: CaptureResponse | null = null;
+    try {
+      capture = await withTimeout(readText(text), READ_WAIT_MS);
+    } catch {
+      capture = null; // no signal, too slow, or the reader is busy: the phone reads what it can, and nothing typed is lost
+    }
+    setReading(false);
+
+    if (!capture) {
+      const draft = withLastAccount(draftOnPhone(text, picked()), lastAccountId, accounts);
+      // A typed amount is clear enough to keep at once (it sends when the signal is back); a pasted message is checked first.
+      if (from === "type") return save(draft);
+      return patch({ card: draft, cardFrom: from });
+    }
+
+    const read = draftFromCapture(capture, text, picked());
+    const p = state.pick;
+    let draft: AddDraft = { ...read, when: p.whenTouched ? p.when : read.when, amountKobo: read.amountKobo ?? (from === "type" ? onPhone.amountKobo : null) };
+    draft = withLastAccount(draft, lastAccountId, accounts);
+    if (needsCard(capture, from, from === "type" ? onPhone.amountKobo : null)) return patch({ card: draft, cardFrom: from });
+    return save(draft);
+  }
+
+  /** Edit: back to Type with the card's words and amount in the box, and its choices kept. */
+  const edit = () => {
+    const card = state.card;
+    if (!card) return;
+    const digits = koboToDigits(card.amountKobo);
+    const base = card.note.trim() || (state.cardFrom === "type" ? readOnPhone(state.text).words : "");
+    setProblem(null);
+    patch({
+      how: "type",
+      text: [base, digits].filter(Boolean).join(" "),
+      pick: { type: card.type, categoryId: card.categoryId, accountId: card.accountGuessed ? null : card.accountId, when: card.when, whenTouched: true },
+      card: null,
+      cardFrom: null,
+    });
+  };
+
+  const title = state.card ? copy.checkTitle : state.pick.type === "INCOME" ? words.titleIncome : copy.addTitle;
+
+  return (
+    <Sheet open onClose={close} title={title} lang={lang} testID="add-sheet">
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerClassName="pb-1" testID="add-scroll">
+        {state.card ? (
+          <ConfirmCard
+            draft={state.card}
+            onChange={(changes) => patch({ card: { ...state.card!, ...changes } })}
+            onSave={() => void save(state.card!)}
+            onEdit={edit}
+            onUndo={() => {
+              setProblem(null);
+              patch({ card: null, cardFrom: null });
+            }}
+            saving={saving}
+            categories={categories}
+            accounts={accounts}
+            nameOf={nameOf}
+            lang={lang}
+          />
+        ) : (
+          <View>
+            <TypeToggle value={state.pick.type} onChange={setType} labels={{ spent: copy.spent, received: copy.received }} groupLabel={words.typeGroup} />
+            <HowTabs value={state.how} onChange={(how) => { setProblem(null); patch({ how }); }} labels={{ type: copy.tabType, paste: words.tabPaste }} groupLabel={words.howGroup} />
+            {state.how === "type" ? (
+              <TypeTab
+                text={state.text}
+                onText={(text) => patch({ text })}
+                pick={state.pick}
+                onPick={(changes) => patch({ pick: { ...state.pick, ...changes } })}
+                lastAccountId={lastAccountId}
+                recent={recent}
+                all={categories}
+                accounts={accounts}
+                nameOf={nameOf}
+                disabled={busy}
+                lang={lang}
+              />
+            ) : (
+              <PasteTab text={state.pasteText} onText={(pasteText) => patch({ pasteText })} disabled={busy} lang={lang} />
+            )}
+          </View>
+        )}
+        {problem ? <SheetNote testID="add-problem">{problem}</SheetNote> : null}
+        {!state.card ? (
+          state.how === "type" ? (
+            <Button label={copy.save} busyLabel={reading ? copy.quickBusy : copy.saving} busy={busy} onPress={() => void read("type")} className="mt-2.5" testID="add-save" />
+          ) : (
+            <Button label={copy.quickButton} busyLabel={copy.quickBusy} busy={busy} disabled={!state.pasteText.trim()} onPress={() => void read("paste")} className="mt-2.5" testID="add-read" />
+          )
+        ) : null}
+      </ScrollView>
+    </Sheet>
+  );
+}

@@ -1,7 +1,6 @@
-import { PlaceholderScreen } from "@/components/shell/placeholder-screen";
-import { homeCopyEnglish } from "@/lib/messages/copy";
+import { HomeScreen } from "@/components/home/home-screen";
 
-/** Placeholder until the M7 (Home screen agent) builds it from its artboard. */
+/** Home (Main.dc.html), personal mode. Built in components/home so the business Home can reuse its pieces. */
 export default function Home() {
-  return <PlaceholderScreen area={homeCopyEnglish.navHome} owner="M7 (Home screen agent)" />;
+  return <HomeScreen />;
 }
