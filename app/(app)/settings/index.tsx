@@ -1,23 +1,119 @@
-import { View } from "react-native";
+import { router } from "expo-router";
+import { useState } from "react";
+import { Linking, View } from "react-native";
 
-import { PlaceholderScreen } from "@/components/shell/placeholder-screen";
+import { BusinessSettingsRow } from "@/components/settings/business-slot";
+import { BellRing, Info, LifeBuoy, Wallet } from "@/components/settings/icons";
+import { LanguageSheet } from "@/components/settings/language-sheet";
+import { SectionTitle, SettingsPage, useSettingsLang } from "@/components/settings/parts";
+import { initials, remindersOn } from "@/components/settings/settings-logic";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Languages, ShieldCheck } from "@/components/ui/icons";
+import { ListRow } from "@/components/ui/list-row";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Text } from "@/components/ui/text";
+import { webUrl } from "@/lib/auth/config";
 import { useSignOut } from "@/lib/auth/use-sign-out";
-import { homeCopyEnglish } from "@/lib/messages/copy";
-import { settingsCopyEnglish } from "@/lib/messages/settings-copy";
+import { settingsCopy } from "@/lib/messages/settings-copy";
+import { settingsNativeCopy } from "@/lib/messages-native/settings-copy";
+import { currentAppVersion } from "@/lib/queries/app-version";
+import { useMe } from "@/lib/queries/me";
+import { useMoneyPlaces, useNotificationPrefs } from "@/lib/queries/settings";
+import { colour } from "@/theme/colors";
 
 /**
- * Placeholder until the Settings agent builds P5-Settings. It already carries "Sign out" (`useSignOut` from
- * lib/auth/use-sign-out.ts), so the whole sign-in loop can be tried end to end.
+ * Settings (P5-Settings), as one list: who you are, your money, the app. Each row says what it is set to now, so most
+ * of the time you do not have to open it. Every row is backed by something real; nothing is a switch that does nothing
+ * (so no Appearance until dark mode ships, v1.1). "Sign out" keeps lib/auth's own order (`useSignOut`).
  */
 export default function Settings() {
-  const { signOut, busy } = useSignOut();
+  const lang = useSettingsLang();
+  const t = settingsCopy(lang);
+  const n = settingsNativeCopy(lang);
+  const me = useMe();
+  const prefs = useNotificationPrefs();
+  const places = useMoneyPlaces();
+  const { signOut, busy } = useSignOut(lang);
+  const [languageOpen, setLanguageOpen] = useState(false);
+
+  const name = me.data?.name ?? null;
+  const contact = me.data?.email ?? me.data?.phone ?? null;
+  const reminders = prefs.data ? remindersOn(prefs.data) : null;
+  const version = currentAppVersion();
+  const site = webUrl();
+
   return (
-    <View className="flex-1 bg-pp-canvas">
-      <PlaceholderScreen area={homeCopyEnglish.navSettings} owner="Settings agent" />
-      <View className="px-4 pb-10">
-        <Button variant="secondary" label={settingsCopyEnglish.signOut} busy={busy} onPress={() => void signOut()} testID="settings-sign-out" />
-      </View>
-    </View>
+    <SettingsPage title={t.title} lang={lang} testID="settings-screen">
+      <Card variant="list">
+        {me.isPending ? (
+          <View className="min-h-14 flex-row items-center gap-3 py-2 pl-3.5 pr-2.5" testID="settings-profile-loading">
+            <Skeleton className="h-10 w-10 rounded-full" />
+            <View className="flex-1 gap-2">
+              <Skeleton className="h-4 w-2/5" />
+              <Skeleton className="h-3 w-3/5" />
+            </View>
+          </View>
+        ) : !me.data ? null /* could not be read (offline): the rows below still work */ : (
+          <View className="min-h-14 flex-row items-center gap-3 py-2 pl-3.5 pr-2.5" accessible accessibilityLabel={[name, contact].filter(Boolean).join(", ")} testID="settings-profile">
+            <View className="h-10 w-10 items-center justify-center rounded-full bg-pp-hero">
+              <Text variant="label-lg" weight="bold" className="text-pp-on-hero">
+                {initials(name, me.data?.email)}
+              </Text>
+            </View>
+            <View className="min-w-0 flex-1">
+              <Text variant="body-md" weight="semibold" className="text-pp-ink" numberOfLines={1}>
+                {name ?? contact ?? ""}
+              </Text>
+              {name && contact ? (
+                <Text variant="body-sm" className="text-pp-ink-muted" numberOfLines={1}>
+                  {contact}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+        )}
+        <ListRow divided={!!me.data || me.isPending} icon={Languages} title={t.languageLabel} subtitle={lang === "PCM" ? t.languagePCM : t.languageEN} onPress={() => setLanguageOpen(true)} testID="settings-language" />
+        <ListRow divided icon={BellRing} title={t.rowNotifications} subtitle={reminders ? t.rowNotificationsHint(reminders.on, reminders.of) : undefined} onPress={() => router.push("/settings/reminders")} testID="settings-reminders" />
+      </Card>
+
+      <SectionTitle text={t.sectionMoney} />
+      <Card variant="list">
+        <ListRow icon={Wallet} title={t.rowChannels} subtitle={places.data ? t.rowChannelsHint(places.data.length) : undefined} onPress={() => router.push("/settings/channels")} testID="settings-channels" />
+        {/* BUSINESS SETTINGS SLOT: the Business agent fills components/settings/business-slot.tsx (B2-BusinessSettings) */}
+        <BusinessSettingsRow lang={lang} />
+      </Card>
+
+      <SectionTitle text={t.sectionApp} />
+      <Card variant="list">
+        <ListRow icon={ShieldCheck} title={t.rowPrivacy} subtitle={t.rowPrivacyHint} onPress={() => router.push("/settings/privacy")} testID="settings-privacy" />
+        {site ? <ListRow divided icon={LifeBuoy} title={n.helpRow} subtitle={n.helpHint} onPress={() => void Linking.openURL(`${site}/faq`)} testID="settings-help" /> : null}
+        <View className="min-h-14 flex-row items-center gap-3 border-t border-pp-outline py-2 pl-3.5 pr-2.5" accessible testID="settings-about">
+          <View className="h-10 w-10 items-center justify-center rounded-pp-md bg-pp-sunken">
+            <Info size={22} strokeWidth={1.75} color={colour("ink-muted")} />
+          </View>
+          <View className="min-w-0 flex-1">
+            <Text variant="body-md" weight="semibold" className="text-pp-ink">
+              {t.rowAbout}
+            </Text>
+            <Text variant="body-sm" className="text-pp-ink-muted">
+              {version ? n.aboutVersion(version) : t.aboutBody}
+            </Text>
+          </View>
+        </View>
+      </Card>
+
+      <Button
+        variant="ghost"
+        className="mt-3 h-control border border-pp-outline-strong"
+        label={t.signOut}
+        busyLabel={n.signingOut}
+        busy={busy}
+        onPress={() => void signOut()}
+        testID="settings-sign-out"
+      />
+
+      <LanguageSheet open={languageOpen} onClose={() => setLanguageOpen(false)} lang={lang} />
+    </SettingsPage>
   );
 }
