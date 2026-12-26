@@ -1,5 +1,5 @@
 import { Link } from "expo-router";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { Text } from "@/components/ui/text";
 import { homeCopyEnglish } from "@/lib/messages/copy";
@@ -17,10 +17,12 @@ export default function Index() {
         {homeCopyEnglish.allSaved}
       </Text>
       {__DEV__ ? (
-        <Link href="/dev/gallery" className="mt-6 min-h-touch px-4 py-3">
-          <Text variant="label-lg" className="text-pp-brand">
-            /dev/gallery
-          </Text>
+        <Link href="/dev/gallery" asChild>
+          <Pressable accessibilityRole="link" className="mt-6 min-h-touch justify-center px-4">
+            <Text variant="label-lg" className="text-pp-brand">
+              /dev/gallery
+            </Text>
+          </Pressable>
         </Link>
       ) : null}
     </View>

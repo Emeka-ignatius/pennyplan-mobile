@@ -50,6 +50,10 @@ Every detail is part of the product: error wording, button states, empty screens
 - The screens are drawn at 360 × 800 in `../penny-plan/docs/v2/mobile-design/*.dc.html`. Build each screen from its artboard. **Where an artboard and DESIGN.md disagree, DESIGN.md wins** (and the artboard gets fixed).
 - Tokens live in `theme/tokens.js` (mirroring DESIGN.md and the web's `app/globals.css`), and reach NativeWind through `tailwind.config.js`. Class names match the web: `bg-pp-brand`, `text-pp-ink`, `text-body-md`, `rounded-pp-md`, `h-touch`. `pnpm shared:check` fails if a colour drifts from the web.
 - Use tokens only; never hard-code hex values, font sizes or radii in a screen. If a need isn't covered, propose an addition to DESIGN.md first instead of inventing a value.
+- **Use the base components (M4), never raw React Native text:** `components/ui` (Text, Button, TextField, Chip, Card, ListRow, Switch, Skeleton, Divider, Sheet + `useSheetDraft`, Toast via `useToast`, icons) and `components/pp` (AmountKeypad + `useAmountKeypad`, EntryRow, CategoryTile, ChannelBadge, AppHeader, BottomNav, StageScreen). Lint bans `Text`/`TextInput` from `react-native` in `app/` and `components/pp/`, hex colours and raw `fontSize`/`borderRadius` numbers. See them all at `/dev/gallery` in a development build.
+- **Fonts:** Inter, one file per weight (`font-inter`, `-semibold`, `-bold`, `-extrabold`); `<Text variant>` picks the right one and tabular figures for amounts. NativeWind runs with `inlineRem: 16`, so Tailwind's scale is the web's (`p-4` = 16 px).
+- **Unconfirmed spec 13.1 answers** (toast times, keypad layout and "k", sheet drafts, chip target, delete style, the stage button colour, the business-only nav) live in `components/ui/pending-decisions.ts`; change them there only.
+- **Mobile-only words** the web copy lacks go in `lib/messages-native/` (never edit `lib/messages`), to move to the web later.
 - Tailwind scans `app`, `components` and `lib`. A new top-level folder with classes in it must be added to `tailwind.config.js` `content`, or its styles silently disappear.
 
 ## Data layer (how the app talks to the API)
