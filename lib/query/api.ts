@@ -1,6 +1,7 @@
 import type { Middleware } from "openapi-fetch";
 
 import { createApiClient } from "@/lib/api";
+import { getToken, markExpired } from "@/lib/auth/session";
 
 import { ApiProblem } from "./api-problem";
 
@@ -21,22 +22,34 @@ export const SIGNUP_SOURCE_HEADER = "x-signup-source";
 export const SIGNUP_SOURCE = "android-app";
 
 /**
- * The auth hook point: the headers that prove who is signed in.
- *
- * TODO(M5, sign-in): read the Better Auth session token from expo-secure-store and return
- * `{ Authorization: \`Bearer ${token}\` }`. Until then nobody is signed in, so it adds nothing. The token must never
- * be stored anywhere but expo-secure-store, and never logged.
+ * The headers that prove who is signed in: `Authorization: Bearer <token>` while a session exists (M5). The token is
+ * read from the session store (`lib/auth/session.ts`), which mirrors `expo-secure-store`, the only place it is kept.
+ * Never log it.
  */
 export async function authHeaders(): Promise<Record<string, string>> {
-  return {};
+  const token = getToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-/** Adds the app's headers to every request. Exported so tests can check exactly what is sent. */
+/**
+ * Adds the app's headers to every request, and ends the session when the API refuses the token it was sent with (401).
+ * Only a 401 for the CURRENT token counts, so an old call still in flight can never sign out a newer session. The
+ * outbox is never touched: `markExpired` only drops the token, and the "Please sign in" screen takes over.
+ * Exported so tests can check exactly what is sent.
+ */
 export const appHeadersMiddleware: Middleware = {
   async onRequest({ request }) {
     request.headers.set(SIGNUP_SOURCE_HEADER, SIGNUP_SOURCE);
     for (const [name, value] of Object.entries(await authHeaders())) request.headers.set(name, value);
     return request;
+  },
+  async onResponse({ request, response }) {
+    if (response.status === 401) {
+      const sent = request.headers.get("authorization");
+      const token = getToken();
+      if (token && sent === `Bearer ${token}`) await markExpired();
+    }
+    return response;
   },
 };
 

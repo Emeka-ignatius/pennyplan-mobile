@@ -5,6 +5,8 @@
  */
 export const keys = {
   me: ["me"] as const,
+  /** app only: GET /v1/app/version (is this build still supported?) */
+  appVersion: ["app-version"] as const,
   categories: ["categories"] as const,
   categoryList: ["categories", "list"] as const,
   accounts: ["accounts"] as const,
