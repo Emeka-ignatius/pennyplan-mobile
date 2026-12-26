@@ -1,0 +1,103 @@
+// The Activity and Insights reads: the list comes from the phone's diary (never the API), names and numbers from the API.
+import { createEntry } from "@/lib/offline-sync/outbox";
+import type { PennyPlanDb } from "@/lib/offline-sync/db";
+import { keys } from "@/lib/query/keys";
+import { openTestDiary, peek } from "@/test/diary";
+
+let mockDb: PennyPlanDb;
+jest.mock("@/lib/offline-sync/runtime", () => ({ getDb: () => Promise.resolve(mockDb) }));
+
+// eslint-disable-next-line import/first
+import { accountsQuery, activityEntriesQuery, categoriesQuery, deleteEntry, saveEntryChange, undoDelete } from "./activity";
+// eslint-disable-next-line import/first
+import { summaryQuery, weeklyDigestQuery } from "./insights";
+
+const realFetch = globalThis.fetch;
+let seen: string[] = [];
+const respond = (body: unknown) => {
+  globalThis.fetch = (async (request: Request) => {
+    const url = new URL(request.url);
+    seen.push(url.pathname + url.search);
+    return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+  }) as typeof fetch;
+};
+
+beforeEach(async () => {
+  seen = [];
+  mockDb = await openTestDiary();
+});
+afterEach(async () => {
+  globalThis.fetch = realFetch;
+  await mockDb.close();
+});
+
+describe("the Activity list", () => {
+  it("is read from the phone, personal only, newest first, with no network call", async () => {
+    globalThis.fetch = (() => {
+      throw new Error("the list must never call the API");
+    }) as typeof fetch;
+    await createEntry(mockDb, { type: "EXPENSE", amountKobo: 100, note: "older", occurredAt: new Date(Date.now() - 60_000).toISOString() });
+    await createEntry(mockDb, { type: "EXPENSE", amountKobo: 200, note: "newer" });
+    await createEntry(mockDb, { type: "INCOME", amountKobo: 300, note: "sale", businessKind: "SALE" });
+    const q = activityEntriesQuery("personal", 10);
+    expect(q.queryKey).toEqual(["derived", "activity", "entries", "personal", 10]);
+    expect(q.networkMode).toBe("always");
+    expect((await q.queryFn()).map((e) => e.note)).toEqual(["newer", "older"]);
+  });
+
+  it("sits under 'derived', so one refresh after a sync re-reads it", () => {
+    expect(keys.activityEntries("personal", 1).slice(0, 1)).toEqual(keys.derived);
+    expect(keys.activityEntry("x").slice(0, 1)).toEqual(keys.derived);
+  });
+
+  it("edit, delete and Undo each queue a change in the outbox", async () => {
+    const e = await createEntry(mockDb, { type: "EXPENSE", amountKobo: 30_000, note: "bus" });
+    await peek.clearOutbox(mockDb);
+    await saveEntryChange(e.id, { amountKobo: 40_000 });
+    await deleteEntry(e.id);
+    await undoDelete(e.id);
+    expect((await peek.outbox(mockDb)).map((i) => [i.payload.amountKobo, i.payload.deleted])).toEqual([
+      [40_000, false],
+      [40_000, true],
+      [40_000, false],
+    ]);
+  });
+});
+
+describe("names and numbers from the API", () => {
+  it("categories keep only what the screens show", async () => {
+    respond([{ id: "cat_food", name: "Food", kind: "EXPENSE", parentId: null, icon: "x", isDefault: true, sortOrder: 1 }]);
+    expect(await categoriesQuery.queryFn()).toEqual([{ id: "cat_food", name: "Food", kind: "EXPENSE" }]);
+    expect(seen).toEqual(["/v1/categories"]);
+  });
+
+  it("channels say which are archived (still named on old entries, never offered)", async () => {
+    respond([
+      { id: "a", name: "OPay", type: "WALLET", openingBalanceKobo: null, archivedAt: null, createdAt: "" },
+      { id: "b", name: "Old bank", type: "BANK", openingBalanceKobo: null, archivedAt: "2026-01-01T00:00:00.000Z", createdAt: "" },
+    ]);
+    expect(await accountsQuery.queryFn()).toEqual([
+      { id: "a", name: "OPay", archived: false },
+      { id: "b", name: "Old bank", archived: true },
+    ]);
+  });
+
+  it("the summary asks for the period, under the derived key the web uses", async () => {
+    respond({ period: "month" });
+    const q = summaryQuery("month");
+    expect(q.queryKey).toEqual(["derived", "summary", "month"]);
+    await q.queryFn();
+    expect(seen).toEqual(["/v1/insights/summary?period=month"]);
+  });
+
+  it("the weekly digest is under derived too", () => {
+    expect(weeklyDigestQuery.queryKey).toEqual(["derived", "weekly-digest"]);
+  });
+
+  it("no signal is an offline problem the screen shows calmly", async () => {
+    globalThis.fetch = (async () => {
+      throw new TypeError("Network request failed");
+    }) as typeof fetch;
+    await expect(summaryQuery("week").queryFn()).rejects.toMatchObject({ offline: true });
+  });
+});

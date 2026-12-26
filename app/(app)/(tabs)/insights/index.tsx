@@ -1,7 +1,6 @@
-import { PlaceholderScreen } from "@/components/shell/placeholder-screen";
-import { homeCopyEnglish } from "@/lib/messages/copy";
+import { InsightsScreen } from "@/components/insights/insights-screen";
 
-/** Placeholder until the Insights agent builds it from its artboard. */
+/** Insights, light: week or month, from the API's derived numbers (components/insights/insights-screen.tsx). */
 export default function Insights() {
-  return <PlaceholderScreen area={homeCopyEnglish.navInsights} owner="Insights agent" />;
+  return <InsightsScreen />;
 }
