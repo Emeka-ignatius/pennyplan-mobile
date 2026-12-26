@@ -1,9 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
 import { ScrollView, View } from "react-native";
 
 import { dayKey } from "@/components/add/add-logic";
+import { HomeTour } from "@/components/onboarding/home-tour";
 import { noticeSent } from "@/components/add/save-entry";
 import { useToast } from "@/components/ui/toast";
 import { Text } from "@/components/ui/text";
@@ -88,6 +89,8 @@ export function HomeScreen() {
   const accountName = useCallback((id: string | null) => accounts.find((a) => a.id === id)?.name ?? null, [accounts]);
   const openEntry = useCallback((id: string) => router.push({ pathname: "/activity", params: { entry: id } }), []);
 
+  const pennyBarRef = useRef<ComponentRef<typeof View>>(null);
+
   return (
     <View className="flex-1 bg-pp-canvas">
       {offline ? <OfflineBanner pending={pending} lang={lang} /> : null}
@@ -103,18 +106,21 @@ export function HomeScreen() {
 
         <SafeToSpendCard safe={safe.data} budgets={budgets.data} loading={safe.isPending} notCountedKobo={notCounted} wasKobo={wasKobo} onOpenBudgets={() => router.navigate("/budgets")} lang={lang} />
 
-        <PennyBar onOpen={() => router.push("/add")} lang={lang} />
+        <View ref={pennyBarRef} collapsable={false}>
+          <PennyBar onOpen={() => router.push("/add")} lang={lang} />
+        </View>
 
         <TodayList entries={entries} loading={today.isPending} nameOf={nameOf} accountName={accountName} justAddedId={justSaved} onSeeAll={() => router.navigate("/activity")} onOpenEntry={openEntry} lang={lang} now={now} />
 
         {habits.data ? <StreakCard days={habits.data.streak.current} checkedInToday={habits.data.checkedInToday} lang={lang} /> : null}
 
-        {/* HOME TOUR (P1-HomeTour, built by the Onboarding agent): mount <HomeTour /> here. */}
 
         <Text variant="body-sm" className="text-center text-pp-ink-subtle">
           {copy.trustLine}
         </Text>
       </ScrollView>
+      {/* P1-HomeTour (components/onboarding): rings the Penny Bar once per person; draws nothing after. */}
+      <HomeTour targetRef={pennyBarRef} />
     </View>
   );
 }
