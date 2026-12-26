@@ -39,4 +39,9 @@ export const keys = {
   /** app only: reads of the diary on the phone (SQLite, not the API). Invalidate after a save, an Undo or a sync. */
   diary: ["diary"] as const,
   diaryDay: (day: string) => ["diary", "day", day] as const,
+  // budgets + debts
+  /** app only: every debt read from the phone's diary (not the API); under "derived" so a sync refreshes it */
+  debts: ["derived", "debts"] as const,
+  /** app only: one debt and its repayments from the phone's diary */
+  debt: (id: string) => ["derived", "debts", id] as const,
 };

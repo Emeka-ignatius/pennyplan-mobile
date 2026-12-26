@@ -1,7 +1,6 @@
-import { PlaceholderScreen } from "@/components/shell/placeholder-screen";
-import { homeCopyEnglish } from "@/lib/messages/copy";
+import { BudgetsScreen } from "@/components/budgets/budgets-screen";
 
-/** Placeholder until the Budgets agent builds it from its artboard. */
+/** Budgets (P4-Budgets, -BudgetsEmpty, -BudgetNew). The screen lives in components/budgets. */
 export default function Budgets() {
-  return <PlaceholderScreen area={homeCopyEnglish.navBudgets} owner="Budgets agent" />;
+  return <BudgetsScreen />;
 }
