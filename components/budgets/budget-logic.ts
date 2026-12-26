@@ -34,8 +34,11 @@ export const fillPercent = (b: Pick<Budget, "percentUsed">): number => Math.max(
 /** Orange while there is room, amber from "nearly used up" (DESIGN.md: never red for spending). */
 export const barTone = (status: Budget["status"]): "brand" | "warning" => (status === "on_track" ? "brand" : "warning");
 
-/** What is left to spend each remaining day, in whole kobo: the "safe to spend today" figure. Null once money or days run out. */
-export const perDayKobo = (b: Pick<Budget, "remainingKobo" | "daysLeft">): number | null => (b.remainingKobo > 0 && b.daysLeft > 0 ? Math.floor(b.remainingKobo / b.daysLeft) : null);
+/** Down to whole naira, so a daily figure never shows kobo and never says a little more than there is. */
+export const wholeNaira = (kobo: number): number => Math.floor(kobo / 100) * 100;
+
+/** What is left to spend each remaining day, in whole naira: the "safe to spend today" figure. Null once money or days run out. */
+export const perDayKobo = (b: Pick<Budget, "remainingKobo" | "daysLeft">): number | null => (b.remainingKobo > 0 && b.daysLeft > 0 ? wholeNaira(b.remainingKobo / b.daysLeft) : null);
 
 /** One kind line for a budget: pacing well, nearly used up, or over by. */
 export function statusLine(b: Pick<Budget, "status" | "remainingKobo">, copy: Pick<HomeCopy, "budgetOverBy" | "budgetNear" | "budgetPacingWell">): string {

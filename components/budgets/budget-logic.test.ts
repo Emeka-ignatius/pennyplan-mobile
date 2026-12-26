@@ -1,7 +1,7 @@
 import { homeCopyEnglish as copy } from "@/lib/messages/copy";
 import type { Budget } from "@/lib/queries/budgets";
 
-import { barTone, daysInPeriod, defaultPeriod, existing, fillPercent, groupBudgets, hasBothPeriods, perDayKobo, plannedInCategories, statusLine } from "./budget-logic";
+import { barTone, daysInPeriod, defaultPeriod, existing, fillPercent, groupBudgets, hasBothPeriods, perDayKobo, plannedInCategories, statusLine, wholeNaira } from "./budget-logic";
 
 const budget = (over: Partial<Budget> = {}): Budget => ({
   id: "b1",
@@ -50,9 +50,10 @@ describe("budget logic", () => {
     expect(barTone("over")).toBe("warning");
   });
 
-  it("works out safe to spend today from what is left and the days to go, in whole kobo", () => {
+  it("works out safe to spend today from what is left and the days to go, down to whole naira", () => {
     expect(perDayKobo({ remainingKobo: 960_000, daysLeft: 3 })).toBe(320_000);
-    expect(perDayKobo({ remainingKobo: 100_001, daysLeft: 3 })).toBe(33_333);
+    expect(perDayKobo({ remainingKobo: 100_001, daysLeft: 3 })).toBe(33_300);
+    expect(wholeNaira(371_428.57)).toBe(371_400);
     expect(perDayKobo({ remainingKobo: 0, daysLeft: 3 })).toBeNull();
     expect(perDayKobo({ remainingKobo: -80_000, daysLeft: 3 })).toBeNull();
     expect(perDayKobo({ remainingKobo: 5_000, daysLeft: 0 })).toBeNull();

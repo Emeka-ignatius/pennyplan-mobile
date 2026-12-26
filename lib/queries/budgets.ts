@@ -9,7 +9,8 @@ import { keys } from "@/lib/query/keys";
 /**
  * Budgets' API doors, each wrapped once (the same calls as the web's lib/queries/budgets.ts). Budgets are NOT entries: the API
  * works out spent and left from the entries it has, so they are read and changed straight on the API, as the web does, never
- * through the outbox. Reading or changing a budget needs a connection; logging never does.
+ * through the outbox. Reading or changing a budget needs a connection; logging never does. Retries follow the app's QueryClient
+ * (none with no signal or on a 4xx), not the web's `retry: 1`.
  */
 export type Budget = components["schemas"]["BudgetResponse"];
 export type BudgetPeriod = Budget["period"];
@@ -18,7 +19,6 @@ export type ApiCategory = components["schemas"]["CategoryResponse"];
 export const budgetsQuery = {
   queryKey: keys.budgets,
   queryFn: () => unwrap(api.GET("/v1/budgets")),
-  retry: 1,
   staleTime: 60_000,
 };
 
@@ -38,7 +38,6 @@ export const archiveBudget = (id: string) => unwrap(api.DELETE("/v1/budgets/{id}
 export const categoryListQuery = {
   queryKey: keys.categoryList,
   queryFn: () => unwrap(api.GET("/v1/categories")),
-  retry: 1,
   staleTime: 5 * 60_000,
 };
 
