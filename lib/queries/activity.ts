@@ -15,7 +15,8 @@ import { keys } from "@/lib/query/keys";
  * the whole diary (the sync's first catch-up brings it all), so search and filters run on it, as on the web.
  *
  * Edits and deletes go through the outbox (`editEntry`, `removeEntry`, `restoreEntry`): saved on the phone first, sent by
- * the sync. Category and channel names come from the API (GET /v1/categories, GET /v1/accounts).
+ * the sync. Category and channel names come from the API (GET /v1/categories, GET /v1/accounts); their retries follow the
+ * app's QueryClient (none with no signal or on a 4xx).
  */
 
 /** How many entries one screenful reads from the diary; "Show older entries" reads this many more. */
@@ -75,7 +76,6 @@ export const categoriesQuery = {
   queryKey: keys.categories,
   queryFn: async (): Promise<CategoryInfo[]> => (await unwrap(api.GET("/v1/categories"))).map((c) => ({ id: c.id, name: c.name, kind: c.kind })),
   staleTime: 10 * 60_000,
-  retry: 1,
 };
 
 /**
@@ -98,7 +98,6 @@ export const accountsQuery = {
   queryKey: keys.accounts,
   queryFn: async (): Promise<AccountInfo[]> => (await unwrap(api.GET("/v1/accounts"))).map((a) => ({ id: a.id, name: a.name, archived: a.archivedAt !== null })),
   staleTime: 5 * 60_000,
-  retry: 1,
 };
 
 /** The channels to pick from (archived ones left out), and every channel's name, so an old entry still says where it went. */

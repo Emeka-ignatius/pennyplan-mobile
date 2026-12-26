@@ -7,6 +7,8 @@ import { keys } from "@/lib/query/keys";
  * Insights reads the numbers the API works out (weeks Monday to Sunday, days in the person's own time zone), under the
  * `derived` key as on the web, so one `invalidateQueries({ queryKey: keys.derived })` after a sync refreshes them.
  *
+ * Retries follow the app's QueryClient (none with no signal or on a 4xx), so no query here sets its own.
+ *
  * Overlap note: the Home agent may add `lib/queries/derived.ts` with the same summary read; these share the web's names
  * and keys (`keys.summary(period)`), so merging is a move, not a change.
  */
@@ -16,7 +18,6 @@ export type SummaryPeriod = "today" | "week" | "month" | "last_week" | "last_mon
 export const summaryQuery = (period: SummaryPeriod) => ({
   queryKey: keys.summary(period),
   queryFn: () => unwrap(api.GET("/v1/insights/summary", { params: { query: { period } } })),
-  retry: 1,
   staleTime: 60_000,
 });
 
@@ -26,7 +27,6 @@ export const useSummary = (period: SummaryPeriod) => useQuery(summaryQuery(perio
 export const weeklyDigestQuery = {
   queryKey: keys.weeklyDigest,
   queryFn: () => unwrap(api.GET("/v1/insights/weekly")),
-  retry: 1,
   staleTime: 10 * 60_000,
 };
 
