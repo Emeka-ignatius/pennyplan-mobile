@@ -54,7 +54,7 @@ export default function Settings() {
               <Skeleton className="h-3 w-3/5" />
             </View>
           </View>
-        ) : (
+        ) : !me.data ? null /* could not be read (offline): the rows below still work */ : (
           <View className="min-h-14 flex-row items-center gap-3 py-2 pl-3.5 pr-2.5" accessible accessibilityLabel={[name, contact].filter(Boolean).join(", ")} testID="settings-profile">
             <View className="h-10 w-10 items-center justify-center rounded-full bg-pp-hero">
               <Text variant="label-lg" weight="bold" className="text-pp-on-hero">
@@ -73,7 +73,7 @@ export default function Settings() {
             </View>
           </View>
         )}
-        <ListRow divided icon={Languages} title={t.languageLabel} subtitle={lang === "PCM" ? t.languagePCM : t.languageEN} onPress={() => setLanguageOpen(true)} testID="settings-language" />
+        <ListRow divided={!!me.data || me.isPending} icon={Languages} title={t.languageLabel} subtitle={lang === "PCM" ? t.languagePCM : t.languageEN} onPress={() => setLanguageOpen(true)} testID="settings-language" />
         <ListRow divided icon={BellRing} title={t.rowNotifications} subtitle={reminders ? t.rowNotificationsHint(reminders.on, reminders.of) : undefined} onPress={() => router.push("/settings/reminders")} testID="settings-reminders" />
       </Card>
 

@@ -1,0 +1,119 @@
+// P5-Settings: who you are, your money, the app, and "Sign out" through lib/auth's own useSignOut.
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+
+import { settingsCopyEnglish as t } from "@/lib/messages/settings-copy";
+import { settingsNativeCopyEnglish as n } from "@/lib/messages-native/settings-copy";
+
+import { fakeApi, json, ME, place, PREFS, wrap } from "./settings-harness";
+
+const mockPush = jest.fn();
+jest.mock("expo-router", () => ({ router: { push: (...a: unknown[]) => mockPush(...a), back: jest.fn(), replace: jest.fn(), canGoBack: () => true } }));
+const mockSignOut = jest.fn(async () => "signed-out");
+let mockSignOutBusy = false;
+jest.mock("@/lib/auth/use-sign-out", () => ({ useSignOut: () => ({ signOut: mockSignOut, busy: mockSignOutBusy }) }));
+jest.mock("expo-constants", () => ({ __esModule: true, default: { expoConfig: { version: "1.0.0" } } }));
+
+// eslint-disable-next-line import/first
+import Settings from "@/app/(app)/settings/index";
+
+let api: ReturnType<typeof fakeApi>;
+const ROUTES = {
+  "GET /v1/me": () => json(200, ME),
+  "GET /v1/notifications/preferences": () => json(200, PREFS),
+  "GET /v1/accounts": () => json(200, [place("a1", "OPay", "WALLET"), place("a2", "Cash", "CASH"), { ...place("a3", "Old bank", "BANK"), archivedAt: "2026-11-02T00:00:00Z" }]),
+};
+
+beforeEach(() => {
+  mockPush.mockClear();
+  mockSignOut.mockClear();
+  mockSignOutBusy = false;
+  delete process.env.EXPO_PUBLIC_WEB_URL;
+});
+afterEach(() => api?.restore());
+
+describe("Settings", () => {
+  it("shows the person, what each setting is set to now, and the version", async () => {
+    api = fakeApi(ROUTES);
+    await render(wrap(<Settings />));
+    expect(await screen.findByText("Ada Okafor")).toBeTruthy();
+    expect(screen.getByText("ada.okafor@gmail.com")).toBeTruthy();
+    expect(screen.getByText("AO")).toBeTruthy();
+    expect(within(screen.getByTestId("settings-language")).getByText(t.languageEN)).toBeTruthy();
+    expect(await screen.findByText(t.rowNotificationsHint(3, 5))).toBeTruthy();
+    expect(await screen.findByText(t.rowChannelsHint(2))).toBeTruthy(); // the hidden (archived) one is not counted
+    expect(screen.getByText(n.aboutVersion("1.0.0"))).toBeTruthy();
+    expect(screen.getByText(t.rowPrivacy)).toBeTruthy();
+  });
+
+  it("while the person is loading, a quiet placeholder shows instead of an empty name", async () => {
+    api = fakeApi({ ...ROUTES, "GET /v1/me": () => new Promise(() => undefined) });
+    await render(wrap(<Settings />));
+    expect(screen.getByTestId("settings-profile-loading")).toBeTruthy();
+    expect(screen.getByText(t.rowPrivacy)).toBeTruthy(); // the rest of the list is usable
+  });
+
+  it("offline, every row still opens; only the 'set to now' lines are missing (no alarm)", async () => {
+    api = fakeApi({ "GET /v1/me": () => "offline", "GET /v1/notifications/preferences": () => "offline", "GET /v1/accounts": () => "offline" });
+    await render(wrap(<Settings />));
+    await waitFor(() => expect(screen.queryByTestId("settings-profile-loading")).toBeNull(), { timeout: 4000 });
+    expect(screen.queryByTestId("settings-profile")).toBeNull();
+    expect(screen.queryByText(/of 5 on/)).toBeNull();
+    await fireEvent.press(screen.getByTestId("settings-reminders"));
+    expect(mockPush).toHaveBeenCalledWith("/settings/reminders");
+    await fireEvent.press(screen.getByTestId("settings-channels"));
+    expect(mockPush).toHaveBeenCalledWith("/settings/channels");
+    await fireEvent.press(screen.getByTestId("settings-privacy"));
+    expect(mockPush).toHaveBeenCalledWith("/settings/privacy");
+  });
+
+  it("Sign out goes through lib/auth's useSignOut, and shows it is busy", async () => {
+    api = fakeApi(ROUTES);
+    await render(wrap(<Settings />));
+    await fireEvent.press(screen.getByTestId("settings-sign-out"));
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("Sign out is disabled with 'Signing out…' while it runs", async () => {
+    mockSignOutBusy = true;
+    api = fakeApi(ROUTES);
+    await render(wrap(<Settings />));
+    const button = screen.getByTestId("settings-sign-out");
+    expect(button.props.accessibilityState).toMatchObject({ busy: true, disabled: true });
+    expect(within(button).getByText(n.signingOut)).toBeTruthy();
+  });
+
+  it("language: only English and Pidgin, saved to the account, and every screen switches", async () => {
+    let language = "EN";
+    api = fakeApi({ ...ROUTES, "GET /v1/me": () => json(200, { ...ME, language }), "PATCH /v1/me": (call) => ((language = (call.body as { language: string }).language), json(200, { ...ME, language })) });
+    await render(wrap(<Settings />));
+    await screen.findByText("Ada Okafor");
+    await fireEvent.press(screen.getByTestId("settings-language"));
+    expect(screen.getByTestId("language-EN")).toBeTruthy();
+    expect(screen.getByTestId("language-PCM")).toBeTruthy();
+    expect(screen.queryByTestId("language-YO")).toBeNull();
+    await fireEvent.press(screen.getByTestId("language-PCM"));
+    await waitFor(() => expect(api.sent("PATCH", "/v1/me")).toEqual([{ method: "PATCH", path: "/v1/me", body: { language: "PCM" } }]));
+    // the person is read again, and the hub now speaks Pidgin
+    expect(await screen.findByText("Pidgin")).toBeTruthy();
+  });
+
+  it("a language that could not be saved says so in the sheet, calmly", async () => {
+    api = fakeApi({ ...ROUTES, "PATCH /v1/me": () => "offline" });
+    await render(wrap(<Settings />));
+    await screen.findByText("Ada Okafor");
+    await fireEvent.press(screen.getByTestId("settings-language"));
+    await fireEvent.press(screen.getByTestId("language-PCM"));
+    expect(await screen.findByTestId("language-problem")).toBeTruthy();
+    expect(screen.getByText(/No connection right now/)).toBeTruthy();
+  });
+
+  it("Help opens the website's questions page, only when the website is known", async () => {
+    api = fakeApi(ROUTES);
+    const view = await render(wrap(<Settings />));
+    expect(screen.queryByTestId("settings-help")).toBeNull();
+    process.env.EXPO_PUBLIC_WEB_URL = "https://www.pennyplan.test/";
+    await view.rerender(wrap(<Settings />));
+    expect(screen.getByTestId("settings-help")).toBeTruthy();
+    expect(screen.getByText(n.helpHint)).toBeTruthy();
+  });
+});
