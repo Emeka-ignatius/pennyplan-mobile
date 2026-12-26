@@ -25,12 +25,13 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#111C2E",
+          "backgroundColor": "#1A2B3D",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 120
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true

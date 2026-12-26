@@ -1,30 +1,20 @@
-import { Link } from "expo-router";
-import { Pressable, View } from "react-native";
-
-import { Text } from "@/components/ui/text";
-import { homeCopyEnglish } from "@/lib/messages/copy";
+import { GateRedirect } from "@/components/shell/gate-redirect";
+import { SplashView } from "@/components/shell/splash-view";
+import { GATE_HOME } from "@/lib/auth/gate";
+import { useGate } from "@/lib/auth/gate-context";
 
 /**
- * Placeholder route (M0). It only proves the scaffold works: NativeWind classes from the PennyPlan tokens, and words
- * from `lib/messages`. The real Home is built in M7 from its artboard. In development it links to the component
- * gallery (/dev/gallery).
+ * "/": the hub. Shows the splash while the app reads who is signed in, then sends the person where the gate says
+ * (lib/auth/gate.ts `GATE_HOME`). Expo Router also lands here whenever the route on screen stops being allowed (signed
+ * in, signed out, session ended, update required). The dev gallery is at /dev/gallery in development builds.
  */
 export default function Index() {
+  const href = GATE_HOME[useGate()];
+  // The splash stays drawn underneath while the redirect happens, so nothing flashes.
   return (
-    <View className="flex-1 items-center justify-center bg-pp-canvas px-gutter">
-      <Text variant="headline-md">{homeCopyEnglish.hello(null)}</Text>
-      <Text variant="body-md" className="mt-2 text-pp-ink-muted">
-        {homeCopyEnglish.allSaved}
-      </Text>
-      {__DEV__ ? (
-        <Link href="/dev/gallery" asChild>
-          <Pressable accessibilityRole="link" className="mt-6 min-h-touch justify-center px-4">
-            <Text variant="label-lg" className="text-pp-brand">
-              /dev/gallery
-            </Text>
-          </Pressable>
-        </Link>
-      ) : null}
-    </View>
+    <>
+      <SplashView />
+      {href ? <GateRedirect href={href} /> : null}
+    </>
   );
 }

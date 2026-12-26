@@ -60,3 +60,7 @@ export { default as Languages } from "lucide-react-native/icons/languages";
 export { default as ListFilter } from "lucide-react-native/icons/list-filter";
 export { default as ArrowLeftRight } from "lucide-react-native/icons/arrow-left-right";
 export { default as FileText } from "lucide-react-native/icons/file-text";
+
+// Sign-in (M5). Not in DESIGN.md's approved map yet (reported to the lead): the web's sign-in uses the same two.
+export { default as MailCheck } from "lucide-react-native/icons/mail-check";
+export { default as ShieldCheck } from "lucide-react-native/icons/shield-check";
