@@ -4,9 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 
 import { dayKey } from "@/components/add/add-logic";
+import { noticeSent } from "@/components/add/save-entry";
+import { useToast } from "@/components/ui/toast";
 import { Text } from "@/components/ui/text";
 import { usePhone } from "@/lib/auth/phone";
 import { homeCopy } from "@/lib/messages/copy";
+import { getDb } from "@/lib/offline-sync/runtime";
 import { keys } from "@/lib/query/keys";
 import { useAccountList, useCategories } from "@/lib/queries/add-lists";
 import { useBudgets, useHabits, useSafeToSpend } from "@/lib/queries/home-derived";
@@ -36,6 +39,7 @@ export function HomeScreen() {
   const phone = usePhone();
   const online = useOnline();
   const queryClient = useQueryClient();
+  const toast = useToast();
   const safe = useSafeToSpend();
   const budgets = useBudgets();
   const habits = useHabits();
@@ -58,6 +62,14 @@ export function HomeScreen() {
     void queryClient.invalidateQueries({ queryKey: keys.diary });
     if (phone.sync === "saved") void queryClient.invalidateQueries({ queryKey: keys.derived });
   }, [phone.sync, phone.pending, queryClient]);
+
+  // The diary was read again: anything quick add saved that the server now has says "saved" and is confirmed.
+  useEffect(() => {
+    if (!today.data) return;
+    void getDb()
+      .then((db) => noticeSent({ db, toast, queryClient, lang }))
+      .catch(() => undefined);
+  }, [today.data, toast, queryClient, lang]);
 
   // The "Was ₦… before this spend" line lasts as long as the save's toast; redraw when it ends.
   const justSaved = lastSave();

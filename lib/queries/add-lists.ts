@@ -62,7 +62,6 @@ export const categoriesQuery = {
     return list;
   },
   staleTime: 10 * 60_000,
-  retry: 1,
 };
 
 export function useCategories() {
@@ -78,22 +77,25 @@ export function useCategories() {
   }, [everything]);
 }
 
-/** GET /v1/accounts (not archived), kept on the phone. Labels only: PennyPlan never links or reads a bank. */
+/**
+ * GET /v1/accounts (not archived), kept on the phone. Labels only: PennyPlan never links or reads a bank. Same key and the
+ * same data as Settings' `moneyPlacesQuery` (lib/queries/settings.ts on feat/mobile), so the two share one cache entry
+ * and can be folded into one at merge.
+ */
 export const accountsQuery = {
   queryKey: keys.accounts,
-  queryFn: async (): Promise<AccountInfo[]> => {
-    const list = (await unwrap(api.GET("/v1/accounts"))).filter((a) => !a.archivedAt).map(({ id, name, type }) => ({ id, name, type }));
-    void save(ACCOUNTS_KEY, JSON.stringify(list));
+  queryFn: async () => {
+    const list = (await unwrap(api.GET("/v1/accounts"))).filter((a) => !a.archivedAt);
+    void save(ACCOUNTS_KEY, JSON.stringify(list.map(({ id, name, type }) => ({ id, name, type }))));
     return list;
   },
   staleTime: 5 * 60_000,
-  retry: 1,
 };
 
 export function useAccountList(): AccountInfo[] {
   const saved = useQuery(savedQuery<AccountInfo[]>(ACCOUNTS_KEY));
   const server = useQuery(accountsQuery);
-  return useMemo(() => server.data ?? saved.data ?? [], [server.data, saved.data]);
+  return useMemo(() => server.data?.map(({ id, name, type }) => ({ id, name, type })) ?? saved.data ?? [], [server.data, saved.data]);
 }
 
 /** The place money came from last time, so the next entry starts there ("We used your last one"). */

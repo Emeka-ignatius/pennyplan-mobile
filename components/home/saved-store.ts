@@ -9,6 +9,10 @@ export interface SavedHere {
   id: string;
   amountKobo: number;
   type: "EXPENSE" | "INCOME";
+  /** what its toast calls it ("Rice") */
+  name: string;
+  /** the reading it came from, confirmed to the API once the entry is sent */
+  captureId: string | null;
   /** Date.now() when this phone saw the server take it; until the server's numbers are newer than this, it is still counted */
   syncedAt: number | null;
 }

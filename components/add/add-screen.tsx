@@ -55,10 +55,10 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 /**
  * Quick add (the ＋): P2-AddType, P2-Income, P2-AddPaste and P2-Confirm in one sheet. Opened by the nav's ＋ and the Penny
  * Bar; `/add?type=income` opens on Received, `/add?tab=paste&text=…` on Paste alert with the words in (for the share
- * target later).
+ * target later). `tab=speak` and `tab=receipt` are accepted and open on Type until those ways exist.
  *
- * Every entry is saved through the outbox (`saveDraft` → `createEntry`), committed on the phone before any network call,
- * so logging works with no signal. Closing keeps the draft (SPEC 13.1 item 9); a failed read or save keeps every word.
+ * Every entry is saved through the outbox (`saveDraft` → `createEntry`), committed on the phone; the screen never sends
+ * anything itself, so logging works with no signal. Closing keeps the draft (SPEC 13.1 item 9); a failed read or save keeps every word.
  */
 export function AddScreen() {
   const lang = useLang();
@@ -89,7 +89,9 @@ export function AddScreen() {
         const type: EntryType = params.type === "income" ? "INCOME" : "EXPENSE";
         next = { ...next, pick: { ...next.pick, type, categoryId: next.pick.categoryId && kindOf(next.pick.categoryId) === type ? next.pick.categoryId : null } };
       }
+      // tab = type | speak | receipt | paste. Speak and Receipt open on Type until the app can record and take photos.
       if (params.tab === "paste") next = { ...next, how: "paste", card: null };
+      else if (params.tab === "type" || params.tab === "speak" || params.tab === "receipt") next = { ...next, how: "type", card: null };
       if (params.text && !next.pasteText) next = { ...next, pasteText: String(params.text).slice(0, 500) };
       return next;
     });

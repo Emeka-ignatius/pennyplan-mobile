@@ -12,7 +12,6 @@ import { keys } from "@/lib/query/keys";
 export const safeToSpendQuery = {
   queryKey: keys.safeToSpend,
   queryFn: () => unwrap(api.GET("/v1/budgets/safe-to-spend")),
-  retry: 1,
   staleTime: 60_000,
 };
 export const useSafeToSpend = () => useQuery(safeToSpendQuery);
@@ -21,7 +20,6 @@ export const useSafeToSpend = () => useQuery(safeToSpendQuery);
 export const budgetsQuery = {
   queryKey: keys.budgets,
   queryFn: () => unwrap(api.GET("/v1/budgets")),
-  retry: 1,
   staleTime: 60_000,
 };
 export const useBudgets = () => useQuery(budgetsQuery);
@@ -30,7 +28,6 @@ export const useBudgets = () => useQuery(budgetsQuery);
 export const habitsQuery = {
   queryKey: keys.habits,
   queryFn: () => unwrap(api.GET("/v1/habits")),
-  retry: 1,
   staleTime: 60_000,
 };
 export const useHabits = () => useQuery(habitsQuery);

@@ -55,7 +55,13 @@ export const SafeToSpendCard = memo(function SafeToSpendCard({ safe, budgets, lo
   const copy = homeCopy(lang);
   const words = homeNativeCopy(lang);
 
-  if (loading && !safe) return <Skeleton className="h-44 rounded-pp-xl" />;
+  if (loading && !safe) {
+    return (
+      <View testID="safe-loading">
+        <Skeleton className="h-44 rounded-pp-xl" />
+      </View>
+    );
+  }
 
   if (!safe) {
     return (

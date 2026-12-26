@@ -184,6 +184,7 @@ export function suggestedCategories(entries: readonly { categoryId: string | nul
 /** The words a saved entry is called by in a toast: the person's own words first ("Rice"), then the category. */
 export function savedName(note: string, categoryName: string | null, fallback: string): string {
   const words = note.trim();
-  if (words) return words.length > 24 ? `${words.slice(0, 23)}…` : words.charAt(0).toUpperCase() + words.slice(1);
-  return categoryName ?? fallback;
+  if (!words) return categoryName ?? fallback;
+  const named = words.charAt(0).toUpperCase() + words.slice(1);
+  return named.length > 24 ? `${named.slice(0, 22).trimEnd()}…` : named;
 }

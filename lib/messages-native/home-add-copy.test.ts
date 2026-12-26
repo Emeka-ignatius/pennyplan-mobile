@@ -5,7 +5,7 @@ import { homeNativeCopy } from "./home-copy";
 
 type Book = Record<string, unknown>;
 const lines = (book: Book) =>
-  Object.values(book).flatMap((v) => (typeof v === "function" ? [(v as (a: unknown, b: unknown) => string)(2, "₦300")] : [v as string]));
+  Object.values(book).flatMap((v) => (typeof v === "function" ? [(v as (a: unknown, b: unknown) => string)("2", "₦300")] : [v as string]));
 
 describe.each([
   ["home", homeNativeCopy],
