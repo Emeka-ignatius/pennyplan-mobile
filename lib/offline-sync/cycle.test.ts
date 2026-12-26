@@ -36,7 +36,7 @@ describe("one sync cycle", () => {
   it("catches up with entries and debts from elsewhere when nothing of ours is waiting", async () => {
     const e = await fromAnotherPhone(4_200);
     await server.sendDebts([{ kind: "debt", id: "d-1", direction: "I_OWE", personName: "Tunde", initialKobo: 9_000, clientUpdatedAt: new Date().toISOString(), deleted: false }]);
-    expect(await runSyncCycle(db, ME, server.deps)).toEqual({ state: "nothing" });
+    expect(await runSyncCycle(db, ME, server.deps)).toEqual({ state: "nothing", pulled: 2 }); // one entry, one debt
     expect((await recentEntries(db)).map((x) => x.id)).toEqual([e.id]);
     expect((await listDebts(db)).map((v) => [v.debt.personName, v.figures.remainingKobo])).toEqual([["Tunde", 9_000]]);
     expect(await peek.meta(db, PULLED_UNTIL_KEY)).toBeDefined();
@@ -65,6 +65,12 @@ describe("one sync cycle", () => {
     await runSyncCycle(db, ME, server.deps);
     expect(await listDebts(db)).toEqual([]);
     expect((await peek.debt(db, d.id))?.deleted).toBe(true);
+  });
+
+  it("says how much the catch-up brought (so the app refreshes its numbers), and nothing when it brought nothing", async () => {
+    await fromAnotherPhone(4_200);
+    expect(await runSyncCycle(db, ME, server.deps)).toEqual({ state: "nothing", pulled: 1 });
+    expect(await runSyncCycle(db, ME, server.deps)).toEqual({ state: "nothing" }); // the same again: nothing new
   });
 
   it("calls are shared: two at once make one run", async () => {

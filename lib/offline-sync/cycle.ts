@@ -21,7 +21,8 @@ export interface SyncDeps {
  *  2. only when nothing of ours was waiting (opening the app, reconnecting), catch up with what changed elsewhere: entries through
  *     `GET /v1/entries/changes`, then debts through `GET /v1/debts`, merged so unsent and newer local work always wins.
  * Nothing is sent or pulled unless the diary belongs to the person signed in now (`userId`, read again before each call).
- * A failed catch-up is quiet: what was merged stays, and it resumes next time.
+ * A failed catch-up is quiet: what was merged stays, and it resumes next time. When the catch-up changed anything on the phone the
+ * outcome says how much (`{ state: "nothing", pulled }`), so the app knows to refresh what it worked out from the diary.
  */
 export function runSyncCycle(db: PennyPlanDb, userId: NonNullable<SyncOptions["userId"]>, deps: SyncDeps): Promise<SyncOutcome> {
   return shareSync(db, async () => {
@@ -33,17 +34,19 @@ export function runSyncCycle(db: PennyPlanDb, userId: NonNullable<SyncOptions["u
       if (await sessionCheck(db, userId)) throw new Error("The session changed; the catch-up stops.");
       return deps.fetchChanges(query);
     };
+    let pulled = 0;
     try {
-      await pullChanges(db, guarded);
+      pulled += await pullChanges(db, guarded);
     } catch {
-      // no signal, or signed out part way: what was merged stays, and the next pull resumes
+      // no signal, or signed out part way: what was merged stays, and the next pull resumes (pages merged before the drop are not
+      // counted here; the next cycle that brings anything refreshes the numbers)
     }
     try {
-      if (!(await sessionCheck(db, userId))) await mergeServerDebts(db, await deps.fetchDebts(), before);
+      if (!(await sessionCheck(db, userId))) pulled += await mergeServerDebts(db, await deps.fetchDebts(), before);
     } catch {
       // same: a new phone fills its debts the next time it can reach the server
     }
-    return result;
+    return pulled > 0 ? { state: "nothing", pulled } : result;
   });
 }
 

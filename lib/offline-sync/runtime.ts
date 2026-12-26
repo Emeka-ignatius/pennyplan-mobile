@@ -10,7 +10,7 @@ import { MAIN_DB, PennyPlanDb } from "./db";
 import { outboxCounts } from "./outbox";
 import type { SqlConnection, SqlDriver, SqlValue } from "./sql";
 import type { SyncOutcome } from "./sync";
-import { startSyncTriggers } from "./triggers";
+import { startSyncTriggers, type SyncTriggers } from "./triggers";
 
 /**
  * The phone's side of the diary: `expo-sqlite` files in the app's private storage, `expo-network` for the connection hint, and
@@ -84,9 +84,10 @@ export function subscribeForeground(onForeground: () => void): () => void {
 /**
  * Starts syncing for the person signed in: once now, on reconnect, on foreground, and with growing pauses while something waits.
  * Call it only AFTER `claimPhone(db, userId)` returned "ok". `getUserId` must read the session as it is NOW (null once signed out),
- * so a change of session stops sending between batches. Returns the function that stops it (call it first when signing out).
+ * so a change of session stops sending between batches. Returns the function that stops it (call it first when signing out), with
+ * `request()` attached: a sync asked for after a change was saved (screens reach it through `requestSync()` in lib/auth/phone.ts).
  */
-export function startOfflineSync(db: PennyPlanDb, getUserId: () => string | null, onOutcome?: (outcome: SyncOutcome) => void): () => void {
+export function startOfflineSync(db: PennyPlanDb, getUserId: () => string | null, onOutcome?: (outcome: SyncOutcome) => void): SyncTriggers {
   return startSyncTriggers({
     runCycle: async () => (getUserId() ? runSyncCycle(db, getUserId, { sendEntries, sendDebts, fetchChanges: fetchEntryChanges, fetchDebts }) : undefined),
     pendingCount: async () => (await outboxCounts(db)).pending,
@@ -96,7 +97,10 @@ export function startOfflineSync(db: PennyPlanDb, getUserId: () => string | null
   });
 }
 
-/** "Send now" on the "On this phone" screen: one sync, at once, sharing a running one. */
+/**
+ * One sync, at once, sharing a running one. It does NOT update the phone's sync mark or end an expired session: screens call
+ * `requestSync()` from lib/auth/phone.ts instead (it goes through the triggers, the backoff and the sign-in handling).
+ */
 export function sendNow(db: PennyPlanDb, getUserId: () => string | null): Promise<SyncOutcome> {
   return runSyncCycle(db, getUserId, { sendEntries, sendDebts, fetchChanges: fetchEntryChanges, fetchDebts });
 }
