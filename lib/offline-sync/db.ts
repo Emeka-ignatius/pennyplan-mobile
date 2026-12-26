@@ -1,7 +1,7 @@
 import type { components } from "@/lib/api/schema";
 import type { BusinessCategory, BusinessKind } from "@/lib/business/business-fields";
 
-import { migrate } from "./schema";
+import { migrate, MIGRATIONS, type Migration } from "./schema";
 import { SqlDb, type Queryable, type SqlDriver, type SqlValue } from "./sql";
 
 /** The entry as the API's sync endpoint wants it. Generated from the API contract, never hand-written. */
@@ -124,12 +124,12 @@ export class PennyPlanDb {
    * Opens (or creates) a diary file and brings its format up to date. Durability first: the write-ahead log with `synchronous=FULL`
    * means a committed change survives a force-quit AND the phone losing power.
    */
-  static async open(driver: SqlDriver, name: string = MAIN_DB): Promise<PennyPlanDb> {
+  static async open(driver: SqlDriver, name: string = MAIN_DB, steps: readonly Migration[] = MIGRATIONS): Promise<PennyPlanDb> {
     const sql = new SqlDb(await driver.open(name));
     try {
       await sql.exec("PRAGMA journal_mode = WAL");
       await sql.exec("PRAGMA synchronous = FULL");
-      await migrate(sql);
+      await migrate(sql, steps); // (steps: only tests pass their own, to prove a future step carries every row)
     } catch (error) {
       await sql.close().catch(() => undefined);
       throw error;

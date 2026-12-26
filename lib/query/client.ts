@@ -7,7 +7,8 @@ import { ApiProblem } from "./api-problem";
  * The app's one QueryClient (made once in app/_layout.tsx).
  * - No retry when there is no signal or the API said no (4xx): retrying cannot help and only drains a 3G battery.
  * - Data stays fresh for 30 s, so moving between screens on a slow phone does not refetch everything.
- * TODO(M6, offline outbox): wire TanStack's onlineManager to the phone's network state.
+ * - "Online" follows the phone's network: `watchNetwork()` in `lib/offline-sync/runtime.ts` (started in app/_layout.tsx). It is a hint
+ *   only; the outbox syncs on reconnect and foreground whatever it says (`startOfflineSync`).
  */
 export function createQueryClient(): QueryClient {
   return new QueryClient({
