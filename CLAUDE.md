@@ -1,0 +1,93 @@
+# pennyplan-mobile - CLAUDE.md
+STRICT: no
+
+## What this repo is
+The **PennyPlan Android app** (Expo, React Native): the native half of PennyPlan v2, a non-custodial expense diary for people with low and irregular incomes. Android first, on the Play Store; iPhone later from the same code. Plan and scope: `../penny-plan/docs/v2/SPEC_MOBILE_APP_Latest.md`.
+
+## The non-custodial rule (hard)
+PennyPlan **never holds, moves, collects, saves or lends money**. The app records money only, and no screen, word or store listing may imply otherwise. A task that would change this is stopped and raised at PRD review, not built.
+
+## What lives where
+| This repo (`pennyplan-mobile`) | `penny-plan` (web) | `penny-plan-backend` (API) |
+| --- | --- | --- |
+| Expo app: screens, SQLite outbox, generated API client, widget, share target, push | Next.js PWA | API, workers, Prisma, OpenAPI spec |
+
+- **The API contract is the boundary.** Types come from the API's OpenAPI spec via `pnpm api:generate`. Never hand-write or hand-copy a request/response type.
+- **One repo at a time.** Never edit the web or API repo from here. If a change needs the API, the API change ships first and this repo's change follows as a separate task.
+- The app calls the API **directly** (no proxy) at `EXPO_PUBLIC_API_URL`; every path is under `/v1`.
+- **Shared code is copied, never imported** (decision D5): see "Shared copies" below.
+
+## Stack
+Expo SDK 58 (managed workflow, Continuous Native Generation, new architecture, Hermes), React Native 0.88, React 19, **Expo Router**, TypeScript strict, **NativeWind 4** (Tailwind 3) for styling, **TanStack Query** for server state, `expo-sqlite` for the diary and outbox (M6), `expo-secure-store` for the sign-in token (M5). Jest (`jest-expo`). pnpm 10 with `node-linker=hoisted`.
+
+Expo changes a lot between SDKs: before using an Expo or React Native API, check the docs for SDK 58 (`npx @expo/agent-cli docs:search <query>`, or `https://docs.expo.dev/versions/v58.0.0/`), not memory. Add Expo packages at the SDK's version (`npx expo install <pkg>`, or the version in `expo/bundledNativeModules.json`). Never create or edit `android/` or `ios/` by hand; they are generated (and git-ignored). Configure native behaviour in `app.json` and config plugins.
+
+## Commands
+```bash
+pnpm install
+pnpm start               # Metro dev server
+pnpm android             # build and run on the Android emulator (npx expo run:android)
+pnpm lint && pnpm typecheck && pnpm test
+pnpm api:generate        # regenerate lib/api/schema.d.ts from the API's openapi.json
+pnpm shared:check        # copies vs manifest, and vs ../penny-plan and ../penny-plan-backend when present
+pnpm shared:pull         # re-copy shared files from their source on purpose, and rewrite the manifest
+npx expo export --platform android   # proves the bundle compiles
+```
+`pnpm api:generate` reads `../penny-plan-backend/openapi/openapi.json` by default; set `OPENAPI_SOURCE` to a path or URL to override. Do not run EAS builds or log in to Expo from an agent; the owner sets up the Expo account.
+
+## Experience (hard rules, the same as the web)
+Every detail is part of the product: error wording, button states, empty screens.
+- **Words:** every user-facing word comes from `lib/messages` (`messages.ts` for problems, `copy.ts` and the `*-copy.ts` files for everything else). Never write user-facing text inline. Tests ban jargon (kobo, token, API, status codes) and blame (invalid, wrong, failed, error). Say what happened, then what to do. Reassure when true: "saved on your phone" is a good state. Only English and Pidgin are offered; Yoruba, Igbo and Hausa need native review before the app shows them (spec 13.3).
+- **Money:** integer **kobo**, never a float. People type and read naira; never show kobo. Convert and format with `lib/money.ts` only.
+- **Never lose what a person typed.** A failed read or save keeps the box filled. Closing a sheet keeps the draft. Undo beats "Are you sure?".
+- **Buttons:** at least 48 px tall (a 36 px chip gets `hitSlop` to a 48 px target), a visible busy state ("Saving…") and disabled while busy, labelled by what they do.
+- **Offline is normal, not an alarm.** Logging works with no signal; show calm status, not red errors. Sign-in expiry keeps the outbox and offers one clear "Sign in" button.
+- **Low-end phones are the target:** a 2 GB-RAM Android on 3G. Check the install size and cold start before adding a dependency; prefer small libraries; no animation that blocks interaction. Test on a real cheap phone, not only the emulator.
+- **Pidgin lines** (`PCM`) are a first pass and need a native speaker's review before launch.
+
+## Design system
+- `../penny-plan/DESIGN.md` is the **single source of truth** for all UI: colours, type, spacing, components, sheets vs pages, copy and states. Read it before building or changing any component or screen.
+- The screens are drawn at 360 × 800 in `../penny-plan/docs/v2/mobile-design/*.dc.html`. Build each screen from its artboard. **Where an artboard and DESIGN.md disagree, DESIGN.md wins** (and the artboard gets fixed).
+- Tokens live in `theme/tokens.js` (mirroring DESIGN.md and the web's `app/globals.css`), and reach NativeWind through `tailwind.config.js`. Class names match the web: `bg-pp-brand`, `text-pp-ink`, `text-body-md`, `rounded-pp-md`, `h-touch`. `pnpm shared:check` fails if a colour drifts from the web.
+- Use tokens only; never hard-code hex values, font sizes or radii in a screen. If a need isn't covered, propose an addition to DESIGN.md first instead of inventing a value.
+- Tailwind scans `app`, `components` and `lib`. A new top-level folder with classes in it must be added to `tailwind.config.js` `content`, or its styles silently disappear.
+
+## Data layer (how the app talks to the API)
+One path, always: **component → `lib/queries/<domain>.ts` → `lib/query/api.ts` → `EXPO_PUBLIC_API_URL/v1/...` → the API.**
+- `lib/api` is the generated client only (strict). `lib/query/api.ts` is the one shared `api` instance plus `unwrap()`, which returns the data or throws an `ApiProblem` (a lost connection becomes `offline: true`). It adds `x-signup-source: android-app` to every call, and the sign-in header through `authHeaders()` (filled in by M5). `lib/query/keys.ts` holds every query key (same names as the web).
+- Each endpoint is wrapped **once**, in `lib/queries/<domain>.ts` (a hook for reads, a plain function for writes). **Components never call `api.GET/POST` themselves.**
+- Anything computed from entries lives under the `derived` key; after a send, one `invalidateQueries({ queryKey: keys.derived })` refreshes all of it.
+- Writes that create or change entries and debts go through the offline outbox (`lib/offline-sync`, M6), never straight to the API from a screen.
+
+## Shared copies (decision D5)
+`messages`, `i18n`, `money`, the debt and business maths mirrors and the fixtures are **copied byte-identical** from the web and API repos, with their tests. `shared-manifest.json` lists each file, its source and its SHA-256.
+- **Never edit a copied file here.** `test/shared-copies.test.ts` fails if one changes; `pnpm shared:check` also fails if the source moved on.
+- To take a newer version: the change lands in the source repo first, then `pnpm shared:pull` here, in a commit that says so. To share a new file, add it to `SHARED` in `scripts/shared-check.mjs` and pull.
+- The copied tests are the web's Vitest files, unchanged; Jest runs them through `test/vitest-shim.ts`.
+- `.gitattributes` keeps the copies' line endings exactly as taken. Never reformat them.
+- Never edit a published fixture; a new version is a new `*.v2.json` in the source repo.
+
+## Nested CLAUDE.md files (read the nearest one before editing; it overrides this file)
+| File | Strict | Governs |
+| --- | --- | --- |
+| `lib/offline-sync/CLAUDE.md` | yes | **Reserved; written by the outbox agent (M6).** SQLite store and outbox, with the same rules and tests as the web's `lib/offline-sync/CLAUDE.md`: client UUID written before any network call, survives crash and force-quit, never drops an unsynced entry, debts before entries, a different person gets their own parked store, business entries always send both business fields |
+| `lib/api/CLAUDE.md` | yes | Generated API client only |
+
+## Project structure (Expo Router)
+```
+app/                 routes only (every file is a screen; _layout.tsx defines navigators)
+components/          shared UI (design-system agent, M4)
+lib/
+  api/               generated client (strict)
+  query/             shared api instance, unwrap, ApiProblem, keys, QueryClient
+  queries/           one wrapper per endpoint (me.ts is the example)
+  messages/ i18n/    copied words (never edit)
+  money.ts debts/ business/ tour/   copied logic (never edit)
+  offline-sync/      SQLite outbox (strict, M6)
+theme/tokens.js      design tokens for NativeWind
+test/                fixtures (copied), shared-copy checks, the Vitest shim
+scripts/             api:generate, shared:check / shared:pull
+```
+
+## Related
+Spec: `../penny-plan/docs/v2/SPEC_MOBILE_APP_Latest.md`. Web rules: `../penny-plan/CLAUDE.md`. API conventions and the contract: `../penny-plan-backend/CLAUDE.md`.
