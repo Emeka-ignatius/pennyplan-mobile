@@ -3,24 +3,29 @@ import { BLAME, JARGON } from "@/lib/messages/rules";
 
 import { langOf, onboardingText } from "./onboarding-copy";
 
-// Every line, with functions tried with a name, no name, and a list of channel names.
-const lines = (lang: "EN" | "PCM"): string[] => {
+// Every line. Each function is tried with its own kind of argument: a count ("2 of 4"), a list of places, or a name and no name.
+const ARGS: Record<string, unknown[][]> = {
+  stepOf: [[2, 4]],
+  picked: [[[]], [["OPay", "Cash"]], [["a", "b", "c", "d", "e"]]],
+};
+const lines = (lang: "EN" | "PCM", source: unknown = onboardingText(lang)): string[] => {
   const out: string[] = [];
-  const walk = (v: unknown) => {
+  const walk = (v: unknown, key = "") => {
     if (typeof v === "string") out.push(v);
-    else if (typeof v === "function") {
-      for (const arg of ["Ada", null, [], ["OPay", "Cash"], ["a", "b", "c", "d", "e"], 2]) {
-        try {
-          out.push(String((v as (a: unknown, b?: unknown) => unknown)(arg, 4)));
-        } catch {
-          // not an argument this line takes
-        }
-      }
-    } else if (Array.isArray(v)) v.forEach(walk);
-    else if (v && typeof v === "object") Object.values(v).forEach(walk);
+    else if (typeof v === "function") for (const args of ARGS[key] ?? [["Ada"], [null]]) out.push(String((v as (...a: unknown[]) => unknown)(...args)));
+    else if (Array.isArray(v)) v.forEach((x) => walk(x, key));
+    else if (v && typeof v === "object") Object.entries(v).forEach(([k, x]) => walk(x, k));
   };
-  walk(onboardingText(lang));
+  walk(source);
   return out;
+};
+// What to type ("airtime 500", "sold 15000") is an example of the person's own words, not ours: "500" there is money,
+// not a status code. The placeholders and anything in “quotes” are left out of the word checks.
+const TYPED = new Set(["firstPlaceholder", "salePlaceholder", "costPlaceholder", "bizNamePlaceholder", "examples"]);
+const ours = (lang: "EN" | "PCM") => {
+  const text = onboardingText(lang) as unknown as Record<string, unknown>;
+  const kept = Object.fromEntries(Object.entries(text).filter(([k]) => !TYPED.has(k)));
+  return lines(lang, kept).map((s) => s.replace(/“[^”]*”/g, "“…”"));
 };
 
 const shape = (v: unknown): unknown =>
@@ -28,7 +33,7 @@ const shape = (v: unknown): unknown =>
 
 describe.each(["EN", "PCM"] as const)("setup words (%s)", (lang) => {
   it("never shows technical words or blames", () => {
-    for (const s of lines(lang)) {
+    for (const s of ours(lang)) {
       expect(s).not.toMatch(JARGON);
       expect(s).not.toMatch(BLAME);
     }
