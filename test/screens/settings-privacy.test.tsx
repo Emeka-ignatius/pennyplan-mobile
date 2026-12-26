@@ -1,6 +1,6 @@
 // P5-Privacy and P5-DeleteAccount: choices the person can change, a copy of their data saved where they choose, and
 // account deletion (Play requires it): the exact phrase, the unsent count, plain words on a problem, typed text kept.
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 
 import { DELETE_PHRASE } from "@/lib/queries/account";
 import { settingsCopyEnglish as t } from "@/lib/messages/settings-copy";
@@ -173,6 +173,7 @@ describe("Delete your account?", () => {
     expect(within(screen.getByTestId("delete-confirm")).getByText(t.deleteBusy)).toBeTruthy();
     expect(screen.getByTestId("delete-keep").props.accessibilityState.disabled).toBe(true);
     await fireEvent.press(screen.getByTestId("delete-scrim", { includeHiddenElements: true })); // cannot be closed while deleting (the scrim is hidden from screen readers by the modal panel)
+    await act(async () => screen.getByTestId("delete-dialog", { includeHiddenElements: true }).props.onRequestClose()); // nor by Android's back button
     expect(screen.getByTestId("delete-dialog")).toBeTruthy();
     finish("deleted");
     expect(await screen.findByText(t.deleteDone)).toBeTruthy();
