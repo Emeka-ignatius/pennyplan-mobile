@@ -1,6 +1,10 @@
 import { Stack } from "expo-router";
 
-/** Settings (the avatar in the header). The Settings agent owns this folder. */
+import { RouteError } from "@/components/shell/route-error";
+
+/** Settings (the avatar in the header): the hub and its pages (reminders, channels, privacy). The Settings agent's folder. */
+export const ErrorBoundary = RouteError;
+
 export default function SettingsLayout() {
   return <Stack screenOptions={{ headerShown: false }} />;
 }
