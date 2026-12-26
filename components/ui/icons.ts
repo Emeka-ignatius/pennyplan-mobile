@@ -1,0 +1,62 @@
+/**
+ * The approved icons (DESIGN.md "Iconography": lucide, the stand-in until the custom set is drawn), from
+ * `lucide-react-native`, the same set the web uses through `lucide-react`. One icon per meaning.
+ *
+ * Each icon is imported from its own file (`lucide-react-native/icons/<name>`), never from the package root: Metro
+ * doesn't tree-shake, and the root would put all ~1,700 icons in the bundle. Add an icon here before using it, and only
+ * from DESIGN.md's approved map.
+ */
+export type { LucideIcon, LucideProps } from "lucide-react-native";
+
+// Categories (the same keys as the web's components/category-icons.tsx)
+export { default as CookingPot } from "lucide-react-native/icons/cooking-pot";
+export { default as Route } from "lucide-react-native/icons/route";
+export { default as BusFront } from "lucide-react-native/icons/bus-front";
+export { default as CarTaxiFront } from "lucide-react-native/icons/car-taxi-front";
+export { default as Bike } from "lucide-react-native/icons/bike";
+export { default as MapPinned } from "lucide-react-native/icons/map-pinned";
+export { default as SmartphoneCharging } from "lucide-react-native/icons/smartphone-charging";
+export { default as HandCoins } from "lucide-react-native/icons/hand-coins";
+export { default as UsersRound } from "lucide-react-native/icons/users-round";
+export { default as Gift } from "lucide-react-native/icons/gift";
+export { default as HandHeart } from "lucide-react-native/icons/hand-heart";
+export { default as BadgePercent } from "lucide-react-native/icons/badge-percent";
+export { default as Handshake } from "lucide-react-native/icons/handshake";
+export { default as KeyRound } from "lucide-react-native/icons/key-round";
+export { default as PlugZap } from "lucide-react-native/icons/plug-zap";
+export { default as Pill } from "lucide-react-native/icons/pill";
+export { default as Backpack } from "lucide-react-native/icons/backpack";
+export { default as Boxes } from "lucide-react-native/icons/boxes";
+export { default as ShoppingBasket } from "lucide-react-native/icons/shopping-basket";
+export { default as CircleEllipsis } from "lucide-react-native/icons/circle-ellipsis";
+export { default as Briefcase } from "lucide-react-native/icons/briefcase";
+export { default as Store } from "lucide-react-native/icons/store";
+export { default as HeartHandshake } from "lucide-react-native/icons/heart-handshake";
+export { default as CirclePlus } from "lucide-react-native/icons/circle-plus";
+
+// App
+export { default as LayoutDashboard } from "lucide-react-native/icons/layout-dashboard";
+export { default as ReceiptText } from "lucide-react-native/icons/receipt-text";
+export { default as ChartLine } from "lucide-react-native/icons/chart-line";
+export { default as ChartPie } from "lucide-react-native/icons/chart-pie";
+export { default as SlidersHorizontal } from "lucide-react-native/icons/sliders-horizontal";
+export { default as Plus } from "lucide-react-native/icons/plus";
+export { default as WifiOff } from "lucide-react-native/icons/wifi-off";
+export { default as CloudOff } from "lucide-react-native/icons/cloud-off";
+export { default as RefreshCw } from "lucide-react-native/icons/refresh-cw";
+export { default as CircleCheckBig } from "lucide-react-native/icons/circle-check-big";
+export { default as TriangleAlert } from "lucide-react-native/icons/triangle-alert";
+export { default as X } from "lucide-react-native/icons/x";
+export { default as Undo2 } from "lucide-react-native/icons/undo-2";
+export { default as Trash2 } from "lucide-react-native/icons/trash-2";
+export { default as Pencil } from "lucide-react-native/icons/pencil";
+export { default as ChevronRight } from "lucide-react-native/icons/chevron-right";
+export { default as Check } from "lucide-react-native/icons/check";
+export { default as Delete } from "lucide-react-native/icons/delete";
+export { default as Sparkle } from "lucide-react-native/icons/sparkle";
+export { default as Mic } from "lucide-react-native/icons/mic";
+export { default as Search } from "lucide-react-native/icons/search";
+export { default as Languages } from "lucide-react-native/icons/languages";
+export { default as ListFilter } from "lucide-react-native/icons/list-filter";
+export { default as ArrowLeftRight } from "lucide-react-native/icons/arrow-left-right";
+export { default as FileText } from "lucide-react-native/icons/file-text";

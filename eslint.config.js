@@ -24,4 +24,32 @@ module.exports = defineConfig([
     files: ["lib/money.ts", "lib/debts/**", "lib/business/**", "lib/messages/**", "lib/i18n/**", "lib/tour/**"],
     rules: { "@typescript-eslint/array-type": "off" },
   },
+  {
+    // Design system (DESIGN.md): colours, font sizes and radii come from theme/tokens.js only. A hex colour, or a raw
+    // fontSize / borderRadius / lineHeight number, in a screen or component fails lint. Text and TextInput come from
+    // components/ui (Inter for the weight, tabular amounts), never straight from react-native.
+    files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        { selector: "Literal[value=/#[0-9a-fA-F]{3,8}\\b/]", message: "No hex colours in components: use a pp-* token (theme/tokens.js)." },
+        { selector: "TemplateElement[value.raw=/#[0-9a-fA-F]{3,8}\\b/]", message: "No hex colours in components: use a pp-* token (theme/tokens.js)." },
+        { selector: "Property[key.name=/^(fontSize|borderRadius|lineHeight|letterSpacing)$/][value.type='Literal']", message: "No raw type sizes or radii: use a text-* / rounded-* token class." },
+      ],
+    },
+  },
+  {
+    files: ["app/**/*.{ts,tsx}", "components/pp/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            { name: "react-native", importNames: ["Text"], message: "Use <Text variant> from @/components/ui/text (Inter and the DESIGN.md type scale)." },
+            { name: "react-native", importNames: ["TextInput"], message: "Use <TextField> from @/components/ui/text-field." },
+          ],
+        },
+      ],
+    },
+  },
 ]);
