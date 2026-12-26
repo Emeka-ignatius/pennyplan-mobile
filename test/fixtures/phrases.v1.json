@@ -1,0 +1,1527 @@
+{
+  "version": 1,
+  "description": "Nigerian money phrases for the capture parser. Authored for regression testing; replace or extend with real user phrases (as a new versioned file) before treating accuracy as validated.",
+  "now": "2026-10-16T10:00:00Z",
+  "timeZone": "Africa/Lagos",
+  "phrases": [
+    {
+      "text": "airtime 500",
+      "amountKobo": 50000,
+      "type": "EXPENSE",
+      "categoryKey": "airtime_data",
+      "daysAgo": 0
+    },
+    {
+      "text": "bought airtime 1000",
+      "amountKobo": 100000,
+      "type": "EXPENSE",
+      "categoryKey": "airtime_data",
+      "daysAgo": 0
+    },
+    {
+      "text": "recharge 200 mtn",
+      "amountKobo": 20000,
+      "type": "EXPENSE",
+      "categoryKey": "airtime_data",
+      "daysAgo": 0
+    },
+    {
+      "text": "data 2k",
+      "amountKobo": 200000,
+      "type": "EXPENSE",
+      "categoryKey": "airtime_data",
+      "daysAgo": 0
+    },
+    {
+      "text": "glo data 1,500",
+      "amountKobo": 150000,
+      "type": "EXPENSE",
+      "categoryKey": "airtime_data",
+      "daysAgo": 0
+    },
+    {
+      "text": "airtel airtime 100 yesterday",
+      "amountKobo": 10000,
+      "type": "EXPENSE",
+      "categoryKey": "airtime_data",
+      "daysAgo": 1
+    },
+    {
+      "text": "₦500 airtime",
+      "amountKobo": 50000,
+      "type": "EXPENSE",
+      "categoryKey": "airtime_data",
+      "daysAgo": 0
+    },
+    {
+      "text": "N1000 data bundle",
+      "amountKobo": 100000,
+      "type": "EXPENSE",
+      "categoryKey": "airtime_data",
+      "daysAgo": 0
+    },
+    {
+      "text": "MTN 5k data",
+      "amountKobo": 500000,
+      "type": "EXPENSE",
+      "categoryKey": "airtime_data",
+      "daysAgo": 0
+    },
+    {
+      "text": "loaded 300 credit",
+      "amountKobo": 30000,
+      "type": "EXPENSE",
+      "categoryKey": "airtime_data",
+      "daysAgo": 0
+    },
+    {
+      "text": "9mobile recharge card 200",
+      "amountKobo": 20000,
+      "type": "EXPENSE",
+      "categoryKey": "airtime_data",
+      "daysAgo": 0
+    },
+    {
+      "text": "two hundred naira airtime",
+      "amountKobo": 20000,
+      "type": "EXPENSE",
+      "categoryKey": "airtime_data",
+      "daysAgo": 0
+    },
+    {
+      "text": "airtime and data 2500",
+      "amountKobo": 250000,
+      "type": "EXPENSE",
+      "categoryKey": "airtime_data",
+      "daysAgo": 0
+    },
+    {
+      "text": "dstv subscription 9,000",
+      "amountKobo": 900000,
+      "type": "EXPENSE",
+      "categoryKey": "airtime_data",
+      "daysAgo": 0
+    },
+    {
+      "text": "wifi 15k",
+      "amountKobo": 1500000,
+      "type": "EXPENSE",
+      "categoryKey": "airtime_data",
+      "daysAgo": 0
+    },
+    {
+      "text": "data 3.5k",
+      "amountKobo": 350000,
+      "type": "EXPENSE",
+      "categoryKey": "airtime_data",
+      "daysAgo": 0
+    },
+    {
+      "text": "#500 airtime",
+      "amountKobo": 50000,
+      "type": "EXPENSE",
+      "categoryKey": "airtime_data",
+      "daysAgo": 0
+    },
+    {
+      "text": "recharged 1k",
+      "amountKobo": 100000,
+      "type": "EXPENSE",
+      "categoryKey": "airtime_data",
+      "daysAgo": 0
+    },
+    {
+      "text": "airtime 08031234567 500",
+      "amountKobo": 50000,
+      "type": "EXPENSE",
+      "categoryKey": "airtime_data",
+      "daysAgo": 0
+    },
+    {
+      "text": "1000naira data",
+      "amountKobo": 100000,
+      "type": "EXPENSE",
+      "categoryKey": "airtime_data",
+      "daysAgo": 0
+    },
+    {
+      "text": "bus 300",
+      "amountKobo": 30000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_bus",
+      "daysAgo": 0
+    },
+    {
+      "text": "bus fare 250",
+      "amountKobo": 25000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_bus",
+      "daysAgo": 0
+    },
+    {
+      "text": "keke 200",
+      "amountKobo": 20000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_keke",
+      "daysAgo": 0
+    },
+    {
+      "text": "keke to market 150",
+      "amountKobo": 15000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_keke",
+      "daysAgo": 0
+    },
+    {
+      "text": "okada 500",
+      "amountKobo": 50000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_okada",
+      "daysAgo": 0
+    },
+    {
+      "text": "okada home 700 last night",
+      "amountKobo": 70000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_okada",
+      "daysAgo": 1
+    },
+    {
+      "text": "uber 4,500",
+      "amountKobo": 450000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_ride_hailing",
+      "daysAgo": 0
+    },
+    {
+      "text": "bolt 3k",
+      "amountKobo": 300000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_ride_hailing",
+      "daysAgo": 0
+    },
+    {
+      "text": "inDrive 2800",
+      "amountKobo": 280000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_ride_hailing",
+      "daysAgo": 0
+    },
+    {
+      "text": "danfo 200",
+      "amountKobo": 20000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_bus",
+      "daysAgo": 0
+    },
+    {
+      "text": "BRT 400",
+      "amountKobo": 40000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_bus",
+      "daysAgo": 0
+    },
+    {
+      "text": "transport 1k",
+      "amountKobo": 100000,
+      "type": "EXPENSE",
+      "categoryKey": "transport",
+      "daysAgo": 0
+    },
+    {
+      "text": "transport to work 600",
+      "amountKobo": 60000,
+      "type": "EXPENSE",
+      "categoryKey": "transport",
+      "daysAgo": 0
+    },
+    {
+      "text": "taxi 2500",
+      "amountKobo": 250000,
+      "type": "EXPENSE",
+      "categoryKey": "transport",
+      "daysAgo": 0
+    },
+    {
+      "text": "fare 350",
+      "amountKobo": 35000,
+      "type": "EXPENSE",
+      "categoryKey": "transport",
+      "daysAgo": 0
+    },
+    {
+      "text": "bus 300 yesterday",
+      "amountKobo": 30000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_bus",
+      "daysAgo": 1
+    },
+    {
+      "text": "bus 2 days ago 250",
+      "amountKobo": 25000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_bus",
+      "daysAgo": 2
+    },
+    {
+      "text": "bike man 400",
+      "amountKobo": 40000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_okada",
+      "daysAgo": 0
+    },
+    {
+      "text": "tricycle 100",
+      "amountKobo": 10000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_keke",
+      "daysAgo": 0
+    },
+    {
+      "text": "parking 500",
+      "amountKobo": 50000,
+      "type": "EXPENSE",
+      "categoryKey": "transport",
+      "daysAgo": 0
+    },
+    {
+      "text": "toll gate 200",
+      "amountKobo": 20000,
+      "type": "EXPENSE",
+      "categoryKey": "transport",
+      "daysAgo": 0
+    },
+    {
+      "text": "bus to yaba 350",
+      "amountKobo": 35000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_bus",
+      "daysAgo": 0
+    },
+    {
+      "text": "two thousand five hundred for okada",
+      "amountKobo": 250000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_okada",
+      "daysAgo": 0
+    },
+    {
+      "text": "transport 1.5k",
+      "amountKobo": 150000,
+      "type": "EXPENSE",
+      "categoryKey": "transport",
+      "daysAgo": 0
+    },
+    {
+      "text": "uber to airport 12k",
+      "amountKobo": 1200000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_ride_hailing",
+      "daysAgo": 0
+    },
+    {
+      "text": "luxury bus ticket 15,000",
+      "amountKobo": 1500000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_bus",
+      "daysAgo": 0
+    },
+    {
+      "text": "train ticket 6000",
+      "amountKobo": 600000,
+      "type": "EXPENSE",
+      "categoryKey": "transport",
+      "daysAgo": 0
+    },
+    {
+      "text": "bolt 1800 today",
+      "amountKobo": 180000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_ride_hailing",
+      "daysAgo": 0
+    },
+    {
+      "text": "#300 bus",
+      "amountKobo": 30000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_bus",
+      "daysAgo": 0
+    },
+    {
+      "text": "bus 300 for 2 people",
+      "amountKobo": 30000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_bus",
+      "daysAgo": 0
+    },
+    {
+      "text": "2 tickets 5k",
+      "amountKobo": 500000,
+      "type": "EXPENSE",
+      "categoryKey": "transport",
+      "daysAgo": 0
+    },
+    {
+      "text": "rice 4500 shoprite",
+      "amountKobo": 450000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "rice and stew 1500",
+      "amountKobo": 150000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "lunch 2000",
+      "amountKobo": 200000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "dinner 3k",
+      "amountKobo": 300000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "breakfast 800",
+      "amountKobo": 80000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "suya 1000",
+      "amountKobo": 100000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "bread 600",
+      "amountKobo": 60000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "garri 1200",
+      "amountKobo": 120000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "beans 3,000",
+      "amountKobo": 300000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "yam and egg 1800",
+      "amountKobo": 180000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "groceries 12k",
+      "amountKobo": 1200000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "market 8,500",
+      "amountKobo": 850000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "pure water 200",
+      "amountKobo": 20000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "bought 2 bags rice 45k",
+      "amountKobo": 4500000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "chicken 4000",
+      "amountKobo": 400000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "fish 2500",
+      "amountKobo": 250000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "shawarma 2k",
+      "amountKobo": 200000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "buka 1500",
+      "amountKobo": 150000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "mama put 1000",
+      "amountKobo": 100000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "tomatoes and pepper 3500",
+      "amountKobo": 350000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "indomie 400",
+      "amountKobo": 40000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "zobo and akara 700",
+      "amountKobo": 70000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "food 5000 yesterday",
+      "amountKobo": 500000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 1
+    },
+    {
+      "text": "ate jollof rice 2500",
+      "amountKobo": 250000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "palm oil 6k",
+      "amountKobo": 600000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "eggs 3 crates 9k",
+      "amountKobo": 900000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "sugar and milk 2300",
+      "amountKobo": 230000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "shoprite 15,400",
+      "amountKobo": 1540000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "x3 bread 1800",
+      "amountKobo": 180000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "pizza 3 slices 6k",
+      "amountKobo": 600000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "gave mum 5k",
+      "amountKobo": 500000,
+      "type": "EXPENSE",
+      "categoryKey": "money_given_family",
+      "daysAgo": 0
+    },
+    {
+      "text": "sent 10k to mama",
+      "amountKobo": 1000000,
+      "type": "EXPENSE",
+      "categoryKey": "money_given_family",
+      "daysAgo": 0
+    },
+    {
+      "text": "gave my brother 2000",
+      "amountKobo": 200000,
+      "type": "EXPENSE",
+      "categoryKey": "money_given_family",
+      "daysAgo": 0
+    },
+    {
+      "text": "upkeep for dad 20k",
+      "amountKobo": 2000000,
+      "type": "EXPENSE",
+      "categoryKey": "money_given_family",
+      "daysAgo": 0
+    },
+    {
+      "text": "gift for wedding 10,000",
+      "amountKobo": 1000000,
+      "type": "EXPENSE",
+      "categoryKey": "money_given_gifts",
+      "daysAgo": 0
+    },
+    {
+      "text": "birthday gift 5k",
+      "amountKobo": 500000,
+      "type": "EXPENSE",
+      "categoryKey": "money_given_gifts",
+      "daysAgo": 0
+    },
+    {
+      "text": "gave aunty 3k",
+      "amountKobo": 300000,
+      "type": "EXPENSE",
+      "categoryKey": "money_given_family",
+      "daysAgo": 0
+    },
+    {
+      "text": "sent 15k home",
+      "amountKobo": 1500000,
+      "type": "EXPENSE",
+      "categoryKey": "money_given_family",
+      "daysAgo": 0
+    },
+    {
+      "text": "sent 5000 to Chinedu",
+      "amountKobo": 500000,
+      "type": "EXPENSE",
+      "categoryKey": "money_given",
+      "daysAgo": 0
+    },
+    {
+      "text": "gave Tunde 2k",
+      "amountKobo": 200000,
+      "type": "EXPENSE",
+      "categoryKey": "money_given",
+      "daysAgo": 0
+    },
+    {
+      "text": "lent Ada 10k",
+      "amountKobo": 1000000,
+      "type": "EXPENSE",
+      "categoryKey": "money_given",
+      "daysAgo": 0
+    },
+    {
+      "text": "aso ebi 25k",
+      "amountKobo": 2500000,
+      "type": "EXPENSE",
+      "categoryKey": "money_given_gifts",
+      "daysAgo": 0
+    },
+    {
+      "text": "dashed my sister 1k",
+      "amountKobo": 100000,
+      "type": "EXPENSE",
+      "categoryKey": "money_given_family",
+      "daysAgo": 0
+    },
+    {
+      "text": "gave kids 500",
+      "amountKobo": 50000,
+      "type": "EXPENSE",
+      "categoryKey": "money_given_family",
+      "daysAgo": 0
+    },
+    {
+      "text": "support for family 30k",
+      "amountKobo": 3000000,
+      "type": "EXPENSE",
+      "categoryKey": "money_given_family",
+      "daysAgo": 0
+    },
+    {
+      "text": "sent 3k to my wife",
+      "amountKobo": 300000,
+      "type": "EXPENSE",
+      "categoryKey": "money_given_family",
+      "daysAgo": 0
+    },
+    {
+      "text": "gave the gateman 1000",
+      "amountKobo": 100000,
+      "type": "EXPENSE",
+      "categoryKey": "money_given",
+      "daysAgo": 0
+    },
+    {
+      "text": "helped my cousin with 4k",
+      "amountKobo": 400000,
+      "type": "EXPENSE",
+      "categoryKey": "money_given_family",
+      "daysAgo": 0
+    },
+    {
+      "text": "send mama 7k",
+      "amountKobo": 700000,
+      "type": "EXPENSE",
+      "categoryKey": "money_given_family",
+      "daysAgo": 0
+    },
+    {
+      "text": "wedding gift 15,000",
+      "amountKobo": 1500000,
+      "type": "EXPENSE",
+      "categoryKey": "money_given_gifts",
+      "daysAgo": 0
+    },
+    {
+      "text": "pos charge 100",
+      "amountKobo": 10000,
+      "type": "EXPENSE",
+      "categoryKey": "pos_bank_charges",
+      "daysAgo": 0
+    },
+    {
+      "text": "transfer fee 53.75",
+      "amountKobo": 5375,
+      "type": "EXPENSE",
+      "categoryKey": "pos_bank_charges",
+      "daysAgo": 0
+    },
+    {
+      "text": "bank charges 250",
+      "amountKobo": 25000,
+      "type": "EXPENSE",
+      "categoryKey": "pos_bank_charges",
+      "daysAgo": 0
+    },
+    {
+      "text": "sms alert charge 4",
+      "amountKobo": 400,
+      "type": "EXPENSE",
+      "categoryKey": "pos_bank_charges",
+      "daysAgo": 0
+    },
+    {
+      "text": "stamp duty 50",
+      "amountKobo": 5000,
+      "type": "EXPENSE",
+      "categoryKey": "pos_bank_charges",
+      "daysAgo": 0
+    },
+    {
+      "text": "withdrawal fee 65",
+      "amountKobo": 6500,
+      "type": "EXPENSE",
+      "categoryKey": "pos_bank_charges",
+      "daysAgo": 0
+    },
+    {
+      "text": "atm charge 35",
+      "amountKobo": 3500,
+      "type": "EXPENSE",
+      "categoryKey": "pos_bank_charges",
+      "daysAgo": 0
+    },
+    {
+      "text": "pos 200 charge",
+      "amountKobo": 20000,
+      "type": "EXPENSE",
+      "categoryKey": "pos_bank_charges",
+      "daysAgo": 0
+    },
+    {
+      "text": "card maintenance fee 1k",
+      "amountKobo": 100000,
+      "type": "EXPENSE",
+      "categoryKey": "pos_bank_charges",
+      "daysAgo": 0
+    },
+    {
+      "text": "cash out fee 150",
+      "amountKobo": 15000,
+      "type": "EXPENSE",
+      "categoryKey": "pos_bank_charges",
+      "daysAgo": 0
+    },
+    {
+      "text": "ajo 5000",
+      "amountKobo": 500000,
+      "type": "EXPENSE",
+      "categoryKey": "ajo_contributions",
+      "daysAgo": 0
+    },
+    {
+      "text": "esusu 10k",
+      "amountKobo": 1000000,
+      "type": "EXPENSE",
+      "categoryKey": "ajo_contributions",
+      "daysAgo": 0
+    },
+    {
+      "text": "daily contribution 500",
+      "amountKobo": 50000,
+      "type": "EXPENSE",
+      "categoryKey": "ajo_contributions",
+      "daysAgo": 0
+    },
+    {
+      "text": "thrift 2000",
+      "amountKobo": 200000,
+      "type": "EXPENSE",
+      "categoryKey": "ajo_contributions",
+      "daysAgo": 0
+    },
+    {
+      "text": "cooperative 15,000",
+      "amountKobo": 1500000,
+      "type": "EXPENSE",
+      "categoryKey": "ajo_contributions",
+      "daysAgo": 0
+    },
+    {
+      "text": "paid ajo 3k yesterday",
+      "amountKobo": 300000,
+      "type": "EXPENSE",
+      "categoryKey": "ajo_contributions",
+      "daysAgo": 1
+    },
+    {
+      "text": "weekly contribution 2500",
+      "amountKobo": 250000,
+      "type": "EXPENSE",
+      "categoryKey": "ajo_contributions",
+      "daysAgo": 0
+    },
+    {
+      "text": "susu 1k",
+      "amountKobo": 100000,
+      "type": "EXPENSE",
+      "categoryKey": "ajo_contributions",
+      "daysAgo": 0
+    },
+    {
+      "text": "rent 120k",
+      "amountKobo": 12000000,
+      "type": "EXPENSE",
+      "categoryKey": "rent",
+      "daysAgo": 0
+    },
+    {
+      "text": "paid rent 250,000",
+      "amountKobo": 25000000,
+      "type": "EXPENSE",
+      "categoryKey": "rent",
+      "daysAgo": 0
+    },
+    {
+      "text": "house rent 80k",
+      "amountKobo": 8000000,
+      "type": "EXPENSE",
+      "categoryKey": "rent",
+      "daysAgo": 0
+    },
+    {
+      "text": "shop rent 45k",
+      "amountKobo": 4500000,
+      "type": "EXPENSE",
+      "categoryKey": "rent",
+      "daysAgo": 0
+    },
+    {
+      "text": "rent 1.2m",
+      "amountKobo": 120000000,
+      "type": "EXPENSE",
+      "categoryKey": "rent",
+      "daysAgo": 0
+    },
+    {
+      "text": "caution fee 100k",
+      "amountKobo": 10000000,
+      "type": "EXPENSE",
+      "categoryKey": "rent",
+      "daysAgo": 0
+    },
+    {
+      "text": "school fees 85k",
+      "amountKobo": 8500000,
+      "type": "EXPENSE",
+      "categoryKey": "school_fees",
+      "daysAgo": 0
+    },
+    {
+      "text": "tuition 150,000",
+      "amountKobo": 15000000,
+      "type": "EXPENSE",
+      "categoryKey": "school_fees",
+      "daysAgo": 0
+    },
+    {
+      "text": "exam fee 12k",
+      "amountKobo": 1200000,
+      "type": "EXPENSE",
+      "categoryKey": "school_fees",
+      "daysAgo": 0
+    },
+    {
+      "text": "jamb 7,500",
+      "amountKobo": 750000,
+      "type": "EXPENSE",
+      "categoryKey": "school_fees",
+      "daysAgo": 0
+    },
+    {
+      "text": "textbooks 18k",
+      "amountKobo": 1800000,
+      "type": "EXPENSE",
+      "categoryKey": "school_fees",
+      "daysAgo": 0
+    },
+    {
+      "text": "uniform 6k",
+      "amountKobo": 600000,
+      "type": "EXPENSE",
+      "categoryKey": "school_fees",
+      "daysAgo": 0
+    },
+    {
+      "text": "lesson 3k",
+      "amountKobo": 300000,
+      "type": "EXPENSE",
+      "categoryKey": "school_fees",
+      "daysAgo": 0
+    },
+    {
+      "text": "tithe 10k",
+      "amountKobo": 1000000,
+      "type": "EXPENSE",
+      "categoryKey": "religious_giving",
+      "daysAgo": 0
+    },
+    {
+      "text": "offering 2000",
+      "amountKobo": 200000,
+      "type": "EXPENSE",
+      "categoryKey": "religious_giving",
+      "daysAgo": 0
+    },
+    {
+      "text": "sadaqa 1k",
+      "amountKobo": 100000,
+      "type": "EXPENSE",
+      "categoryKey": "religious_giving",
+      "daysAgo": 0
+    },
+    {
+      "text": "zakat 5k",
+      "amountKobo": 500000,
+      "type": "EXPENSE",
+      "categoryKey": "religious_giving",
+      "daysAgo": 0
+    },
+    {
+      "text": "church building 20k",
+      "amountKobo": 2000000,
+      "type": "EXPENSE",
+      "categoryKey": "religious_giving",
+      "daysAgo": 0
+    },
+    {
+      "text": "thanksgiving 15k",
+      "amountKobo": 1500000,
+      "type": "EXPENSE",
+      "categoryKey": "religious_giving",
+      "daysAgo": 0
+    },
+    {
+      "text": "restock 50k",
+      "amountKobo": 5000000,
+      "type": "EXPENSE",
+      "categoryKey": "business_stock",
+      "daysAgo": 0
+    },
+    {
+      "text": "bought goods 120k",
+      "amountKobo": 12000000,
+      "type": "EXPENSE",
+      "categoryKey": "business_stock",
+      "daysAgo": 0
+    },
+    {
+      "text": "stock 35,000",
+      "amountKobo": 3500000,
+      "type": "EXPENSE",
+      "categoryKey": "business_stock",
+      "daysAgo": 0
+    },
+    {
+      "text": "supplier 80k",
+      "amountKobo": 8000000,
+      "type": "EXPENSE",
+      "categoryKey": "business_stock",
+      "daysAgo": 0
+    },
+    {
+      "text": "wholesale 200k",
+      "amountKobo": 20000000,
+      "type": "EXPENSE",
+      "categoryKey": "business_stock",
+      "daysAgo": 0
+    },
+    {
+      "text": "raw materials 45k",
+      "amountKobo": 4500000,
+      "type": "EXPENSE",
+      "categoryKey": "business_stock",
+      "daysAgo": 0
+    },
+    {
+      "text": "packaging 8k",
+      "amountKobo": 800000,
+      "type": "EXPENSE",
+      "categoryKey": "business_stock",
+      "daysAgo": 0
+    },
+    {
+      "text": "nepa 5k",
+      "amountKobo": 500000,
+      "type": "EXPENSE",
+      "categoryKey": "utilities",
+      "daysAgo": 0
+    },
+    {
+      "text": "light bill 8,500",
+      "amountKobo": 850000,
+      "type": "EXPENSE",
+      "categoryKey": "utilities",
+      "daysAgo": 0
+    },
+    {
+      "text": "prepaid meter 10k",
+      "amountKobo": 1000000,
+      "type": "EXPENSE",
+      "categoryKey": "utilities",
+      "daysAgo": 0
+    },
+    {
+      "text": "cooking gas 6500",
+      "amountKobo": 650000,
+      "type": "EXPENSE",
+      "categoryKey": "utilities",
+      "daysAgo": 0
+    },
+    {
+      "text": "generator fuel 4000",
+      "amountKobo": 400000,
+      "type": "EXPENSE",
+      "categoryKey": "utilities",
+      "daysAgo": 0
+    },
+    {
+      "text": "petrol 3k",
+      "amountKobo": 300000,
+      "type": "EXPENSE",
+      "categoryKey": "utilities",
+      "daysAgo": 0
+    },
+    {
+      "text": "diesel 15k",
+      "amountKobo": 1500000,
+      "type": "EXPENSE",
+      "categoryKey": "utilities",
+      "daysAgo": 0
+    },
+    {
+      "text": "electricity token 5000",
+      "amountKobo": 500000,
+      "type": "EXPENSE",
+      "categoryKey": "utilities",
+      "daysAgo": 0
+    },
+    {
+      "text": "water bill 2k",
+      "amountKobo": 200000,
+      "type": "EXPENSE",
+      "categoryKey": "utilities",
+      "daysAgo": 0
+    },
+    {
+      "text": "20 litres fuel 15k",
+      "amountKobo": 1500000,
+      "type": "EXPENSE",
+      "categoryKey": "utilities",
+      "daysAgo": 0
+    },
+    {
+      "text": "hospital 15k",
+      "amountKobo": 1500000,
+      "type": "EXPENSE",
+      "categoryKey": "health",
+      "daysAgo": 0
+    },
+    {
+      "text": "drugs 4,500",
+      "amountKobo": 450000,
+      "type": "EXPENSE",
+      "categoryKey": "health",
+      "daysAgo": 0
+    },
+    {
+      "text": "pharmacy 3k",
+      "amountKobo": 300000,
+      "type": "EXPENSE",
+      "categoryKey": "health",
+      "daysAgo": 0
+    },
+    {
+      "text": "malaria treatment 6k",
+      "amountKobo": 600000,
+      "type": "EXPENSE",
+      "categoryKey": "health",
+      "daysAgo": 0
+    },
+    {
+      "text": "lab test 10k",
+      "amountKobo": 1000000,
+      "type": "EXPENSE",
+      "categoryKey": "health",
+      "daysAgo": 0
+    },
+    {
+      "text": "clinic 7,000",
+      "amountKobo": 700000,
+      "type": "EXPENSE",
+      "categoryKey": "health",
+      "daysAgo": 0
+    },
+    {
+      "text": "medicine 2500",
+      "amountKobo": 250000,
+      "type": "EXPENSE",
+      "categoryKey": "health",
+      "daysAgo": 0
+    },
+    {
+      "text": "dentist 20k",
+      "amountKobo": 2000000,
+      "type": "EXPENSE",
+      "categoryKey": "health",
+      "daysAgo": 0
+    },
+    {
+      "text": "haircut 2k",
+      "amountKobo": 200000,
+      "type": "EXPENSE",
+      "categoryKey": "other_expense",
+      "daysAgo": 0
+    },
+    {
+      "text": "laundry 1,500",
+      "amountKobo": 150000,
+      "type": "EXPENSE",
+      "categoryKey": "other_expense",
+      "daysAgo": 0
+    },
+    {
+      "text": "barbing 1000",
+      "amountKobo": 100000,
+      "type": "EXPENSE",
+      "categoryKey": "other_expense",
+      "daysAgo": 0
+    },
+    {
+      "text": "salon 7000",
+      "amountKobo": 700000,
+      "type": "EXPENSE",
+      "categoryKey": "other_expense",
+      "daysAgo": 0
+    },
+    {
+      "text": "cinema 3500",
+      "amountKobo": 350000,
+      "type": "EXPENSE",
+      "categoryKey": "other_expense",
+      "daysAgo": 0
+    },
+    {
+      "text": "5000",
+      "amountKobo": 500000,
+      "type": "EXPENSE",
+      "categoryKey": "other_expense",
+      "daysAgo": 0
+    },
+    {
+      "text": "3 yards ankara 12k",
+      "amountKobo": 1200000,
+      "type": "EXPENSE",
+      "categoryKey": "other_expense",
+      "daysAgo": 0
+    },
+    {
+      "text": "phone repair 8k",
+      "amountKobo": 800000,
+      "type": "EXPENSE",
+      "categoryKey": "other_expense",
+      "daysAgo": 0
+    },
+    {
+      "text": "salary 150,000",
+      "amountKobo": 15000000,
+      "type": "INCOME",
+      "categoryKey": "salary_wages",
+      "daysAgo": 0
+    },
+    {
+      "text": "received salary 200k",
+      "amountKobo": 20000000,
+      "type": "INCOME",
+      "categoryKey": "salary_wages",
+      "daysAgo": 0
+    },
+    {
+      "text": "got paid 50k",
+      "amountKobo": 5000000,
+      "type": "INCOME",
+      "categoryKey": "other_income",
+      "daysAgo": 0
+    },
+    {
+      "text": "sold phone 45k",
+      "amountKobo": 4500000,
+      "type": "INCOME",
+      "categoryKey": "business_sales",
+      "daysAgo": 0
+    },
+    {
+      "text": "sales 12,500",
+      "amountKobo": 1250000,
+      "type": "INCOME",
+      "categoryKey": "business_sales",
+      "daysAgo": 0
+    },
+    {
+      "text": "customer paid 7k",
+      "amountKobo": 700000,
+      "type": "INCOME",
+      "categoryKey": "business_sales",
+      "daysAgo": 0
+    },
+    {
+      "text": "received 20k from Ada",
+      "amountKobo": 2000000,
+      "type": "INCOME",
+      "categoryKey": "gifts_received",
+      "daysAgo": 0
+    },
+    {
+      "text": "mum sent me 10k",
+      "amountKobo": 1000000,
+      "type": "INCOME",
+      "categoryKey": "gifts_received",
+      "daysAgo": 0
+    },
+    {
+      "text": "allowance 30k",
+      "amountKobo": 3000000,
+      "type": "INCOME",
+      "categoryKey": "salary_wages",
+      "daysAgo": 0
+    },
+    {
+      "text": "bonus 50k",
+      "amountKobo": 5000000,
+      "type": "INCOME",
+      "categoryKey": "salary_wages",
+      "daysAgo": 0
+    },
+    {
+      "text": "profit 25k",
+      "amountKobo": 2500000,
+      "type": "INCOME",
+      "categoryKey": "business_sales",
+      "daysAgo": 0
+    },
+    {
+      "text": "refund 3,500",
+      "amountKobo": 350000,
+      "type": "INCOME",
+      "categoryKey": "gifts_received",
+      "daysAgo": 0
+    },
+    {
+      "text": "gift from uncle 20k",
+      "amountKobo": 2000000,
+      "type": "INCOME",
+      "categoryKey": "gifts_received",
+      "daysAgo": 0
+    },
+    {
+      "text": "received 5000",
+      "amountKobo": 500000,
+      "type": "INCOME",
+      "categoryKey": "gifts_received",
+      "daysAgo": 0
+    },
+    {
+      "text": "freelance job 80k",
+      "amountKobo": 8000000,
+      "type": "INCOME",
+      "categoryKey": "business_sales",
+      "daysAgo": 0
+    },
+    {
+      "text": "commission 15k",
+      "amountKobo": 1500000,
+      "type": "INCOME",
+      "categoryKey": "business_sales",
+      "daysAgo": 0
+    },
+    {
+      "text": "paid me 5k",
+      "amountKobo": 500000,
+      "type": "INCOME",
+      "categoryKey": "other_income",
+      "daysAgo": 0
+    },
+    {
+      "text": "dem pay me 30k",
+      "amountKobo": 3000000,
+      "type": "INCOME",
+      "categoryKey": "other_income",
+      "daysAgo": 0
+    },
+    {
+      "text": "monthly pay 120k",
+      "amountKobo": 12000000,
+      "type": "INCOME",
+      "categoryKey": "salary_wages",
+      "daysAgo": 0
+    },
+    {
+      "text": "stipend 20k",
+      "amountKobo": 2000000,
+      "type": "INCOME",
+      "categoryKey": "salary_wages",
+      "daysAgo": 0
+    },
+    {
+      "text": "sold 3 bags rice 90k",
+      "amountKobo": 9000000,
+      "type": "INCOME",
+      "categoryKey": "business_sales",
+      "daysAgo": 0
+    },
+    {
+      "text": "my pay 85,000",
+      "amountKobo": 8500000,
+      "type": "INCOME",
+      "categoryKey": "salary_wages",
+      "daysAgo": 0
+    },
+    {
+      "text": "received 1.5m",
+      "amountKobo": 150000000,
+      "type": "INCOME",
+      "categoryKey": "gifts_received",
+      "daysAgo": 0
+    },
+    {
+      "text": "got 10k from Tola",
+      "amountKobo": 1000000,
+      "type": "INCOME",
+      "categoryKey": "gifts_received",
+      "daysAgo": 0
+    },
+    {
+      "text": "collected 6k from customer",
+      "amountKobo": 600000,
+      "type": "INCOME",
+      "categoryKey": "business_sales",
+      "daysAgo": 0
+    },
+    {
+      "text": "earned 18k",
+      "amountKobo": 1800000,
+      "type": "INCOME",
+      "categoryKey": "other_income",
+      "daysAgo": 0
+    },
+    {
+      "text": "dividend 25k",
+      "amountKobo": 2500000,
+      "type": "INCOME",
+      "categoryKey": "other_income",
+      "daysAgo": 0
+    },
+    {
+      "text": "paid back 20k",
+      "amountKobo": 2000000,
+      "type": "INCOME",
+      "categoryKey": "gifts_received",
+      "daysAgo": 0
+    },
+    {
+      "text": "five hundred airtime",
+      "amountKobo": 50000,
+      "type": "EXPENSE",
+      "categoryKey": "airtime_data",
+      "daysAgo": 0
+    },
+    {
+      "text": "ten thousand rent",
+      "amountKobo": 1000000,
+      "type": "EXPENSE",
+      "categoryKey": "rent",
+      "daysAgo": 0
+    },
+    {
+      "text": "one thousand five hundred food",
+      "amountKobo": 150000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "twenty thousand school fees",
+      "amountKobo": 2000000,
+      "type": "EXPENSE",
+      "categoryKey": "school_fees",
+      "daysAgo": 0
+    },
+    {
+      "text": "five thousand ajo",
+      "amountKobo": 500000,
+      "type": "EXPENSE",
+      "categoryKey": "ajo_contributions",
+      "daysAgo": 0
+    },
+    {
+      "text": "three hundred and fifty bus",
+      "amountKobo": 35000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_bus",
+      "daysAgo": 0
+    },
+    {
+      "text": "fifty thousand salary",
+      "amountKobo": 5000000,
+      "type": "INCOME",
+      "categoryKey": "salary_wages",
+      "daysAgo": 0
+    },
+    {
+      "text": "two hundred pos charge",
+      "amountKobo": 20000,
+      "type": "EXPENSE",
+      "categoryKey": "pos_bank_charges",
+      "daysAgo": 0
+    },
+    {
+      "text": "airtime 500 on monday",
+      "amountKobo": 50000,
+      "type": "EXPENSE",
+      "categoryKey": "airtime_data",
+      "daysAgo": 4
+    },
+    {
+      "text": "food 3k wednesday",
+      "amountKobo": 300000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 2
+    },
+    {
+      "text": "rice 2k day before yesterday",
+      "amountKobo": 200000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 2
+    },
+    {
+      "text": "okada 400 3 days ago",
+      "amountKobo": 40000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_okada",
+      "daysAgo": 3
+    },
+    {
+      "text": "rent 80k 12/10",
+      "amountKobo": 8000000,
+      "type": "EXPENSE",
+      "categoryKey": "rent",
+      "daysAgo": 4
+    },
+    {
+      "text": "bus 200 13/10",
+      "amountKobo": 20000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_bus",
+      "daysAgo": 3
+    },
+    {
+      "text": "N3,500 food",
+      "amountKobo": 350000,
+      "type": "EXPENSE",
+      "categoryKey": "food",
+      "daysAgo": 0
+    },
+    {
+      "text": "NGN 3000 bolt",
+      "amountKobo": 300000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_ride_hailing",
+      "daysAgo": 0
+    },
+    {
+      "text": "₦2,500 keke",
+      "amountKobo": 250000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_keke",
+      "daysAgo": 0
+    },
+    {
+      "text": "500 naira bus",
+      "amountKobo": 50000,
+      "type": "EXPENSE",
+      "categoryKey": "transport_bus",
+      "daysAgo": 0
+    }
+  ]
+}
