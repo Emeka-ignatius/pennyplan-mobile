@@ -70,7 +70,7 @@ One path, always: **component → `lib/queries/<domain>.ts` → `lib/query/api.t
 ## Nested CLAUDE.md files (read the nearest one before editing; it overrides this file)
 | File | Strict | Governs |
 | --- | --- | --- |
-| `lib/offline-sync/CLAUDE.md` | yes | **Reserved; written by the outbox agent (M6).** SQLite store and outbox, with the same rules and tests as the web's `lib/offline-sync/CLAUDE.md`: client UUID written before any network call, survives crash and force-quit, never drops an unsynced entry, debts before entries, a different person gets their own parked store, business entries always send both business fields |
+| `lib/offline-sync/CLAUDE.md` | yes | **Built (M6).** SQLite store and outbox, with the same rules and tests as the web's `lib/offline-sync/CLAUDE.md`: client UUID written before any network call, survives crash and force-quit, never drops an unsynced entry, debts before entries, a different person gets their own parked store, business entries always send both business fields |
 | `lib/api/CLAUDE.md` | yes | Generated API client only |
 
 ## Project structure (Expo Router)
