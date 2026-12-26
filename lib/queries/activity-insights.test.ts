@@ -65,21 +65,23 @@ describe("the Activity list", () => {
 });
 
 describe("names and numbers from the API", () => {
-  it("categories keep only what the screens show", async () => {
-    respond([{ id: "cat_food", name: "Food", kind: "EXPENSE", parentId: null, icon: "x", isDefault: true, sortOrder: 1 }]);
-    expect(await categoriesQuery.queryFn()).toEqual([{ id: "cat_food", name: "Food", kind: "EXPENSE" }]);
+  // The names are views of the ONE query per endpoint (lib/queries/lookups.ts); the views are tested in query-shapes.test.tsx.
+  it("categories: the API's rows as sent, under the one categories key", async () => {
+    const rows = [{ id: "cat_food", name: "Food", kind: "EXPENSE", parentId: null, icon: "x", isDefault: true, sortOrder: 1 }];
+    respond(rows);
+    expect(categoriesQuery.queryKey).toEqual(keys.categories);
+    expect(await categoriesQuery.queryFn()).toEqual(rows);
     expect(seen).toEqual(["/v1/categories"]);
   });
 
-  it("channels say which are archived (still named on old entries, never offered)", async () => {
-    respond([
+  it("channels: the API's rows as sent, archived ones too (still named on old entries, never offered)", async () => {
+    const rows = [
       { id: "a", name: "OPay", type: "WALLET", openingBalanceKobo: null, archivedAt: null, createdAt: "" },
       { id: "b", name: "Old bank", type: "BANK", openingBalanceKobo: null, archivedAt: "2026-01-01T00:00:00.000Z", createdAt: "" },
-    ]);
-    expect(await accountsQuery.queryFn()).toEqual([
-      { id: "a", name: "OPay", archived: false },
-      { id: "b", name: "Old bank", archived: true },
-    ]);
+    ];
+    respond(rows);
+    expect(accountsQuery.queryKey).toEqual(keys.accounts);
+    expect(await accountsQuery.queryFn()).toEqual(rows);
   });
 
   it("the summary asks for the period, under the derived key the web uses", async () => {

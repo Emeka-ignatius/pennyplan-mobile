@@ -7,8 +7,10 @@ export const keys = {
   me: ["me"] as const,
   /** app only: GET /v1/app/version (is this build still supported?) */
   appVersion: ["app-version"] as const,
+  /** GET /v1/categories: the API's rows as sent, ONE shape (`lib/queries/lookups.ts`); screens take views of it with `select` */
   categories: ["categories"] as const,
   categoryList: ["categories", "list"] as const,
+  /** GET /v1/accounts: the API's rows as sent, archived ones too, ONE shape (`lib/queries/lookups.ts`); views with `select` */
   accounts: ["accounts"] as const,
   /** app only: the category and channel names saved on the phone (`loadLookups`), shown when the API cannot answer */
   savedLookups: ["saved-lookups"] as const,
@@ -39,4 +41,6 @@ export const keys = {
   /** app only: reads of the diary on the phone (SQLite, not the API). Invalidate after a save, an Undo or a sync. */
   diary: ["diary"] as const,
   diaryDay: (day: string) => ["diary", "day", day] as const,
+  /** app only: the channel used last, saved on the phone (`loadLastAccount`); under "diary" so a save's refresh reads it again */
+  lastAccount: ["diary", "last-account"] as const,
 };

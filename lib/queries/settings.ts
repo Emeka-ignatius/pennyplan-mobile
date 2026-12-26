@@ -4,6 +4,8 @@ import type { components } from "@/lib/api/schema";
 import { api, unwrap } from "@/lib/query/api";
 import { keys } from "@/lib/query/keys";
 
+import { accountsQuery } from "./lookups";
+
 /**
  * The Settings screens' API doors, each wrapped once (mirroring the web's lib/queries/notifications.ts, consents.ts,
  * accounts.ts, whatsapp.ts and the language part of me.ts). Reads are hooks, writes are plain functions; the screen
@@ -58,12 +60,11 @@ export const setConsent = (purpose: ConsentPurpose, granted: boolean) => unwrap(
 
 // ---------------------------------------------------------------------------------------------- where money lives
 
-export const moneyPlacesQuery = {
-  queryKey: keys.accounts,
-  queryFn: async () => (await unwrap(api.GET("/v1/accounts"))).filter((a) => !a.archivedAt),
-  retry: 1,
-  staleTime: 5 * 60_000,
-};
+/** The places in use (archived ones left out), with their kind and starting amount. Module-level, so the result stays the same object. */
+const placesInUse = (rows: MoneyPlace[]) => rows.filter((a) => !a.archivedAt);
+
+/** A view of the ONE GET /v1/accounts query (`accountsQuery` in lib/queries/lookups.ts, `keys.accounts`), never a second fetch. */
+export const moneyPlacesQuery = { ...accountsQuery, select: placesInUse, retry: 1 };
 
 /** GET /v1/accounts: the labels a person keeps for where their money lives (banks, wallets, cash, ajo). Not bank links. */
 export const useMoneyPlaces = () => useQuery(moneyPlacesQuery);

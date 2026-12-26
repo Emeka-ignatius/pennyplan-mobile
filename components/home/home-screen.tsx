@@ -12,7 +12,7 @@ import { usePhone } from "@/lib/auth/phone";
 import { homeCopy } from "@/lib/messages/copy";
 import { getDb } from "@/lib/offline-sync/runtime";
 import { keys } from "@/lib/query/keys";
-import { useAccountList, useCategories } from "@/lib/queries/add-lists";
+import { useAccountNames, useCategoryNames } from "@/lib/queries/lookups";
 import { useBudgets, useHabits, useSafeToSpend } from "@/lib/queries/home-derived";
 import { useMe } from "@/lib/queries/me";
 
@@ -44,8 +44,8 @@ export function HomeScreen() {
   const safe = useSafeToSpend();
   const budgets = useBudgets();
   const habits = useHabits();
-  const { nameOf } = useCategories();
-  const accounts = useAccountList();
+  const { nameOf } = useCategoryNames();
+  const { nameOf: accountName } = useAccountNames();
   const [now, setNow] = useState(() => new Date());
   const today = useTodayOnPhone(dayKey(now));
   useSavedStore();
@@ -86,7 +86,6 @@ export function HomeScreen() {
   const wasKobo = saved && safe.data?.leftTodayKobo != null ? Math.max(0, safe.data.leftTodayKobo - notCounted) + saved.amountKobo : null;
   const offline = online === false || phone.sync === "offline";
   const pending = Math.max(today.data?.pending ?? 0, phone.pending);
-  const accountName = useCallback((id: string | null) => accounts.find((a) => a.id === id)?.name ?? null, [accounts]);
   const openEntry = useCallback((id: string) => router.push({ pathname: "/activity", params: { entry: id } }), []);
 
   const pennyBarRef = useRef<ComponentRef<typeof View>>(null);
