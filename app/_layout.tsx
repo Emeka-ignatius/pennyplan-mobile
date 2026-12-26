@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ToastProvider } from "@/components/ui/toast";
+import { watchNetwork } from "@/lib/offline-sync/runtime";
 import { createQueryClient, watchAppFocus } from "@/lib/query/client";
 import { FONT_FILES } from "@/theme/font-files";
 
@@ -19,6 +20,7 @@ export default function RootLayout() {
   // One client for the life of the app (useState keeps it across re-renders).
   const [queryClient] = useState(createQueryClient);
   useEffect(watchAppFocus, []);
+  useEffect(watchNetwork, []);
   // A font that can't load (very rare: the files ship inside the app) still lets the app open in the system font.
   const [fontsLoaded, fontError] = useFonts(FONT_FILES);
   const ready = fontsLoaded || fontError !== null;
