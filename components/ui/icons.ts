@@ -61,6 +61,21 @@ export { default as ListFilter } from "lucide-react-native/icons/list-filter";
 export { default as ArrowLeftRight } from "lucide-react-native/icons/arrow-left-right";
 export { default as FileText } from "lucide-react-native/icons/file-text";
 
-// Sign-in (M5). Not in DESIGN.md's approved map yet (reported to the lead): the web's sign-in uses the same two.
+// Approved in DESIGN.md's map; added when the screens first needed them (Settings, quick add, Insights, onboarding).
+export { default as Lightbulb } from "lucide-react-native/icons/lightbulb"; // Tip
+export { default as CalendarDays } from "lucide-react-native/icons/calendar-days"; // Date
+export { default as Banknote } from "lucide-react-native/icons/banknote"; // Cash
+export { default as Landmark } from "lucide-react-native/icons/landmark"; // Bank
+export { default as Smartphone } from "lucide-react-native/icons/smartphone"; // Wallet app
+export { default as LifeBuoy } from "lucide-react-native/icons/life-buoy"; // Help
+export { default as Coins } from "lucide-react-native/icons/coins"; // Streak
+export { default as Gauge } from "lucide-react-native/icons/gauge"; // Safe to spend
+export { default as ClipboardPaste } from "lucide-react-native/icons/clipboard-paste"; // Paste alert
+export { default as CircleUserRound } from "lucide-react-native/icons/circle-user-round"; // Profile
+export { default as BellRing } from "lucide-react-native/icons/bell-ring"; // Notifications
+export { default as FileDown } from "lucide-react-native/icons/file-down"; // Export
+export { default as MessageCircle } from "lucide-react-native/icons/message-circle"; // WhatsApp
+export { default as ShieldCheck } from "lucide-react-native/icons/shield-check"; // Privacy
+
+// Sign-in (M5). Not in DESIGN.md's approved map yet (owner to approve): the web's sign-in uses it too.
 export { default as MailCheck } from "lucide-react-native/icons/mail-check";
-export { default as ShieldCheck } from "lucide-react-native/icons/shield-check";
