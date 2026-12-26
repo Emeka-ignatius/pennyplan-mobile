@@ -78,6 +78,15 @@ describe("the Home tour", () => {
     expect(screen.queryByTestId("home-tour")).toBeNull();
   });
 
+  it("seen on this phone only, still with no signal: stays hidden on this phone's word alone", async () => {
+    onlineManager.setOnline(false);
+    const store = memoryStore({ "pp-tours-seen:u1": JSON.stringify(["home"]) });
+    await render(wrap(<HomeTour targetRef={pennyBar} store={store} delayMs={0} />));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(screen.queryByTestId("home-tour")).toBeNull();
+    expect(mockSaveToursSeen).not.toHaveBeenCalled();
+  });
+
   it("a different person on the same phone gets their own tour", async () => {
     const store = memoryStore({ "pp-tours-seen:someone-else": JSON.stringify(["home"]) });
     await render(wrap(<HomeTour targetRef={pennyBar} store={store} delayMs={0} />));
