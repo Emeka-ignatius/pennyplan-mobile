@@ -10,6 +10,8 @@ export const keys = {
   categories: ["categories"] as const,
   categoryList: ["categories", "list"] as const,
   accounts: ["accounts"] as const,
+  /** app only: the category and channel names saved on the phone (`loadLookups`), shown when the API cannot answer */
+  savedLookups: ["saved-lookups"] as const,
   whatsapp: ["whatsapp"] as const,
   notificationPrefs: ["notification-prefs"] as const,
   consents: ["consents"] as const,

@@ -13,7 +13,7 @@ import { RouteError } from "@/components/shell/route-error";
 import { ToastProvider, useToast } from "@/components/ui/toast";
 import { gateFor } from "@/lib/auth/gate";
 import { GateContext } from "@/lib/auth/gate-context";
-import { usePhone } from "@/lib/auth/phone";
+import { subscribeSyncChanges, usePhone } from "@/lib/auth/phone";
 import { loadSession, useSession } from "@/lib/auth/session";
 import { useSignedInWork } from "@/lib/auth/use-signed-in-work";
 import { authCopyEnglish } from "@/lib/messages-native/auth-copy";
@@ -21,6 +21,7 @@ import { watchNetwork } from "@/lib/offline-sync/runtime";
 import { useAppVersion } from "@/lib/queries/app-version";
 import { meQuery } from "@/lib/queries/me";
 import { createQueryClient, watchAppFocus } from "@/lib/query/client";
+import { keys } from "@/lib/query/keys";
 import { FONT_FILES } from "@/theme/font-files";
 
 // Keep the splash screen up until Inter is ready, so no screen ever draws in the fallback font and then jumps.
@@ -34,6 +35,8 @@ export default function RootLayout() {
   const [queryClient] = useState(createQueryClient);
   useEffect(watchAppFocus, []);
   useEffect(watchNetwork, []);
+  // After a sync that sent or pulled something, everything worked out from the diary is out of date: refresh it once.
+  useEffect(() => subscribeSyncChanges(() => void queryClient.invalidateQueries({ queryKey: keys.derived })), [queryClient]);
   // Who is signed in, read from secure storage once (the splash shows meanwhile).
   useEffect(() => {
     void loadSession();

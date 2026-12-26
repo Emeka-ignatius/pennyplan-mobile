@@ -50,7 +50,8 @@ export type SendDebtsFn = (items: DebtSyncItem[]) => Promise<SendDebtsResponse>;
  *  - not-owner:    the diary on this phone is not the signed-in person's (native only); nothing was sent
  */
 export type SyncOutcome =
-  | { state: "nothing" }
+  /** `pulled` (native `runSyncCycle` only, set when above 0): how many entries and debts the catch-up changed on the phone */
+  | { state: "nothing"; pulled?: number }
   | { state: "synced"; sent: number; rejected: number }
   | { state: "needs-signin"; pending: number }
   | { state: "offline"; pending: number }

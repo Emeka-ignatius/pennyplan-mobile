@@ -37,7 +37,7 @@ describe("the acceptance test: 20 entries with no signal, a restart, then the co
 
     const second = await openTestDiary();
     await bindOwner(second, ME);
-    expect(await runSyncCycle(second, ME, server.deps)).toEqual({ state: "nothing" }); // nothing of its own: it catches up
+    expect(await runSyncCycle(second, ME, server.deps)).toEqual({ state: "nothing", pulled: 20 }); // nothing of its own: it catches up (all 20)
     const pulled = await recentEntries(second, 100);
     expect(pulled).toHaveLength(20);
     expect(new Set(pulled.map((e) => e.id))).toEqual(new Set(ids));

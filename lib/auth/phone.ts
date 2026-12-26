@@ -7,6 +7,7 @@ import { clearLocalData } from "@/lib/offline-sync/owner";
 import { outboxCounts, unsyncedCount } from "@/lib/offline-sync/outbox";
 import { startOfflineSync } from "@/lib/offline-sync/runtime";
 import type { SyncOutcome } from "@/lib/offline-sync/sync";
+import type { SyncTriggers } from "@/lib/offline-sync/triggers";
 
 import { getUserId, markExpired } from "./session";
 
@@ -19,6 +20,10 @@ import { getUserId, markExpired } from "./session";
  * starts the sync again (the signed-in layout calls `startPhone`).
  *
  * The sync status (for the header's sync mark) is kept here too: `usePhone()`.
+ *
+ * Screens call `requestSync()` after every change they save in an outbox (new entry, edit, delete, Undo, debt). The root layout
+ * listens with `subscribeSyncChanges` and refreshes everything worked out from the diary (`keys.derived`) after a cycle that sent or
+ * pulled something; this file stays free of React Query.
  */
 export interface PhoneState {
   claim: "idle" | "claiming" | "ok" | "mismatch";
@@ -33,8 +38,10 @@ export interface PhoneState {
 const IDLE: PhoneState = { claim: "idle", userId: null, otherUnsent: 0, sync: "saved", pending: 0 };
 let state: PhoneState = IDLE;
 const listeners = new Set<() => void>();
-let stopSync: (() => void) | null = null;
+let stopSync: SyncTriggers | null = null;
 let runningFor: string | null = null;
+let runningDb: PennyPlanDb | null = null;
+const changeListeners = new Set<() => void>();
 
 function set(patch: Partial<PhoneState>): void {
   state = { ...state, ...patch };
@@ -54,19 +61,64 @@ export interface PhoneDeps {
 }
 const REAL: PhoneDeps = { claim: claimPhone, start: startOfflineSync };
 
+/** Did this cycle change what is on the server or on the phone (so numbers worked out from the diary are out of date)? */
+const changedSomething = (outcome: SyncOutcome): boolean =>
+  (outcome.state === "synced" && outcome.sent > 0) || (outcome.state === "nothing" && (outcome.pulled ?? 0) > 0);
+
+/**
+ * Called once after every cycle that sent or pulled something (never after an empty or failed one). The root layout uses it to run
+ * `queryClient.invalidateQueries({ queryKey: keys.derived })`. Returns the function that stops listening.
+ */
+export function subscribeSyncChanges(listener: () => void): () => void {
+  changeListeners.add(listener);
+  return () => {
+    changeListeners.delete(listener);
+  };
+}
+
+async function readPending(db: PennyPlanDb): Promise<number> {
+  try {
+    return (await outboxCounts(db)).pending;
+  } catch {
+    return state.pending; // keep the last number
+  }
+}
+
 async function onOutcome(db: PennyPlanDb, outcome: SyncOutcome): Promise<void> {
   if (outcome.state === "needs-signin") {
     await markExpired();
     return;
   }
   if (outcome.state === "busy") return;
-  let pending = state.pending;
-  try {
-    pending = (await outboxCounts(db)).pending;
-  } catch {
-    // keep the last number
+  if (changedSomething(outcome)) {
+    for (const listener of [...changeListeners]) {
+      try {
+        listener();
+      } catch {
+        // one listener's trouble never stops the others or the sync mark
+      }
+    }
   }
+  const pending = await readPending(db);
   set({ pending, sync: outcome.state === "offline" ? "offline" : pending > 0 ? "waiting" : "saved" });
+}
+
+/**
+ * Call right after a screen saved a change in an outbox (`createEntry`, `editEntry`, `removeEntry`, `restoreEntry`, the debt
+ * functions). It moves the header's pending count at once (even with no signal), then asks the sync triggers for a cycle, the same
+ * path start / reconnect / foreground use: one cycle at a time (calls made while one runs become ONE follow-up), nothing with no
+ * signal or while a pause after a failed try runs, nothing after the sign-in expired. A safe no-op when signed out, before the phone
+ * is claimed for this person, or on the fallback screen. Never throws; the change is already safe on the phone either way.
+ */
+export async function requestSync(): Promise<void> {
+  const db = runningDb;
+  const triggers = stopSync;
+  const userId = getUserId();
+  if (!db || !triggers || !userId || runningFor !== userId || state.claim !== "ok" || state.userId !== userId) return;
+  const pending = await readPending(db);
+  if (stopSync !== triggers || getUserId() !== userId) return; // signed out or switched while counting
+  set({ pending, sync: state.sync === "offline" ? "offline" : pending > 0 ? "waiting" : state.sync });
+  triggers.request();
 }
 
 /** Call once a session knows its user id (the signed-in layout does). Safe to call again: it starts only once per person. */
@@ -87,6 +139,7 @@ export async function startPhone(db: PennyPlanDb, userId: string, deps: PhoneDep
   }
   set({ claim: "ok", otherUnsent: 0 });
   runningFor = userId;
+  runningDb = db;
   stopSync = deps.start(db, getUserId, (outcome) => void onOutcome(db, outcome));
   return "ok";
 }
@@ -96,6 +149,7 @@ export function stopPhoneSync(): void {
   stopSync?.();
   stopSync = null;
   runningFor = null;
+  runningDb = null;
 }
 
 /**

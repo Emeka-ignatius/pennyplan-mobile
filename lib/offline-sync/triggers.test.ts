@@ -115,3 +115,134 @@ describe("when the phone syncs", () => {
     expect(nextRetryDelay(20)).toBe(RETRY_MAX_MS);
   });
 });
+
+/** A harness whose cycles finish only when the test says so, to see what happens while one is running. */
+function manual(pending = 0) {
+  const runs: ((o: SyncOutcome | undefined) => void)[] = [];
+  const outcomes: SyncOutcome[] = [];
+  let network: (online: boolean) => void = () => undefined;
+  let foreground: () => void = () => undefined;
+  const timers: { fn: () => void; ms: number }[] = [];
+  const triggers = startSyncTriggers({
+    runCycle: () => new Promise<SyncOutcome | undefined>((resolve) => runs.push(resolve)),
+    pendingCount: async () => pending,
+    subscribeNetwork: (cb) => ((network = cb), () => undefined),
+    subscribeForeground: (cb) => ((foreground = cb), () => undefined),
+    onOutcome: (o) => outcomes.push(o),
+    setTimer: (fn, ms) => {
+      const t = { fn, ms };
+      timers.push(t);
+      return t;
+    },
+    clearTimer: (h) => {
+      const i = timers.indexOf(h as (typeof timers)[number]);
+      if (i >= 0) timers.splice(i, 1);
+    },
+  });
+  const settle = async () => {
+    for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
+  };
+  /** finishes the oldest cycle still running */
+  const finish = async (o: SyncOutcome | undefined) => {
+    runs.shift()?.(o);
+    await settle();
+  };
+  return { runs, outcomes, timers, triggers, settle, finish, network: (o: boolean) => network(o), foreground: () => foreground() };
+}
+
+const SENT: SyncOutcome = { state: "synced", sent: 1, rejected: 0 };
+
+describe("a sync asked for after a change on the phone (request)", () => {
+  it("runs a cycle at once when nothing is running", async () => {
+    const h = manual();
+    await h.finish({ state: "nothing" }); // the start cycle
+    h.triggers.request();
+    await h.settle();
+    expect(h.runs).toHaveLength(1);
+    await h.finish(SENT);
+    expect(h.outcomes).toEqual([{ state: "nothing" }, SENT]);
+    h.triggers();
+  });
+
+  it("3 quick requests while a cycle runs: that one cycle, then ONE follow-up, never more", async () => {
+    const h = manual();
+    await h.settle();
+    expect(h.runs).toHaveLength(1); // the start cycle, still running
+    h.triggers.request();
+    h.triggers.request();
+    h.triggers.request();
+    await h.settle();
+    expect(h.runs).toHaveLength(1); // nothing new starts while one runs
+    await h.finish(SENT);
+    expect(h.runs).toHaveLength(1); // the one follow-up
+    await h.finish({ state: "nothing" });
+    expect(h.runs).toHaveLength(0);
+    expect(h.outcomes).toHaveLength(2);
+    h.triggers();
+  });
+
+  it("with no signal it does nothing (the reconnect sends it)", async () => {
+    const h = manual();
+    await h.finish({ state: "nothing" });
+    h.network(false);
+    h.triggers.request();
+    await h.settle();
+    expect(h.runs).toHaveLength(0);
+    h.network(true); // back: the reconnect tries
+    await h.settle();
+    expect(h.runs).toHaveLength(1);
+    h.triggers();
+  });
+
+  it("while it is waiting out a pause after a failed try, it does not hammer: the timer tries", async () => {
+    const h = manual();
+    await h.finish({ state: "offline", pending: 1 });
+    expect(h.timers.map((t) => t.ms)).toEqual([5_000]);
+    h.triggers.request();
+    h.triggers.request();
+    await h.settle();
+    expect(h.runs).toHaveLength(0);
+    expect(h.timers.map((t) => t.ms)).toEqual([5_000]); // the pause is kept, not restarted
+    h.triggers();
+  });
+
+  it("a follow-up asked for during a cycle that could not get through is dropped: the pause decides", async () => {
+    const h = manual();
+    await h.settle();
+    h.triggers.request();
+    await h.finish({ state: "offline", pending: 2 });
+    expect(h.runs).toHaveLength(0);
+    expect(h.timers.map((t) => t.ms)).toEqual([5_000]);
+    h.triggers();
+  });
+
+  it("after the sign-in expired (or the diary is someone else's) it does nothing until signing in starts the sync again", async () => {
+    for (const waiting of [{ state: "needs-signin", pending: 1 }, { state: "not-owner", pending: 1 }] as SyncOutcome[]) {
+      const h = manual();
+      await h.finish(waiting);
+      h.triggers.request();
+      await h.settle();
+      expect(h.runs).toHaveLength(0);
+      h.triggers();
+    }
+  });
+
+  it("does nothing once stopped (signed out)", async () => {
+    const h = manual();
+    await h.finish({ state: "nothing" });
+    h.triggers();
+    h.triggers.request();
+    await h.settle();
+    expect(h.runs).toHaveLength(0);
+  });
+
+  it("a reconnect during a cycle is not lost: it runs right after, even if that cycle could not get through", async () => {
+    const h = manual();
+    await h.settle();
+    h.network(false);
+    h.network(true);
+    await h.finish({ state: "offline", pending: 1 });
+    expect(h.runs).toHaveLength(1);
+    h.triggers();
+  });
+});
