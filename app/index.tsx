@@ -1,5 +1,4 @@
-import { Redirect } from "expo-router";
-
+import { GateRedirect } from "@/components/shell/gate-redirect";
 import { SplashView } from "@/components/shell/splash-view";
 import { GATE_HOME } from "@/lib/auth/gate";
 import { useGate } from "@/lib/auth/gate-context";
@@ -11,6 +10,11 @@ import { useGate } from "@/lib/auth/gate-context";
  */
 export default function Index() {
   const href = GATE_HOME[useGate()];
-  if (!href) return <SplashView />;
-  return <Redirect href={href} />;
+  // The splash stays drawn underneath while the redirect happens, so nothing flashes.
+  return (
+    <>
+      <SplashView />
+      {href ? <GateRedirect href={href} /> : null}
+    </>
+  );
 }

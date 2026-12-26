@@ -1,0 +1,88 @@
+// The sign-in screen's states (spec 13.2): Google cancelled is calm, offline says so, and what was typed is never lost.
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import type { ReactElement } from "react";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import { signInCopy } from "@/lib/messages/sign-in-copy";
+import { authCopyEnglish } from "@/lib/messages-native/auth-copy";
+
+const mockPush = jest.fn();
+jest.mock("expo-router", () => ({
+  router: { push: (...a: unknown[]) => mockPush(...a), back: jest.fn(), replace: jest.fn(), canGoBack: () => true },
+  useLocalSearchParams: () => ({}),
+}));
+const mockGoogle = jest.fn();
+const mockSend = jest.fn();
+jest.mock("@/lib/auth/sign-in", () => ({
+  ...jest.requireActual("@/lib/auth/sign-in"),
+  signInWithGoogle: (...a: unknown[]) => mockGoogle(...a),
+  sendEmailLink: (...a: unknown[]) => mockSend(...a),
+}));
+
+// eslint-disable-next-line import/first
+import SignIn from "@/app/(auth)/sign-in/index";
+
+const METRICS = { frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 24, left: 0, right: 0, bottom: 0 } };
+const wrap = (ui: ReactElement) => (
+  <QueryClientProvider client={new QueryClient()}>
+    <SafeAreaProvider initialMetrics={METRICS}>{ui}</SafeAreaProvider>
+  </QueryClientProvider>
+);
+
+beforeEach(() => {
+  mockPush.mockClear();
+  mockGoogle.mockReset();
+  mockSend.mockReset();
+});
+
+describe("sign in", () => {
+  it("closing Google's sheet shows nothing at all (a choice, not a problem)", async () => {
+    mockGoogle.mockResolvedValueOnce({ ok: false, reason: "cancelled" });
+    await render(wrap(<SignIn />));
+    await fireEvent.press(screen.getByTestId("sign-in-google"));
+    await waitFor(() => expect(mockGoogle).toHaveBeenCalled());
+    expect(screen.queryByTestId("sign-in-problem")).toBeNull();
+    expect(screen.queryByText(signInCopy.googleNotOpened)).toBeNull();
+  });
+
+  it("Google with no signal says so, calmly", async () => {
+    mockGoogle.mockResolvedValueOnce({ ok: false, reason: "offline" });
+    await render(wrap(<SignIn />));
+    await fireEvent.press(screen.getByTestId("sign-in-google"));
+    expect(await screen.findByText(authCopyEnglish.offlineSignIn)).toBeTruthy();
+  });
+
+  it("a link that could not be sent keeps the typed email in the box", async () => {
+    mockSend.mockResolvedValueOnce({ ok: false, reason: "offline" });
+    await render(wrap(<SignIn />));
+    await fireEvent.changeText(screen.getByTestId("sign-in-email"), "ada@example.com");
+    await fireEvent.press(screen.getByTestId("sign-in-send"));
+    expect(await screen.findByText(signInCopy.linkNotSent)).toBeTruthy();
+    expect(screen.getByTestId("sign-in-email").props.value).toBe("ada@example.com");
+  });
+
+  it("too many tries says to wait", async () => {
+    mockSend.mockResolvedValueOnce({ ok: false, reason: "too-many" });
+    await render(wrap(<SignIn />));
+    await fireEvent.changeText(screen.getByTestId("sign-in-email"), "ada@example.com");
+    await fireEvent.press(screen.getByTestId("sign-in-send"));
+    expect(await screen.findByText(signInCopy.linkTooMany)).toBeTruthy();
+  });
+
+  it("an address that doesn't look like one asks for it, without spending a link request", async () => {
+    await render(wrap(<SignIn />));
+    await fireEvent.changeText(screen.getByTestId("sign-in-email"), "ada");
+    await fireEvent.press(screen.getByTestId("sign-in-send"));
+    expect(await screen.findByText(signInCopy.needEmail)).toBeTruthy();
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("a sent link goes to 'Check your email' with the address", async () => {
+    mockSend.mockResolvedValueOnce({ ok: true });
+    await render(wrap(<SignIn />));
+    await fireEvent.changeText(screen.getByTestId("sign-in-email"), " ada@example.com ");
+    await fireEvent.press(screen.getByTestId("sign-in-send"));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith({ pathname: "/sign-in/check-email", params: { email: "ada@example.com" } }));
+  });
+});

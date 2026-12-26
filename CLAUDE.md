@@ -18,7 +18,7 @@ PennyPlan **never holds, moves, collects, saves or lends money**. The app record
 - **Shared code is copied, never imported** (decision D5): see "Shared copies" below.
 
 ## Stack
-Expo SDK 58 (managed workflow, Continuous Native Generation, new architecture, Hermes), React Native 0.88, React 19, **Expo Router**, TypeScript strict, **NativeWind 4** (Tailwind 3) for styling, **TanStack Query** for server state, `expo-sqlite` for the diary and outbox (M6), `expo-secure-store` for the sign-in token (M5). Jest (`jest-expo`). pnpm 10 with `node-linker=hoisted`.
+Expo SDK 58 (managed workflow, Continuous Native Generation, new architecture, Hermes), React Native 0.88, React 19, **Expo Router**, TypeScript strict, **NativeWind 4** (Tailwind 3) for styling, **TanStack Query** for server state, `expo-sqlite` for the diary and outbox (M6), `expo-secure-store` for the sign-in token (M5), `@react-native-google-signin/google-signin` for Google (M5). Jest (`jest-expo`). pnpm 10 with `node-linker=hoisted`.
 
 Expo changes a lot between SDKs: before using an Expo or React Native API, check the docs for SDK 58 (`npx @expo/agent-cli docs:search <query>`, or `https://docs.expo.dev/versions/v58.0.0/`), not memory. Add Expo packages at the SDK's version (`npx expo install <pkg>`, or the version in `expo/bundledNativeModules.json`). Never create or edit `android/` or `ios/` by hand; they are generated (and git-ignored). Configure native behaviour in `app.json` and config plugins.
 
@@ -76,6 +76,7 @@ One path, always: **component → `lib/queries/<domain>.ts` → `lib/query/api.t
 | --- | --- | --- |
 | `lib/offline-sync/CLAUDE.md` | yes | **Built (M6).** SQLite store and outbox, with the same rules and tests as the web's `lib/offline-sync/CLAUDE.md`: client UUID written before any network call, survives crash and force-quit, never drops an unsynced entry, debts before entries, a different person gets their own parked store, business entries always send both business fields |
 | `lib/api/CLAUDE.md` | yes | Generated API client only |
+| `lib/auth/CLAUDE.md` | yes | **Built (M5).** Sign-in (Google account sheet, email link via App Links), the session token in `expo-secure-store` only (from `set-auth-token` only), the Bearer header, 401 → "Please sign in" with the outbox kept, sign-out order, the version check, and the routing gate |
 
 ## Project structure (Expo Router)
 ```
@@ -92,6 +93,34 @@ theme/tokens.js      design tokens for NativeWind
 test/                fixtures (copied), shared-copy checks, the Vitest shim
 scripts/             api:generate, shared:check / shared:pull
 ```
+
+## Routes (Expo Router, M5)
+The root layout (`app/_layout.tsx`) works out a **gate** (`lib/auth/gate.ts`) and `components/shell/guarded-stack.tsx` offers only the routes it allows (`Stack.Protected`). When the route on screen stops being allowed, Expo Router goes to `/` (`app/index.tsx`), which redirects to the gate's home. Never navigate to sign-in or the tabs by hand after a sign-in or sign-out: change the session and the gate moves.
+
+| URL | File | Shown when (gate) | Owner |
+| --- | --- | --- | --- |
+| `/` | `app/index.tsx` | always: splash while loading, else redirect | M5 |
+| `/sign-in` | `app/(auth)/sign-in/index.tsx` | signed-out, expired | M5 |
+| `/sign-in/check-email?email=` | `app/(auth)/sign-in/check-email.tsx` | signed-out, expired | M5 |
+| `/sign-in/confirm?token=` | `app/(auth)/sign-in/confirm.tsx` (the App Link target) | signed-out, expired, loading | M5 |
+| `/sign-in/finishing` | `app/(auth)/sign-in/finishing.tsx` | finishing (token kept, `/v1/me` not answered yet) | M5 |
+| `/auth/callback` | `app/auth/callback.tsx` | always (the link opened in a browser) | M5 |
+| `/session-expired` | `app/(system)/session-expired.tsx` | expired | M5 |
+| `/update-required` | `app/(system)/update-required.tsx` | update-required | M5 |
+| `/phone-fallback` | `app/(system)/phone-fallback.tsx` | phone-fallback (`claimPhone` said "mismatch") | M5 |
+| `/onboarding` | `app/onboarding/` (own `_layout`) | onboarding (`/v1/me`: no `onboardedAt`, no income pattern) | onboarding agent |
+| `/home` `/activity` `/insights` `/budgets` | `app/(app)/(tabs)/<tab>/` (each its own `_layout` Stack) | app | each tab's screen agent |
+| `/add` | `app/(app)/add/` (modal) | app | quick-add agent |
+| `/settings` | `app/(app)/settings/` | app | Settings agent |
+| `/dev/gallery` | `app/dev/gallery.tsx` | always (dev builds) | M4 |
+
+**For screen agents:**
+- Work only inside your folder. Add screens there (`activity/[id].tsx`, …); a new folder under `app/(app)/` (e.g. `debts/`) is a full screen above the tabs and needs no change to any shared file. The tabs layout (`app/(app)/(tabs)/_layout.tsx`) draws `AppHeader` and `BottomNav`; don't draw them again.
+- Who is signed in: `useSession()` / `getUserId()` from `lib/auth/session.ts` (synchronous). The diary: `getDb()` from `lib/offline-sync/runtime.ts`; it is already claimed for this person when your screen shows. Sync mark and pending count: `usePhone()` from `lib/auth/phone.ts`. The person: `useMe()` from `lib/queries/me.ts`.
+- Sign out (Settings): `const { signOut, busy } = useSignOut(lang)` from `lib/auth/use-sign-out.ts` (it asks before signing out with unsent work), or `signOut({ db, confirmUnsent, queryClient })` from `lib/auth/sign-out.ts` with your own dialog.
+- Onboarding: when setup is done, `invalidateQueries({ queryKey: keys.me })`; the gate then moves to the tabs.
+- Push (M9): register `setPushUnregister(fn)` from `lib/auth/sign-out.ts` at start; sign-out calls it while the session still works.
+- Each layout exports `ErrorBoundary` (`components/shell/route-error.tsx`); export one from your screen if it needs its own.
 
 ## Related
 Spec: `../penny-plan/docs/v2/SPEC_MOBILE_APP_Latest.md`. Web rules: `../penny-plan/CLAUDE.md`. API conventions and the contract: `../penny-plan-backend/CLAUDE.md`.

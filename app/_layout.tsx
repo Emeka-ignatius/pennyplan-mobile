@@ -2,15 +2,16 @@ import "../global.css";
 
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
+import { Linking } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { GuardedStack } from "@/components/shell/guarded-stack";
 import { RouteError } from "@/components/shell/route-error";
 import { ToastProvider, useToast } from "@/components/ui/toast";
-import { gateFor, type Gate } from "@/lib/auth/gate";
+import { gateFor } from "@/lib/auth/gate";
 import { GateContext } from "@/lib/auth/gate-context";
 import { usePhone } from "@/lib/auth/phone";
 import { loadSession, useSession } from "@/lib/auth/session";
@@ -21,7 +22,6 @@ import { useAppVersion } from "@/lib/queries/app-version";
 import { meQuery } from "@/lib/queries/me";
 import { createQueryClient, watchAppFocus } from "@/lib/query/client";
 import { FONT_FILES } from "@/theme/font-files";
-import { Linking } from "react-native";
 
 // Keep the splash screen up until Inter is ready, so no screen ever draws in the fallback font and then jumps.
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -77,34 +77,6 @@ function Shell() {
     <GateContext.Provider value={gate}>
       <GuardedStack gate={gate} />
     </GateContext.Provider>
-  );
-}
-
-export function GuardedStack({ gate }: { gate: Gate }) {
-  // While the session is read, the sign-in routes stay open so an email link that started the app is never lost.
-  const authOpen = gate === "signed-out" || gate === "expired" || gate === "finishing" || gate === "loading";
-  return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="index" />
-      <Stack.Protected guard={gate === "update-required"}>
-        <Stack.Screen name="(system)/update-required" />
-      </Stack.Protected>
-      <Stack.Protected guard={gate === "expired"}>
-        <Stack.Screen name="(system)/session-expired" />
-      </Stack.Protected>
-      <Stack.Protected guard={authOpen}>
-        <Stack.Screen name="(auth)" />
-      </Stack.Protected>
-      <Stack.Protected guard={gate === "phone-fallback"}>
-        <Stack.Screen name="(system)/phone-fallback" />
-      </Stack.Protected>
-      <Stack.Protected guard={gate === "onboarding"}>
-        <Stack.Screen name="onboarding" />
-      </Stack.Protected>
-      <Stack.Protected guard={gate === "app"}>
-        <Stack.Screen name="(app)" />
-      </Stack.Protected>
-    </Stack>
   );
 }
 
