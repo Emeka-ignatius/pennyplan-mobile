@@ -31,4 +31,9 @@ export const keys = {
   activityEntry: (id: string) => ["derived", "activity", "entry", id] as const,
   /** GET /v1/insights/weekly (same name as the web) */
   weeklyDigest: ["derived", "weekly-digest"] as const,
+  // budgets + debts
+  /** app only: every debt read from the phone's diary (not the API); under "derived" so a sync refreshes it */
+  debts: ["derived", "debts"] as const,
+  /** app only: one debt and its repayments from the phone's diary */
+  debt: (id: string) => ["derived", "debts", id] as const,
 };
