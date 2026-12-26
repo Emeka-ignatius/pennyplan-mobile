@@ -81,7 +81,11 @@ export const EntryRow = memo(function EntryRow({
           <Text variant="body-sm" className="shrink text-pp-ink-subtle" numberOfLines={1}>
             {detail ? `${detail} · ${time}` : time}
           </Text>
-          {pending ? <CloudOff size={14} strokeWidth={1.75} color={colour("ink-subtle")} testID="entry-pending" /> : null}
+          {pending ? (
+            <View testID="entry-pending">
+              <CloudOff size={14} strokeWidth={1.75} color={colour("ink-subtle")} />
+            </View>
+          ) : null}
         </View>
       </View>
       <Text variant="amount-md" className={income ? "text-pp-income" : "text-pp-ink"} testID="entry-amount">

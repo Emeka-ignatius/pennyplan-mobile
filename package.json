@@ -63,6 +63,7 @@
       "<rootDir>/test/setup-env.ts"
     ],
     "moduleNameMapper": {
+      "^lucide-react-native/icons/(.*)$": "<rootDir>/node_modules/lucide-react-native/dist/cjs/icons/$1.js",
       "^vitest$": "<rootDir>/test/vitest-shim.ts",
       "^@/(.*)$": "<rootDir>/$1"
     },
