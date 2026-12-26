@@ -1,7 +1,6 @@
-import { PlaceholderScreen } from "@/components/shell/placeholder-screen";
-import { homeCopyEnglish } from "@/lib/messages/copy";
+import { ActivityScreen } from "@/components/activity/activity-screen";
 
-/** Placeholder until the Activity agent builds it from its artboard. */
+/** Activity: everything logged, from the phone's diary (components/activity/activity-screen.tsx). */
 export default function Activity() {
-  return <PlaceholderScreen area={homeCopyEnglish.navActivity} owner="Activity agent" />;
+  return <ActivityScreen />;
 }

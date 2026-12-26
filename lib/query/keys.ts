@@ -24,4 +24,11 @@ export const keys = {
   /** the business's numbers are worked out from entries, so they sit under "derived" and refresh with everything else */
   businessSummary: (period: string) => ["derived", "business", "summary", period] as const,
   businessEntries: (period: string, kind: string | null) => ["derived", "business", "entries", period, kind] as const,
+  // activity + insights
+  /** app only: the entries read from the phone's diary for Activity (not the API); under "derived" so a sync refreshes them */
+  activityEntries: (scope: string, limit: number) => ["derived", "activity", "entries", scope, limit] as const,
+  /** app only: one entry from the phone's diary, for the entry sheet */
+  activityEntry: (id: string) => ["derived", "activity", "entry", id] as const,
+  /** GET /v1/insights/weekly (same name as the web) */
+  weeklyDigest: ["derived", "weekly-digest"] as const,
 };
