@@ -42,7 +42,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "PennyPlan uses the microphone only while you hold to speak a spend."
+          "microphonePermission": "PennyPlan uses the microphone only after you tap the mic to say a spend, and stops when you finish."
         }
       ],
       [
