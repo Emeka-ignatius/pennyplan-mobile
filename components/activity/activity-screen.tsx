@@ -23,9 +23,9 @@ import { EditEntrySheet } from "./edit-entry-sheet";
 import { EntryDetailSheet } from "./entry-detail-sheet";
 import { dayInWords, EntryList } from "./entry-list";
 import { FilterBar } from "./filter-bar";
-import { applyFilters, categoriesUsed, channelsUsed, filtersFromParams, groupByDay, isFiltering, NO_FILTERS, pickedCount, summarise, type Filters, type Period } from "./filters";
+import { applyFilters, categoriesUsed, channelsUsed, datesOf, filtersFromParams, groupByDay, isFiltering, NO_FILTERS, pickedCount, summarise, type Filters, type Period } from "./filters";
 import { FiltersSheet } from "./filters-sheet";
-import { dayLabel, entryTitle, periodWords } from "./format";
+import { datesLabel, dayLabel, entryTitle, periodWords } from "./format";
 import { SearchBox } from "./search-box";
 import { useDeleteWithUndo } from "./use-delete-with-undo";
 import { useLang } from "./use-lang";
@@ -51,7 +51,7 @@ export function ActivityScreen() {
   const words = activityCopy(lang);
   const toast = useToast();
   const queryClient = useQueryClient();
-  const params = useLocalSearchParams<{ period?: string; type?: string; category?: string; q?: string; entry?: string }>();
+  const params = useLocalSearchParams<{ period?: string; type?: string; category?: string; q?: string; from?: string; to?: string; entry?: string }>();
   const phone = usePhone();
 
   const [limit, setLimit] = useState(ACTIVITY_PAGE);
@@ -67,11 +67,11 @@ export function ActivityScreen() {
   const opened = useLocalEntry(sheet?.id ?? null);
 
   // A link from Insights while Activity is already open brings its filters with it (worked out while drawing, not in an effect).
-  const linkKey = [params.period, params.type, params.category, params.q].join("|");
+  const linkKey = [params.period, params.type, params.category, params.q, params.from, params.to].join("|");
   const [seenLink, setSeenLink] = useState(linkKey);
   if (linkKey !== seenLink) {
     setSeenLink(linkKey);
-    if (linkKey !== "|||") setFilters(filtersFromParams(params));
+    if (linkKey !== "|||||") setFilters(filtersFromParams(params));
   }
   const [seenEntry, setSeenEntry] = useState(params.entry);
   if (params.entry !== seenEntry) {
@@ -133,8 +133,9 @@ export function ActivityScreen() {
   }
 
   const query = filters.query.trim();
+  const dates = datesOf(filters);
   const pickedNames = [
-    filters.period !== "ALL" ? periods[filters.period] : null,
+    filters.period === "DATES" ? (dates.from || dates.to ? datesLabel(dates, words) : null) : filters.period !== "ALL" ? periods[filters.period] : null,
     filters.type === "EXPENSE" ? copy.spent : filters.type === "INCOME" ? copy.received : null,
     ...filters.categoryIds.map((id) => categories.nameOf(id)),
     ...filters.accountIds.map((id) => channels.nameOf(id)),
@@ -204,7 +205,7 @@ export function ActivityScreen() {
         filters={filters}
         onChange={setFilters}
         onOpenMore={() => setFiltersOpen(true)}
-        periods={(["TODAY", "WEEK", "MONTH"] as Exclude<Period, "ALL">[]).map((p) => [p, periods[p]] as const)}
+        periods={(["TODAY", "WEEK", "MONTH"] as Exclude<Period, "ALL" | "DATES">[]).map((p) => [p, periods[p]] as const)}
         categories={usedCategories.slice(0, CHIP_LIMIT)}
         channels={usedChannels.slice(0, CHIP_LIMIT)}
         words={{ filters: words.filtersChip, filtersCount: words.filtersChipCount, moreFilters: words.moreFilters, group: words.filtersGroup }}

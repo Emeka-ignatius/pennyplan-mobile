@@ -45,3 +45,14 @@ export const periodWords = (copy: Pick<HomeCopy, "periodAll" | "periodToday" | "
   WEEK: copy.periodWeek,
   MONTH: copy.periodMonth,
 });
+
+/** "20 Dec" for a plain day ("2026-12-20"), with the year when it is another year. */
+export function shortDayLabel(day: string, words: Pick<ActivityCopy, "months">, now = new Date()): string {
+  const [y, m, d] = day.split("-").map(Number);
+  return `${d} ${words.months[(m ?? 1) - 1] ?? ""}${y !== now.getFullYear() ? ` ${y}` : ""}`;
+}
+
+/** "Pick dates" as the summary says it: "20 Dec – 26 Dec", "From 20 Dec". */
+export function datesLabel(dates: { from: string | null; to: string | null }, words: Pick<ActivityCopy, "months" | "datesRange">, now = new Date()): string {
+  return words.datesRange(dates.from ? shortDayLabel(dates.from, words, now) : null, dates.to ? shortDayLabel(dates.to, words, now) : null);
+}

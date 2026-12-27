@@ -13,8 +13,10 @@ import { StageScreen } from "@/components/pp/stage-screen";
 import { Button, type ButtonVariant } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
+import { DateField, TimeField } from "@/components/ui/date-field";
+import { todayKey } from "@/components/ui/date-time";
 import { Divider } from "@/components/ui/divider";
-import { Languages, ListFilter, SlidersHorizontal, Trash2 } from "@/components/ui/icons";
+import { CalendarDays, Languages, ListFilter, SlidersHorizontal, Trash2 } from "@/components/ui/icons";
 import { ListRow } from "@/components/ui/list-row";
 import { Sheet, useSheetDraft } from "@/components/ui/sheet";
 import { Skeleton, SkeletonRows } from "@/components/ui/skeleton";
@@ -60,6 +62,8 @@ function GalleryBody() {
   const [draft, setDraft, clearDraft] = useSheetDraft("gallery-note", "");
   const keypad = useAmountKeypad(450000);
   const [showStage, setShowStage] = useState(false);
+  const [day, setDay] = useState<string | null>(null);
+  const [time, setTime] = useState<string | null>("19:30");
 
   if (showStage) {
     return (
@@ -148,6 +152,18 @@ function GalleryBody() {
             <ChannelBadge name="OPay" />
             <ChannelBadge name="Cash" />
             <ChannelBadge name="GTBank" />
+          </View>
+        </Section>
+
+        <Section title="Date and time fields (Android's own dialog)">
+          <Card variant="list">
+            <DateField label="Due date" icon={CalendarDays} value={day} valueLabel={day} placeholder="Pick a date" min={todayKey()} onChange={setDay} clear={{ label: "Clear", onPress: () => setDay(null) }} />
+            <TimeField label="Remind me at" value={time} valueLabel={time} min="08:00" max="21:00" onChange={setTime} onOutOfRange={() => toast.show({ message: "Pick a time between 8am and 9pm." })} clear={{ label: "Use 8pm", onPress: () => setTime(null) }} divided />
+            <DateField label="Disabled" value={null} valueLabel={null} placeholder="Pick a date" onChange={() => undefined} disabled divided />
+          </Card>
+          <View className="flex-row flex-wrap gap-2">
+            <Chip label="In 1 week" onPress={() => undefined} />
+            <DateField look="chip" label="Pick a date" value={day} valueLabel={day} placeholder="Pick a date" selected={day !== null} max={todayKey()} onChange={setDay} />
           </View>
         </Section>
 

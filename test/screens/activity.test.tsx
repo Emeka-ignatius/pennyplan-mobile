@@ -5,12 +5,14 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import type { ReactElement } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { dayKey, todayKey } from "@/components/ui/date-time";
 import { __clearAllDrafts } from "@/components/ui/sheet";
 import { ToastProvider } from "@/components/ui/toast";
 import { homeCopyEnglish as copy } from "@/lib/messages/copy";
 import { activityCopyEnglish as words } from "@/lib/messages-native/activity-copy";
 import type { PennyPlanDb } from "@/lib/offline-sync/db";
 import { createEntry } from "@/lib/offline-sync/outbox";
+import { chooseDay, lastDialog, resetDialog } from "@/test/date-dialog";
 import { createTestDriver, openTestDiary, peek, type TestDriver } from "@/test/diary";
 
 const mockPush = jest.fn();
@@ -108,6 +110,7 @@ beforeEach(async () => {
   mockPush.mockClear();
   mockNavigate.mockClear();
   __clearAllDrafts();
+  resetDialog();
   driver = createTestDriver();
   db = await openTestDiary(driver);
   mockDb = () => Promise.resolve(db);
@@ -234,6 +237,27 @@ describe("Activity: search and filters", () => {
     expect(screen.getByText(words.filtersChipCount(3))).toBeTruthy();
   });
 
+  it("Pick dates: From and To in Android's date dialog (today or earlier), counted live, then applied and named", async () => {
+    await seed();
+    await render(wrap(<Activity />));
+    await screen.findByText("Rice");
+    await fireEvent.press(screen.getByTestId("filters-open"));
+    await fireEvent.press(await screen.findByTestId("filters-period-DATES"));
+    expect(screen.getByText(words.showEntries(4))).toBeTruthy(); // no day yet: nothing filtered
+    await fireEvent.press(screen.getByTestId("filters-from"));
+    expect(dayKey(lastDialog()!.maximumDate!)).toBe(todayKey());
+    await chooseDay(todayKey(-1));
+    await fireEvent.press(screen.getByTestId("filters-to"));
+    expect(dayKey(lastDialog()!.minimumDate!)).toBe(todayKey(-1));
+    await chooseDay(todayKey(-1));
+    expect(screen.getByText(words.showEntries(2))).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("filters-apply"));
+    await waitFor(() => expect(screen.queryByText("Rice")).toBeNull());
+    expect(screen.getByText("Chioma")).toBeTruthy();
+    expect(screen.getByText("Keke to market")).toBeTruthy();
+    expect(screen.getByText(words.filtersChipCount(1))).toBeTruthy();
+  });
+
   it("a link from Insights opens it already filtered", async () => {
     mockParams = { period: "TODAY", type: "EXPENSE", category: "cat_food" };
     await seed();
@@ -289,6 +313,55 @@ describe("Activity: entry detail, edit, delete + Undo", () => {
     expect(screen.getByTestId("keypad-amount")).toHaveTextContent("₦45,000");
     expect(await outboxFor(rice.id)).toHaveLength(0);
     expect(await peek.entry(db, rice.id)).toMatchObject({ amountKobo: 450_000, note: "Rice" });
+  });
+
+  it("the day can be moved to an earlier one (never the future); it goes through the outbox and keeps its time of day", async () => {
+    const { keke } = await seed(); // yesterday at 16:00
+    await render(wrap(<Activity />));
+    await fireEvent.press(await screen.findByTestId(`entry-${keke.id}`));
+    await fireEvent.press(await screen.findByTestId("detail-edit"));
+    await fireEvent.press(await screen.findByTestId("edit-day"));
+    expect(dayKey(lastDialog()!.maximumDate!)).toBe(todayKey());
+    expect(dayKey(lastDialog()!.value)).toBe(todayKey(-1));
+    const target = todayKey(-3);
+    await chooseDay(target);
+    expect(screen.getByTestId("edit-day").props.accessibilityValue.text).toMatch(/16:00/);
+    await fireEvent.press(screen.getByTestId("edit-save"));
+
+    expect(await screen.findByText(copy.savedOnPhone)).toBeTruthy();
+    const queued = await outboxFor(keke.id);
+    expect(queued).toHaveLength(1);
+    const at = new Date(queued[0].payload.occurredAt as string);
+    expect(dayKey(at)).toBe(target);
+    expect([at.getHours(), at.getMinutes()]).toEqual([16, 0]);
+    expect(dayKey(new Date((await peek.entry(db, keke.id))!.occurredAt))).toBe(target);
+  });
+
+  it("the same day sends the moment unchanged", async () => {
+    const { keke } = await seed();
+    await render(wrap(<Activity />));
+    await fireEvent.press(await screen.findByTestId(`entry-${keke.id}`));
+    await fireEvent.press(await screen.findByTestId("detail-edit"));
+    await fireEvent.changeText(await screen.findByTestId("edit-note"), "Keke, there and back");
+    await fireEvent.press(screen.getByTestId("edit-save"));
+    await screen.findByText(copy.savedOnPhone);
+    expect((await outboxFor(keke.id))[0].payload.occurredAt).toBe(keke.occurredAt);
+  });
+
+  it("a picked day stays in the sheet when the save can't happen", async () => {
+    const { keke } = await seed();
+    await render(wrap(<Activity />));
+    await fireEvent.press(await screen.findByTestId(`entry-${keke.id}`));
+    await fireEvent.press(await screen.findByTestId("detail-edit"));
+    await fireEvent.press(await screen.findByTestId("edit-day"));
+    await chooseDay(todayKey(-5));
+    driver.failNext(/INSERT INTO outbox/);
+    await fireEvent.press(screen.getByTestId("edit-save"));
+    expect(await screen.findByTestId("edit-problem")).toHaveTextContent(words.saveProblem);
+    await fireEvent.press(screen.getByTestId("edit-day"));
+    expect(dayKey(lastDialog()!.value)).toBe(todayKey(-5));
+    expect(await outboxFor(keke.id)).toHaveLength(0);
+    expect((await peek.entry(db, keke.id))!.occurredAt).toBe(keke.occurredAt);
   });
 
   it("an untouched amount with kobo is kept exactly", async () => {

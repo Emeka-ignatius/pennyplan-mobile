@@ -16,21 +16,22 @@ import { DebtInputError, type DebtView } from "@/lib/offline-sync/debts";
 import { addDebt, addToDebt } from "@/lib/queries/debts";
 import { keys } from "@/lib/query/keys";
 
-import { dueFromChoice, findOpenSameName, type DueChoice } from "./debt-view";
-import { DueChips } from "./due-chips";
+import { dueOnFor, findOpenSameName } from "./debt-view";
+import { DueChips, type DueValue } from "./due-chips";
 import { debtProblemText } from "./problems";
 
 interface Draft {
   name: string;
   digits: string;
-  due: DueChoice;
+  /** a preset or a picked day, never "keep" (a new debt has no saved day) */
+  due: DueValue;
   note: string;
 }
 const BLANK: Draft = { name: "", digits: "", due: "none", note: "" };
 
 /**
- * Add a debt (P4-DebtNew): who, how much (the amount keypad, SPEC 13.1 item 8), when it should be cleared (presets; no date
- * picker yet) and a note. If an open debt has the same name, ask once: add to it, or keep a separate one. Saved on the phone
+ * Add a debt (P4-DebtNew): who, how much (the amount keypad, SPEC 13.1 item 8), when it should be cleared (presets, or a day
+ * picked in the date dialog) and a note. If an open debt has the same name, ask once: add to it, or keep a separate one. Saved on the phone
  * first with its own id and queued, so it works with no signal. Borrowing is not spending, so no entry is made.
  */
 export function AddDebtSheet({ open, views, lang, onClose }: { open: boolean; views: readonly DebtView[]; lang: Lang; onClose: () => void }) {
@@ -61,7 +62,7 @@ export function AddDebtSheet({ open, views, lang, onClose }: { open: boolean; vi
     setBusy(true);
     try {
       if (mode === "merge" && same) await addToDebt(same.debt.id, { amountKobo: kobo, note: draft.note });
-      else await addDebt({ personName: draft.name, initialKobo: kobo, dueOn: dueFromChoice(draft.due), note: draft.note });
+      else await addDebt({ personName: draft.name, initialKobo: kobo, dueOn: dueOnFor(draft.due, null), note: draft.note });
       clearDraft();
       close();
       void queryClient.invalidateQueries({ queryKey: keys.derived });

@@ -4,7 +4,7 @@ import { debtsNativeCopyEnglish as n } from "@/lib/messages-native/debts-copy";
 import type { LocalDebt, LocalIncrease } from "@/lib/offline-sync/db";
 import type { DebtView } from "@/lib/offline-sync/debts";
 
-import { daysUntil, dueFromChoice, dueLabel, findOpenSameName, groupDebts, historyRows, isWaiting, needingMoment, pageSummary, paidPercent, shortDay } from "./debt-view";
+import { daysUntil, dueFromChoice, dueLabel, dueOnFor, findOpenSameName, groupDebts, historyRows, isWaiting, needingMoment, pageSummary, paidPercent, shortDay } from "./debt-view";
 
 const debt = (over: Partial<LocalDebt> = {}): LocalDebt => ({
   id: "d1",
@@ -96,6 +96,14 @@ describe("debt view", () => {
     expect(dueFromChoice("twoWeeks", NOW)).toBe("2027-01-09");
     expect(dueFromChoice("month", NOW)).toBe("2027-01-26");
     expect(dueFromChoice("threeMonths", NOW)).toBe("2027-03-26");
+  });
+
+  it("a due choice saves a preset's day, a picked day as it is, or the day already saved", () => {
+    expect(dueOnFor("week", "2027-02-01", NOW)).toBe("2027-01-02");
+    expect(dueOnFor("2027-01-15", null, NOW)).toBe("2027-01-15");
+    expect(dueOnFor("keep", "2027-02-01", NOW)).toBe("2027-02-01");
+    expect(dueOnFor("none", "2027-02-01", NOW)).toBeNull();
+    expect(dueOnFor("2027-02-30", null, NOW)).toBeNull();
   });
 
   it("lists payments and 'borrowed more' newest first", () => {

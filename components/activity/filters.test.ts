@@ -5,17 +5,19 @@ import {
   applyFilters,
   categoriesUsed,
   channelsUsed,
+  datesOf,
   filtersFromParams,
   groupByDay,
   isFiltering,
   matchesQuery,
   NO_FILTERS,
+  periodRange,
   periodStart,
   pickedCount,
   summarise,
   toggle,
 } from "./filters";
-import { dayLabel, entryTitle, timeLabel, whenLabel } from "./format";
+import { datesLabel, dayLabel, entryTitle, shortDayLabel, timeLabel, whenLabel } from "./format";
 
 // Friday 26 Dec 2026, 10:00 on this machine's clock.
 const NOW = new Date(2026, 11, 26, 10, 0);
@@ -52,6 +54,65 @@ describe("periods", () => {
 
   it("a Sunday belongs to the week that began the Monday before", () => {
     expect(periodStart("WEEK", new Date(2026, 11, 27, 8))).toEqual(new Date(2026, 11, 21));
+  });
+});
+
+describe("Pick dates (from–to, whole days on this phone's calendar)", () => {
+  const f = (from: string | null, to: string | null) => ({ ...NO_FILTERS, period: "DATES" as const, from, to });
+  const ids = (list: LocalEntry[]) => list.map((e) => e.id);
+
+  it("keeps the first moment of From and the last moment of To, and nothing outside", () => {
+    const before = entry({ id: "before", occurredAt: new Date(2026, 11, 19, 23, 59, 59, 999).toISOString() });
+    const first = entry({ id: "first", occurredAt: new Date(2026, 11, 20, 0, 0, 0, 0).toISOString() });
+    const middle = entry({ id: "middle", occurredAt: at(22, 13) });
+    const last = entry({ id: "last", occurredAt: new Date(2026, 11, 24, 23, 59, 59, 999).toISOString() });
+    const after = entry({ id: "after", occurredAt: new Date(2026, 11, 25, 0, 0, 0, 0).toISOString() });
+    const all = [before, first, middle, last, after];
+    expect(ids(applyFilters(all, f("2026-12-20", "2026-12-24"), nameOf, nameOf, NOW))).toEqual(["first", "middle", "last"]);
+  });
+
+  it("one day alone (From = To) is that whole day", () => {
+    const late = entry({ id: "late", occurredAt: new Date(2026, 11, 24, 23, 30).toISOString() });
+    const next = entry({ id: "next", occurredAt: new Date(2026, 11, 25, 0, 30).toISOString() });
+    expect(ids(applyFilters([late, next], f("2026-12-24", "2026-12-24"), nameOf, nameOf, NOW))).toEqual(["late"]);
+  });
+
+  it("an open end reaches as far as there are entries", () => {
+    const old = entry({ id: "old", occurredAt: new Date(2025, 0, 2).toISOString() });
+    const recent = entry({ id: "recent", occurredAt: at(26) });
+    expect(ids(applyFilters([old, recent], f("2026-12-01", null), nameOf, nameOf, NOW))).toEqual(["recent"]);
+    expect(ids(applyFilters([old, recent], f(null, "2026-12-01"), nameOf, nameOf, NOW))).toEqual(["old"]);
+  });
+
+  it("a range picked backwards is read the right way round", () => {
+    expect(datesOf({ from: "2026-12-24", to: "2026-12-20" })).toEqual({ from: "2026-12-20", to: "2026-12-24" });
+    expect(periodRange(f("2026-12-24", "2026-12-20"))).toEqual({ start: new Date(2026, 11, 20).getTime(), end: new Date(2026, 11, 25).getTime() });
+  });
+
+  it("a range crossing the year end", () => {
+    expect(periodRange(f("2026-12-30", "2026-12-31"))).toEqual({ start: new Date(2026, 11, 30).getTime(), end: new Date(2027, 0, 1).getTime() });
+  });
+
+  it("with no day picked yet it filters nothing and counts as nothing picked", () => {
+    expect(pickedCount(f(null, null))).toBe(0);
+    expect(pickedCount(f("2026-12-20", null))).toBe(1);
+    expect(applyFilters([entry({ occurredAt: new Date(2020, 0, 1).toISOString() })], f(null, null), nameOf, nameOf, NOW)).toHaveLength(1);
+  });
+
+  it("days in the address are taken only when they are real days and the period says so", () => {
+    expect(filtersFromParams({ period: "DATES", from: "2026-12-01", to: "2026-12-14" })).toEqual({ ...NO_FILTERS, period: "DATES", from: "2026-12-01", to: "2026-12-14" });
+    expect(filtersFromParams({ period: "DATES", from: "2026-02-30", to: "soon" })).toEqual(NO_FILTERS);
+    expect(filtersFromParams({ period: "DATES", to: "2026-12-14" })).toEqual({ ...NO_FILTERS, period: "DATES", to: "2026-12-14" });
+    expect(filtersFromParams({ period: "WEEK", from: "2026-12-01" })).toEqual({ ...NO_FILTERS, period: "WEEK" });
+  });
+
+  it("says the range in short days", () => {
+    expect(shortDayLabel("2026-12-20", words, NOW)).toBe("20 Dec");
+    expect(shortDayLabel("2025-01-03", words, NOW)).toBe("3 Jan 2025");
+    expect(datesLabel({ from: "2026-12-20", to: "2026-12-26" }, words, NOW)).toBe("20 Dec – 26 Dec");
+    expect(datesLabel({ from: "2026-12-20", to: null }, words, NOW)).toBe("From 20 Dec");
+    expect(datesLabel({ from: null, to: "2026-12-20" }, words, NOW)).toBe("Up to 20 Dec");
+    expect(datesLabel({ from: "2026-12-20", to: "2026-12-20" }, words, NOW)).toBe("20 Dec");
   });
 });
 

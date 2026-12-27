@@ -3,6 +3,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 
 import { settingsCopyEnglish as t } from "@/lib/messages/settings-copy";
+import { chooseTime, closeDialog, lastDialog, resetDialog } from "@/test/date-dialog";
 
 import { fakeApi, json, ME, pref, PREFS, wrap } from "./settings-harness";
 
@@ -34,6 +35,7 @@ function server(start: Record<string, unknown>[] = PREFS, extra: Record<string, 
   }
 }
 
+beforeEach(resetDialog);
 afterEach(() => api?.restore());
 
 describe("Reminders and alerts", () => {
@@ -105,16 +107,47 @@ describe("Reminders and alerts", () => {
     await waitFor(() => expect(screen.getByTestId("pref-DAILY_REMINDER-email-switch").props.accessibilityState.disabled).toBe(true));
   });
 
-  it("picking a reminder time saves it (8am to 9pm only)", async () => {
+  it("picking a reminder time in Android's time dialog saves the exact HH:MM, any minute", async () => {
     api = server();
     await render(wrap(<Reminders />));
     await fireEvent.press(await screen.findByTestId("reminder-time"));
-    expect(screen.queryByTestId("time-07:00")).toBeNull();
-    expect(screen.queryByTestId("time-22:00")).toBeNull();
-    await fireEvent.press(screen.getByTestId("time-19:00"));
-    await waitFor(() => expect(api.sent("PATCH", "/v1/notifications/preferences/DAILY_REMINDER")[0]?.body).toEqual({ reminderTime: "19:00" }));
-    await waitFor(() => expect(within(screen.getByTestId("reminder-time")).getByText("7:00 pm")).toBeTruthy());
+    const opened = lastDialog()!;
+    expect(opened.mode).toBe("time");
+    expect([opened.value.getHours(), opened.value.getMinutes()]).toEqual([20, 0]); // the usual 8pm
+    await chooseTime("19:45");
+    await waitFor(() => expect(api.sent("PATCH", "/v1/notifications/preferences/DAILY_REMINDER")[0]?.body).toEqual({ reminderTime: "19:45" }));
+    await waitFor(() => expect(within(screen.getByTestId("reminder-time")).getByText("7:45 pm")).toBeTruthy());
     expect(within(screen.getByTestId("toast")).getByText(t.remindAtSaved)).toBeTruthy();
+  });
+
+  it("a time saved on the web (19:30) shows as it is, and the dialog opens on it", async () => {
+    api = server([pref("DAILY_REMINDER", true, { reminderTime: "19:30" })]);
+    await render(wrap(<Reminders />));
+    expect(within(await screen.findByTestId("reminder-time")).getByText("7:30 pm")).toBeTruthy();
+    expect(screen.getByTestId("reminder-time").props.accessibilityValue).toEqual({ text: "7:30 pm" });
+    await fireEvent.press(screen.getByTestId("reminder-time"));
+    expect([lastDialog()!.value.getHours(), lastDialog()!.value.getMinutes()]).toEqual([19, 30]);
+    await closeDialog();
+    expect(api.calls.filter((c) => c.method === "PATCH")).toHaveLength(0);
+  });
+
+  it("a reminder time outside 8am to 9pm is not saved, and says why", async () => {
+    api = server();
+    await render(wrap(<Reminders />));
+    await fireEvent.press(await screen.findByTestId("reminder-time"));
+    await chooseTime("22:30");
+    expect(within(await screen.findByTestId("toast")).getByText(t.remindAtBad)).toBeTruthy();
+    expect(api.calls.filter((c) => c.method === "PATCH")).toHaveLength(0);
+    expect(within(screen.getByTestId("reminder-time")).getByText("8:00 pm")).toBeTruthy();
+  });
+
+  it("'Use 8pm' shows only for a chosen time, and goes back to the usual time", async () => {
+    api = server([pref("DAILY_REMINDER", true, { reminderTime: "19:30" })]);
+    await render(wrap(<Reminders />));
+    await fireEvent.press(await screen.findByTestId("reminder-time-clear"));
+    await waitFor(() => expect(api.sent("PATCH", "/v1/notifications/preferences/DAILY_REMINDER")[0]?.body).toEqual({ reminderTime: null }));
+    await waitFor(() => expect(within(screen.getByTestId("reminder-time")).getByText("8:00 pm")).toBeTruthy());
+    expect(screen.queryByTestId("reminder-time-clear")).toBeNull();
   });
 
   it("quiet hours: switching on sets the same window on every kind; off clears it on every kind", async () => {
@@ -138,8 +171,19 @@ describe("Reminders and alerts", () => {
     api = server(PREFS.map((p) => ({ ...p, quietHours: q })));
     await render(wrap(<Reminders />));
     await fireEvent.press(await screen.findByTestId("quiet-from"));
-    await fireEvent.press(screen.getByTestId("time-06:00"));
+    await chooseTime("06:00");
     expect(within(await screen.findByTestId("toast")).getByText(t.quietBad)).toBeTruthy();
     expect(api.calls.filter((c) => c.method === "PATCH")).toHaveLength(0);
+  });
+
+  it("quiet hours take any minute and save the same window on every kind", async () => {
+    const q = { start: "22:00", end: "06:00" };
+    api = server(PREFS.map((p) => ({ ...p, quietHours: q })));
+    await render(wrap(<Reminders />));
+    await fireEvent.press(await screen.findByTestId("quiet-until"));
+    await chooseTime("06:45");
+    await waitFor(() => expect(api.calls.filter((c) => c.method === "PATCH")).toHaveLength(5));
+    expect(api.calls.filter((c) => c.method === "PATCH").every((c) => JSON.stringify(c.body) === JSON.stringify({ quietHours: { start: "22:00", end: "06:45" } }))).toBe(true);
+    await waitFor(() => expect(within(screen.getByTestId("quiet-until")).getByText("6:45 am")).toBeTruthy());
   });
 });
