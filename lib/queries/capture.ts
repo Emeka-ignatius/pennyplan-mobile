@@ -1,3 +1,5 @@
+import { File } from "expo-file-system";
+
 import type { components } from "@/lib/api/schema";
 import { api, unwrap } from "@/lib/query/api";
 import { apiUpload } from "@/lib/query/upload";
@@ -15,32 +17,36 @@ export const readText = (text: string) => unwrap(api.POST("/v1/capture/text", { 
 /** POST /v1/capture/{id}/confirm: tell the server which entry a draft became, so the reader learns. Safe to repeat. */
 export const confirmCapture = (captureId: string, entryId: string) => unwrap(api.POST("/v1/capture/{id}/confirm", { params: { path: { id: captureId } }, body: { entryId } }));
 
-/** A file on the phone, as React Native's FormData takes it. */
+/** A file on the phone: where it is, and the name and type it is sent with. */
 export interface PhoneFile {
   uri: string;
   name: string;
   type: string;
 }
 
-const asFormFile = (file: PhoneFile) => file as unknown as Blob;
+/**
+ * The app's fetch is Expo's (expo/fetch), which only takes Blobs in a form: the old React Native `{ uri, name, type }` part
+ * throws "Unsupported FormDataPart implementation", which read as "no connection" on a real phone (Dec 2026). expo-file-system's
+ * `File` is a Blob read from the phone's storage; its type comes from the file's extension (.m4a, .jpg).
+ */
+const appendFile = (form: FormData, field: string, file: PhoneFile) => form.append(field, new File(file.uri) as unknown as Blob, file.name);
 
 /**
  * POST /v1/capture/voice: a short recording becomes the same draft typed text gives, plus what was heard. Needs the
- * person's agreement to AI processing; the recording is not kept. (Not used by a screen yet: recording needs a native
- * microphone module the app does not have.)
+ * person's agreement to AI processing; the recording is not kept.
  */
 export const sendVoice = (audio: PhoneFile) => {
   const form = new FormData();
-  form.append("audio", asFormFile(audio));
+  appendFile(form, "audio", audio);
   return apiUpload<CaptureResponse>("/v1/capture/voice", form);
 };
 
 /**
  * POST /v1/capture/receipt: a photo (already shrunk on the phone) or a PDF of a receipt becomes the same draft. Needs the
- * person's agreement to AI processing; the file is not kept. (Not used by a screen yet: needs a camera / picker module.)
+ * person's agreement to AI processing; the file is not kept.
  */
 export const sendReceipt = (photo: PhoneFile) => {
   const form = new FormData();
-  form.append("image", asFormFile(photo));
+  appendFile(form, "image", photo);
   return apiUpload<CaptureResponse>("/v1/capture/receipt", form);
 };

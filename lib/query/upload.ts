@@ -10,10 +10,11 @@ import { ApiProblem, authHeaders, SIGNUP_SOURCE, SIGNUP_SOURCE_HEADER } from "./
  * no cache, a lost connection becomes an offline `ApiProblem`, and a 401 for the CURRENT token ends the session (the
  * outbox is never touched). Wrap each upload endpoint once in `lib/queries/<domain>.ts`; screens never call this.
  *
- * On a phone a file goes in the form as `{ uri, name, type }` (React Native's FormData reads the file itself):
+ * The app's fetch is Expo's (expo/fetch): a file goes in the form as a Blob, an expo-file-system `File`. Never the old React
+ * Native `{ uri, name, type }` object: expo/fetch throws on it, and that reads as "no connection" (see lib/queries/capture.ts):
  *
  *   const form = new FormData();
- *   form.append("audio", { uri, name: "note.m4a", type: "audio/mp4" } as unknown as Blob);
+ *   form.append("audio", new File(uri) as unknown as Blob, "note.m4a");
  *   await apiUpload<CaptureResponse>("/v1/capture/voice", form);
  *
  * Never log the form, the file or the headers.

@@ -112,6 +112,8 @@ const onlyEntry = async () => {
 /** What a multipart form was given (before the test runtime's FormData turns a phone file into text). */
 let appended: jest.SpyInstance;
 const partOf = (field: string): unknown => appended.mock.calls.find((c) => c[0] === field)?.[1];
+/** The file name a part was appended with (FormData.append's third argument). */
+const nameOf = (field: string): unknown => appended.mock.calls.find((c) => c[0] === field)?.[2];
 const openSpeak = async () => {
   mockParams.value = { tab: "speak" };
   await render(wrap(<Add />));
@@ -172,7 +174,10 @@ describe("Speak: recording", () => {
     expect(mockUpload).toHaveBeenCalledTimes(1);
     const [path] = mockUpload.mock.calls[0];
     expect(path).toBe("/v1/capture/voice");
-    expect(partOf("audio")).toMatchObject({ uri: RECORDING, name: "note.m4a", type: "audio/mp4" });
+    // a Blob read from the recording (Expo's fetch takes only Blobs in a form), sent as note.m4a
+    expect(partOf("audio")).toBeInstanceOf(Blob);
+    expect(partOf("audio")).toMatchObject({ uri: RECORDING });
+    expect(nameOf("audio")).toBe("note.m4a");
     expect(files.deleted).toEqual([RECORDING]);
     expect(await peek.outboxCount(mockDiary.db!)).toBe(0); // nothing saved before Save
     expect(mockRequestSync).not.toHaveBeenCalled();
@@ -320,7 +325,9 @@ describe("Receipt", () => {
     ]);
     const [path] = mockUpload.mock.calls[0];
     expect(path).toBe("/v1/capture/receipt");
-    expect(partOf("image")).toMatchObject({ uri: SHRUNK, name: "receipt.jpg", type: "image/jpeg" });
+    expect(partOf("image")).toBeInstanceOf(Blob);
+    expect(partOf("image")).toMatchObject({ uri: SHRUNK });
+    expect(nameOf("image")).toBe("receipt.jpg");
     expect(files.deleted.sort()).toEqual([SHRUNK, PICKED].sort());
 
     await press("confirm-save");

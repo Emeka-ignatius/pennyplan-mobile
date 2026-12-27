@@ -9,9 +9,11 @@ export function resetFiles() {
   files.deleted.length = 0;
 }
 
-class FakeFile {
+// A Blob, as expo-file-system's File is on the phone (Expo's fetch only takes Blobs in a form).
+class FakeFile extends Blob {
   uri: string;
   constructor(uri: string) {
+    super([]);
     this.uri = uri;
   }
   get exists() {
