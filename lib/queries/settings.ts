@@ -24,6 +24,7 @@ export type MoneyPlace = components["schemas"]["AccountResponse"];
 export type MoneyPlaceType = MoneyPlace["type"];
 export type MoneyPlaceInput = components["schemas"]["CreateAccountRequest"];
 export type WhatsAppLink = components["schemas"]["WhatsAppLinkResponse"];
+export type NotificationTest = components["schemas"]["NotificationTestResponse"];
 
 // ---------------------------------------------------------------------------------------------- reminders
 
@@ -39,6 +40,13 @@ export const useNotificationPrefs = () => useQuery(notificationPrefsQuery);
 
 /** PATCH /v1/notifications/preferences/{type}: switch one on or off, choose where it goes, its time, quiet hours. */
 export const updateNotificationPref = (type: NotificationType, changes: PrefChanges) => unwrap(api.PATCH("/v1/notifications/preferences/{type}", { params: { path: { type } }, body: changes }));
+
+/**
+ * POST /v1/notifications/test: send one test notice to each of this person's phones (and one test email) right now, and
+ * say for each whether it went. A 429 means one was sent a moment ago. Never asks for notification permission: that is
+ * only ever the "Reminders on this phone" switch (lib/push).
+ */
+export const sendTestNotification = (): Promise<NotificationTest> => unwrap(api.POST("/v1/notifications/test"));
 
 // ---------------------------------------------------------------------------------------------- privacy choices
 

@@ -1,6 +1,8 @@
 import { phraseMatches } from "@/lib/queries/account";
 
-import { appLang, clockLabel, initials, nameTaken, presetsLeft, QUIET_TIMES, REMINDER_TIMES, reminderTimeOk, remindersOn, sharedQuiet, splitPrefs, validQuiet, withChannel, withCurrent } from "./settings-logic";
+import { ApiProblem } from "@/lib/query/api-problem";
+
+import { appLang, clockLabel, initials, nameTaken, presetsLeft, pushTestLine, QUIET_TIMES, REMINDER_TIMES, reminderTimeOk, remindersOn, sharedQuiet, splitPrefs, validQuiet, withChannel, withCurrent } from "./settings-logic";
 
 describe("the person", () => {
   it("initials come from the name, else the email", () => {
@@ -92,5 +94,22 @@ describe("the delete phrase", () => {
     expect(phraseMatches("delete my account")).toBe(false);
     expect(phraseMatches("DELETE MY")).toBe(false);
     expect(phraseMatches("")).toBe(false);
+  });
+});
+
+describe("the test notification's line", () => {
+  const r = (app: "sent" | "no_phone" | "not_set_up" | "gone" | "failed") => ({ result: { push: "sent" as const, email: "failed" as const, phones: 1, app, appDevices: 1 } });
+  it("follows this phone's (the app's) result only, never the browser push or the email", () => {
+    expect(pushTestLine(r("sent"))).toBe("testSent");
+    expect(pushTestLine(r("no_phone"))).toBe("testNoPhone");
+    expect(pushTestLine(r("not_set_up"))).toBe("testNotSetUp");
+    expect(pushTestLine(r("gone"))).toBe("testGone");
+    expect(pushTestLine(r("failed"))).toBe("testCouldNotSend");
+  });
+  it("no signal, sent a moment ago (429), anything else", () => {
+    expect(pushTestLine({ problem: new ApiProblem({ status: 0, offline: true }) })).toBe("testOffline");
+    expect(pushTestLine({ problem: new ApiProblem({ status: 429 }) })).toBe("testTooSoon");
+    expect(pushTestLine({ problem: new ApiProblem({ status: 500 }) })).toBe("testCouldNotSend");
+    expect(pushTestLine({ problem: null })).toBe("testCouldNotSend");
   });
 });

@@ -4,7 +4,7 @@ import { Linking, View } from "react-native";
 
 import { Clock3 } from "@/components/settings/icons";
 import { PageLoading, ReadProblem, SectionTitle, SettingsPage, SwitchRow, useProblemToast, useSettingsLang } from "@/components/settings/parts";
-import { clockLabel, DEFAULT_QUIET, DEFAULT_REMINDER, hasChannel, REMINDER_EARLIEST, REMINDER_LATEST, sharedQuiet, splitPrefs, validQuiet, withChannel } from "@/components/settings/settings-logic";
+import { clockLabel, DEFAULT_QUIET, DEFAULT_REMINDER, hasChannel, REMINDER_EARLIEST, pushTestLine, REMINDER_LATEST, sharedQuiet, splitPrefs, validQuiet, withChannel, type PushTestLine } from "@/components/settings/settings-logic";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { TimeField } from "@/components/ui/date-field";
@@ -17,7 +17,7 @@ import { settingsNativeCopy } from "@/lib/messages-native/settings-copy";
 import { usePhonePush } from "@/lib/push/use-phone-push";
 import { keys } from "@/lib/query/keys";
 import { useMe } from "@/lib/queries/me";
-import { updateNotificationPref, useNotificationPrefs, useWhatsAppLink, type NotificationType, type Pref, type PrefChanges } from "@/lib/queries/settings";
+import { sendTestNotification, updateNotificationPref, useNotificationPrefs, useWhatsAppLink, type NotificationType, type Pref, type PrefChanges } from "@/lib/queries/settings";
 
 /**
  * Reminders and alerts (P5-Reminders), the server-side preferences exactly as the web's notifications screen: each kind
@@ -29,6 +29,10 @@ import { updateNotificationPref, useNotificationPrefs, useWhatsAppLink, type Not
  * Android for permission, from a tap; after a no that Android won't ask again, it says how to allow it and opens the
  * phone's settings. Each kind then gets "On this phone" (the PUSH channel, the same one the web's push uses), usable
  * only while this phone's switch is on.
+ *
+ * "Send me a test notification" shows under that switch only while it is on (the test goes to phones with notifications
+ * allowed, so with the switch off there is nothing to try). It never asks Android for permission; the one calm line
+ * after it is about this phone only (the API's `app` result), never the email.
  *
  * Times are picked in Android's own time dialog, any minute (as on the web's time box), so a time saved on the web (19:30)
  * shows and is kept exactly. The daily reminder is only ever 8am to 9pm; a time outside says so and is not saved.
@@ -47,6 +51,8 @@ export default function Reminders() {
   const pw = pushCopy(lang);
   const phone = usePhonePush(session.status === "signed-in" ? session.userId : null, lang);
   const phoneOn = phone.row === "on";
+  const [testing, setTesting] = useState(false);
+  const [testLine, setTestLine] = useState<PushTestLine | null>(null);
 
   const [shown, setShown] = useState<Partial<Record<NotificationType, Partial<Pref>>>>({});
   const [saving, setSaving] = useState<Partial<Record<NotificationType, boolean>>>({});
@@ -95,6 +101,7 @@ export default function Reminders() {
   }
 
   async function phoneSwitch(on: boolean) {
+    setTestLine(null); // an old test's line no longer says anything true
     if (!on) {
       await phone.disable();
       return saved(pw.offToast);
@@ -104,6 +111,19 @@ export default function Reminders() {
     else if (outcome === "later") saved(pw.laterToast);
     else if (outcome === "problem") failed(null);
     // "blocked" and "not-ready": the row itself says what to do
+  }
+
+  async function sendTest() {
+    if (testing) return;
+    setTesting(true);
+    setTestLine(null);
+    try {
+      setTestLine(pushTestLine({ result: await sendTestNotification() }));
+    } catch (problem) {
+      setTestLine(pushTestLine({ problem }));
+    } finally {
+      setTesting(false);
+    }
   }
 
   const phoneHint = { loading: undefined, "not-ready": pw.rowNotReady, on: pw.rowOn, off: pw.rowOff, blocked: pw.rowBlocked }[phone.row];
@@ -201,6 +221,16 @@ export default function Reminders() {
           {phone.row === "blocked" ? (
             <View className="px-3.5 pb-3">
               <Button variant="secondary" label={pw.openSettings} onPress={() => void Linking.openSettings()} testID="phone-push-settings" />
+            </View>
+          ) : null}
+          {phoneOn ? (
+            <View className="gap-2 px-3.5 pb-3">
+              <Button variant="secondary" label={pw.testButton} busyLabel={pw.testSending} busy={testing} onPress={() => void sendTest()} testID="push-test" />
+              {testLine ? (
+                <Text variant="body-sm" className="text-pp-ink-muted" accessibilityLiveRegion="polite" testID="push-test-result">
+                  {pw[testLine]}
+                </Text>
+              ) : null}
             </View>
           ) : null}
         </Card>

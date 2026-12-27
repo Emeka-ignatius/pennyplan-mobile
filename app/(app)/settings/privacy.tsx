@@ -27,7 +27,7 @@ type FileKind = "entries" | "all";
 
 /**
  * Privacy and your data (P5-Privacy), as the web's privacy screen: the person's choices (AI, news) they can change,
- * what they agreed to and when, a copy of their data (entries as a spreadsheet, or everything), the terms and privacy
+ * what they agreed to and when (only agreements on record; never a bare "Not answered yet"), a copy of their data (entries as a spreadsheet, or everything), the terms and privacy
  * notice (Play asks for both in the app), and "Delete my account" (Play requires it; never cut).
  */
 export default function Privacy() {
@@ -103,21 +103,30 @@ export default function Privacy() {
     if (consents.isError) return <ReadProblem error={consents.error} lang={lang} onRetry={() => void consents.refetch()} retrying={consents.isFetching} />;
     const of = (purpose: ConsentPurpose) => consents.data.find((c) => c.purpose === purpose);
     const granted = (purpose: ConsentPurpose) => shown[purpose] ?? of(purpose)?.granted ?? false;
-    const terms = of("TERMS");
-    const privacy = of("PRIVACY");
+    // Only an agreement on record is shown, with its date. The shared "Not answered yet" line names nothing, and today
+    // nothing records TERMS or PRIVACY (agreeing happens by continuing at sign-in), so it showed as two bare lines.
+    const agreed = (c: ReturnType<typeof of>) => (c?.recorded && c.granted ? c : null);
+    const terms = agreed(of("TERMS"));
+    const privacy = agreed(of("PRIVACY"));
     return (
       <>
         <Card variant="list">
           <SwitchRow title={t.aiLabel} hint={t.aiHint} value={granted("AI_PROCESSING")} disabled={shown.AI_PROCESSING !== undefined} onValueChange={(on) => void choose("AI_PROCESSING", on)} testID="consent-ai" />
           <SwitchRow divided title={t.marketingLabel} hint={t.marketingHint} value={granted("MARKETING")} disabled={shown.MARKETING !== undefined} onValueChange={(on) => void choose("MARKETING", on)} testID="consent-marketing" />
-          <View className="gap-1 border-t border-pp-outline px-3.5 py-3">
-            <Text variant="body-sm" className="text-pp-ink-muted" testID="consent-terms">
-              {terms?.recorded && terms.granted ? t.agreedTerms(when(terms.at)) : t.notAgreedYet}
-            </Text>
-            <Text variant="body-sm" className="text-pp-ink-muted">
-              {privacy?.recorded && privacy.granted ? t.agreedPrivacy(when(privacy.at)) : t.notAgreedYet}
-            </Text>
-          </View>
+          {terms || privacy ? (
+            <View className="gap-1 border-t border-pp-outline px-3.5 py-3">
+              {terms ? (
+                <Text variant="body-sm" className="text-pp-ink-muted" testID="consent-terms">
+                  {t.agreedTerms(when(terms.at))}
+                </Text>
+              ) : null}
+              {privacy ? (
+                <Text variant="body-sm" className="text-pp-ink-muted" testID="consent-privacy">
+                  {t.agreedPrivacy(when(privacy.at))}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
         </Card>
       </>
     );

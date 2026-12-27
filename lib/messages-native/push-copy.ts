@@ -29,6 +29,20 @@ export interface PushCopy {
   offToast: string;
   /** turned on, but the phone could not reach PennyPlan to say so: it tries again by itself */
   laterToast: string;
+  /** "Send me a test notification" under the row (only while it is on), and the one calm line that follows */
+  testButton: string;
+  testSending: string;
+  testSent: string;
+  /** the API knows no phone of theirs with notifications allowed */
+  testNoPhone: string;
+  /** push is not switched on at PennyPlan's end */
+  testNotSetUp: string;
+  /** the phone's push service has forgotten this install */
+  testGone: string;
+  testCouldNotSend: string;
+  /** a test was sent a moment ago */
+  testTooSoon: string;
+  testOffline: string;
 }
 
 const EN: PushCopy = {
@@ -46,6 +60,15 @@ const EN: PushCopy = {
   onToast: "Reminders are on for this phone",
   offToast: "Reminders are off for this phone",
   laterToast: "Turned on. It will finish when you are back online.",
+  testButton: "Send me a test notification",
+  testSending: "Sending…",
+  testSent: "A test notification is on its way to this phone. It can take a moment to arrive.",
+  testNoPhone: "Notifications are not on for this phone yet. Turn Reminders on this phone off and on again, then send another test.",
+  testNotSetUp: "Reminders on phones are not ready on our side yet. Please try again later.",
+  testGone: "This phone has stopped getting notifications from PennyPlan. Turn Reminders on this phone off and on again, then send another test.",
+  testCouldNotSend: "We couldn't send the test just now. Please try again later.",
+  testTooSoon: "A test was just sent. Wait a minute, then try again.",
+  testOffline: "You need the internet to send a test. Try again when you are back online.",
 };
 
 const PCM: PushCopy = {
@@ -63,6 +86,15 @@ const PCM: PushCopy = {
   onToast: "Reminders don on for this phone",
   offToast: "Reminders don off for this phone",
   laterToast: "E don on. E go finish when network come back.",
+  testButton: "Send me test notification",
+  testSending: "E dey send…",
+  testSent: "Test notification dey come for this phone. E fit take small time before e land.",
+  testNoPhone: "Notifications never on for this phone. Off Reminders for this phone, on am again, then send another test.",
+  testNotSetUp: "Reminders for phone never ready for our side. Abeg try again later.",
+  testGone: "This phone don stop to dey get notifications from PennyPlan. Off Reminders for this phone, on am again, then send another test.",
+  testCouldNotSend: "We no fit send the test now. Abeg try again later.",
+  testTooSoon: "We just send one test. Wait small, then try again.",
+  testOffline: "You need network to send test. Try again when network come back.",
 };
 
 export const pushCopy = (lang: Lang): PushCopy => (lang === "PCM" ? PCM : EN);
