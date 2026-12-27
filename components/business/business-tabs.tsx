@@ -64,7 +64,7 @@ export function BusinessTabs() {
           pending={phone.pending}
           initials={initialsOf(me.data?.name)}
           onAccountPress={() => router.push("/settings")}
-          leading={only || pathname !== "/business" ? undefined : <ModeSwitch current="business" onPersonal={() => router.navigate("/home")} onBusiness={() => router.navigate("/business")} lang={lang} />}
+          leading={only || my.status !== "on" || pathname !== "/business" ? undefined : <ModeSwitch current="business" onPersonal={() => router.navigate("/home")} onBusiness={() => router.navigate("/business")} lang={lang} />}
           lang={lang}
         />
       </View>
