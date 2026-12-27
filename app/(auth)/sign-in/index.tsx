@@ -16,11 +16,12 @@ import { looksLikeEmail, sendEmailLink, signInWithGoogle } from "@/lib/auth/sign
 import { signInCopy as copy } from "@/lib/messages/sign-in-copy";
 import { authCopyEnglish as native } from "@/lib/messages-native/auth-copy";
 
-type Problem = "needEmail" | "linkNotSent" | "linkTooMany" | "googleNotOpened" | "offline" | "browser" | "linkExpired";
+type Problem = "needEmail" | "linkNotSent" | "linkServerTrouble" | "linkTooMany" | "googleNotOpened" | "offline" | "browser" | "linkExpired";
 
 const PROBLEM_WORDS: Record<Problem, string> = {
   needEmail: copy.needEmail,
   linkNotSent: copy.linkNotSent,
+  linkServerTrouble: native.linkServerTrouble,
   linkTooMany: copy.linkTooMany,
   googleNotOpened: copy.googleNotOpened,
   offline: native.offlineSignIn,
@@ -65,7 +66,7 @@ export default function SignIn() {
     try {
       const outcome = await sendEmailLink(address);
       if (outcome.ok) router.push({ pathname: "/sign-in/check-email", params: { email: address } });
-      else setProblem(outcome.reason === "too-many" ? "linkTooMany" : "linkNotSent");
+      else setProblem(outcome.reason === "too-many" ? "linkTooMany" : outcome.reason === "offline" ? "offline" : "linkServerTrouble");
     } finally {
       setBusy(null);
     }

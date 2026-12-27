@@ -53,12 +53,22 @@ describe("sign in", () => {
     expect(await screen.findByText(authCopyEnglish.offlineSignIn)).toBeTruthy();
   });
 
-  it("a link that could not be sent keeps the typed email in the box", async () => {
+  it("a link that could not be sent (no signal) says so calmly and keeps the typed email in the box", async () => {
     mockSend.mockResolvedValueOnce({ ok: false, reason: "offline" });
     await render(wrap(<SignIn />));
     await fireEvent.changeText(screen.getByTestId("sign-in-email"), "ada@example.com");
     await fireEvent.press(screen.getByTestId("sign-in-send"));
-    expect(await screen.findByText(signInCopy.linkNotSent)).toBeTruthy();
+    expect(await screen.findByText(authCopyEnglish.offlineSignIn)).toBeTruthy();
+    expect(screen.getByTestId("sign-in-email").props.value).toBe("ada@example.com");
+  });
+
+  it("the server could not send it: says it's on our side (never 'check your connection') and keeps the email", async () => {
+    mockSend.mockResolvedValueOnce({ ok: false, reason: "unavailable" });
+    await render(wrap(<SignIn />));
+    await fireEvent.changeText(screen.getByTestId("sign-in-email"), "ada@example.com");
+    await fireEvent.press(screen.getByTestId("sign-in-send"));
+    expect(await screen.findByText(authCopyEnglish.linkServerTrouble)).toBeTruthy();
+    expect(screen.queryByText(/check your connection/i)).toBeNull();
     expect(screen.getByTestId("sign-in-email").props.value).toBe("ada@example.com");
   });
 

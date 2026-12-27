@@ -17,6 +17,8 @@ export interface AuthCopy {
   offlineSignIn: string;
   // the email link opened the browser instead of the app (App Links not verified on this phone)
   linkOpenedInBrowser: string;
+  // the server could not send the email link (not the person's connection: never tell them to check it)
+  linkServerTrouble: string;
   // signed in, but GET /v1/me could not be reached yet
   finishingTitle: string;
   finishingBody: string;
@@ -48,6 +50,7 @@ const EN: AuthCopy = {
   noEmailApp: "We couldn't find an email app on this phone. Open your email in the browser, then tap the link there.",
   offlineSignIn: "No connection right now. Connect to the internet, then try again.",
   linkOpenedInBrowser: "That link opened in your browser. Ask for a new one here, then tap it on this phone.",
+  linkServerTrouble: "We couldn't send the link just now. It's on our side, not your connection. Try again in a few minutes, or use Google.",
   finishingTitle: "Almost there",
   finishingBody: "You're signed in. We need a connection for a moment to open your diary.",
   finishingOffline: "No connection right now. Connect, then tap Try again.",
@@ -75,6 +78,7 @@ const PCM: AuthCopy = {
   signOutUnsentBody: (n) => `${n} ${plural(n, "change", "changes")} never reach your account yet. ${plural(n, "E", "Dem")} dey safe for this phone and go send when you sign in again.`,
   signOutConfirm: "Sign out",
   signOutStay: "Stay inside",
+  linkServerTrouble: "We no fit send the link now. Na from our side, no be your network. Try again after some minutes, or use Google.",
   loading: "E dey load",
   placeholder: (area) => `${area} dey come.`,
 };
