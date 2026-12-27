@@ -61,9 +61,11 @@ export default function ConfirmLink() {
           <Text variant="headline-lg" weight="extrabold" accessibilityRole="header" className="mt-4 text-pp-on-hero">
             {copy.linkExpired}
           </Text>
-          <Text variant="body-lg" className="mt-3 text-pp-outline-strong">
-            {copy.confirmIncomplete}
-          </Text>
+          {state === "incomplete" ? (
+            <Text variant="body-lg" className="mt-3 text-pp-outline-strong">
+              {copy.confirmIncomplete}
+            </Text>
+          ) : null}
           <Button className="mt-6" variant="stage-primary" label={copy.confirmNewLink} onPress={newLink} testID="confirm-new-link" />
         </>
       ) : (
