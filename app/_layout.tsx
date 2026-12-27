@@ -2,6 +2,7 @@ import "../global.css";
 
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
+import { usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
@@ -19,6 +20,7 @@ import { useSignedInWork } from "@/lib/auth/use-signed-in-work";
 import { authCopyEnglish } from "@/lib/messages-native/auth-copy";
 import { watchNetwork } from "@/lib/offline-sync/runtime";
 import { useAppVersion } from "@/lib/queries/app-version";
+import { usePushWork } from "@/lib/push/use-push-work";
 import { meQuery } from "@/lib/queries/me";
 import { createQueryClient, watchAppFocus } from "@/lib/query/client";
 import { keys } from "@/lib/query/keys";
@@ -75,6 +77,9 @@ function Shell() {
   useSignedInWork(session, me.data, phone.claim === "ok" && phone.userId === (signedIn ? session.userId : null));
   useUpdateAvailableNotice(version.advice, version.storeUrl);
   const gate = gateFor({ session, version: version.advice, phone, me: me.data });
+  // Push (M9): registers this phone once it is claimed, opens a tapped notice's screen once the app shows (lib/push).
+  const pathname = usePathname();
+  usePushWork({ gate, userId: signedIn ? session.userId : null, lang: me.data?.language === "PCM" ? "PCM" : "EN", pathname });
 
   return (
     <GateContext.Provider value={gate}>
