@@ -1,5 +1,6 @@
 import type { Lang } from "@/lib/messages/messages";
 import { onboardingCopy, type OnboardingCopy } from "@/lib/messages/onboarding-copy";
+import { homeCopy } from "@/lib/messages/copy";
 import { tourCopy } from "@/lib/messages/tour-copy";
 
 /**
@@ -26,7 +27,36 @@ export interface OnboardingNative {
   tourSkip: string;
   tourDone: string;
   tourDialogLabel: string;
+
+  /** P1-SettingUp: the screen that shows setup being done, between "Finish setup" and the first spend */
+  settingUpTitle: (name: string | null) => string;
+  settingUpHint: string;
+  /** the progress bar's words: "3 of 4 done" */
+  settingUpProgress: (n: number, total: number) => string;
+  /** the preview card (decorative: a screen reader skips it) */
+  settingUpWhere: string;
+  settingUpCategoryNames: { food: string; transport: string; airtime: string; bills: string };
+  settingUpSafe: string;
+  settingUpLimit: string;
+  settingUpAsk: string;
+  /** the three checklist rows. The first names the places picked ("Adding OPay, Access and Cash") */
+  settingUpPlaces: (names: string[]) => string;
+  settingUpCategories: string;
+  settingUpHome: string;
+  /** what a screen reader hears after each row */
+  settingUpRowState: { waiting: string; working: string; done: string; stopped: string };
+  settingUpReady: string;
+  settingUpNoSignal: string;
+  settingUpTryAgain: string;
 }
+
+/** "OPay, Access and Cash", "OPay and Cash", "OPay, Access, Cash and 2 more". */
+const listPlaces = (names: string[], and: string, more: (n: number) => string): string => {
+  if (names.length <= 1) return names.join("");
+  if (names.length <= 3) return `${names.slice(0, -1).join(", ")} ${and} ${names[names.length - 1]}`;
+  return `${names.slice(0, 3).join(", ")} ${and} ${more(names.length - 3)}`;
+};
+const firstName = (name: string | null) => (name ?? "").trim().split(/\s+/)[0] ?? "";
 
 export type OnboardingText = OnboardingCopy & OnboardingNative;
 
@@ -39,6 +69,22 @@ const NATIVE_EN: OnboardingNative = {
   tourSkip: tourCopy.skip,
   tourDone: tourCopy.done,
   tourDialogLabel: tourCopy.dialogLabel,
+
+  settingUpTitle: (name) => (firstName(name) ? `Getting things ready, ${firstName(name)}` : "Getting things ready"),
+  settingUpHint: "Putting your money places and categories in place.",
+  settingUpProgress: (n, total) => `${n} of ${total} done`,
+  settingUpWhere: "Where your money lives",
+  settingUpCategoryNames: { food: "Food", transport: "Transport", airtime: "Airtime", bills: "Bills" },
+  settingUpSafe: homeCopy("EN").safeOverline,
+  settingUpLimit: "Set a weekly limit any time",
+  settingUpAsk: homeCopy("EN").pennyLabel,
+  settingUpPlaces: (names) => (names.length ? `Adding ${listPlaces(names, "and", (n) => `${n} more`)}` : "No money places to add yet. You can add them later."),
+  settingUpCategories: "Setting up your categories",
+  settingUpHome: "Building your Home",
+  settingUpRowState: { waiting: "waiting", working: "in progress", done: "done", stopped: "not finished yet" },
+  settingUpReady: "You're all set. Log your first spend",
+  settingUpNoSignal: "Saved on your phone first, so this works with no signal.",
+  settingUpTryAgain: homeCopy("EN").tryAgain,
 };
 
 const EN: OnboardingText = { ...onboardingCopy, ...NATIVE_EN };
@@ -150,6 +196,22 @@ const PCM: OnboardingText = {
   tourSkip: "Skip tour",
   tourDone: "I don hear",
   tourDialogLabel: "Quick tour",
+
+  settingUpTitle: (name) => (firstName(name) ? `We dey arrange everything, ${firstName(name)}` : "We dey arrange everything"), // PCM first pass
+  settingUpHint: "We dey put your money places and categories for their place.", // PCM first pass
+  settingUpProgress: (n, total) => `${n} of ${total} don finish`, // PCM first pass
+  settingUpWhere: "Where your money dey stay", // PCM first pass
+  settingUpCategoryNames: { food: "Chop", transport: "Transport", airtime: "Airtime", bills: "Bills" }, // PCM first pass
+  settingUpSafe: homeCopy("PCM").safeTitle,
+  settingUpLimit: "You fit set weekly limit anytime", // PCM first pass
+  settingUpAsk: homeCopy("PCM").pennyLabel,
+  settingUpPlaces: (names) => (names.length ? `We dey add ${listPlaces(names, "and", (n) => `${n} more`)}` : "No money place to add now. You fit add dem later."), // PCM first pass
+  settingUpCategories: "We dey set up your categories", // PCM first pass
+  settingUpHome: "We dey build your Home", // PCM first pass
+  settingUpRowState: { waiting: "e dey wait", working: "e dey go", done: "e don finish", stopped: "e never finish" }, // PCM first pass
+  settingUpReady: "You don ready. Write your first spend", // PCM first pass
+  settingUpNoSignal: "E dey save for your phone first, so e go work even if network no dey.", // PCM first pass
+  settingUpTryAgain: "Try am again", // PCM first pass
 };
 
 /** The setup words for a language. Only English and Pidgin exist in the app (spec 13.3); anything else reads English. */

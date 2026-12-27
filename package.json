@@ -93,6 +93,7 @@
     "testPathIgnorePatterns": [
       "/node_modules/",
       "/dist/"
-    ]
+    ],
+    "resolver": "react-native-reanimated/jest/resolver"
   }
 }

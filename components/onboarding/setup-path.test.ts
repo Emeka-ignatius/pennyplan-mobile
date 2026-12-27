@@ -1,5 +1,5 @@
 // Mirrors the web's app/app/_lib/onboarding-path.test.ts, plus the phone's step counter and routes.
-import { nextScreen, ONBOARDING_ROUTES, resumeAt, setupScreens, stepOf } from "./setup-path";
+import { nextScreen, ONBOARDING_ROUTES, resumeAt, SETTING_UP_ROUTE, setupScreens, stepOf } from "./setup-path";
 
 describe("the setup screens", () => {
   it("My spending is the four screens, and so is someone never asked", () => {
@@ -11,7 +11,11 @@ describe("the setup screens", () => {
     for (const use of ["PERSONAL", "BUSINESS", "BOTH"] as const) expect(setupScreens(use).length).toBeLessThanOrEqual(4);
   });
   it("every screen has a route inside app/onboarding (the only routes the gate offers during setup)", () => {
-    for (const route of Object.values(ONBOARDING_ROUTES)) expect(route).toMatch(/^\/onboarding(\/|$)/);
+    for (const route of [...Object.values(ONBOARDING_ROUTES), SETTING_UP_ROUTE]) expect(route).toMatch(/^\/onboarding(\/|$)/);
+  });
+  it("Setting up is shown, not counted: the personal path still reads of 4 and the first spend follows channels", () => {
+    expect(setupScreens("PERSONAL")).not.toContain("setting-up");
+    expect(nextScreen("channels", "PERSONAL")).toBe("first");
   });
 });
 

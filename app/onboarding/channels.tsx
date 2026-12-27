@@ -4,9 +4,8 @@ import { View } from "react-native";
 
 import { CHANNELS, customChannel, isCustom, isPicked, toggleChannel, withChannel, type Channel } from "@/components/onboarding/channels";
 import { BackButton, ChannelPill, DashedPill, GroupLabel, SetupTitle } from "@/components/onboarding/parts";
-import { savePersonalMoney, setupProblem } from "@/components/onboarding/setup-actions";
 import { useSetup } from "@/components/onboarding/setup-context";
-import { nextScreen, ONBOARDING_ROUTES, stepOf } from "@/components/onboarding/setup-path";
+import { SETTING_UP_ROUTE, stepOf } from "@/components/onboarding/setup-path";
 import { StageScreen } from "@/components/pp/stage-screen";
 import { Notice } from "@/components/shell/notice";
 import { Button } from "@/components/ui/button";
@@ -21,8 +20,10 @@ const GROUPS = [
 
 /**
  * P1-Onboard3: where money lives, any number of places (labels for tagging spends; PennyPlan never connects to them).
- * "Finish setup" creates the places picked (skipping any the person already has), then saves how money comes in, last:
- * that finishes setup on the server, as on the web. The gate is not moved yet: the first-spend screen comes next.
+ * "Finish setup" opens Setting up (P1-SettingUp, `setting-up.tsx`), which does the saving while it shows it: the places
+ * picked (skipping any the person already has), then how money comes in, last (that finishes setup on the server, as on
+ * the web). What was picked stays in the setup state, so coming back here after a stop shows it all. The gate is not
+ * moved yet: the first-spend screen comes after Setting up.
  *
  * "Add another" sits in each section (as on the web), so a bank typed in Banks is saved as a bank; the artboard draws
  * one, in "Off the app" only (reported).
@@ -33,7 +34,6 @@ export default function Channels() {
   const { step, total } = stepOf("channels", "PERSONAL");
   const [adding, setAdding] = useState<Channel["group"] | null>(null);
   const [typed, setTyped] = useState("");
-  const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
   const setPicked = (next: Channel[]) => setup.set({ picked: next });
@@ -48,19 +48,9 @@ export default function Channels() {
     setAdding(null);
   }
 
-  async function finish() {
+  function finish() {
     if (!setup.income) return router.back(); // how money comes in is needed first
-    setBusy(true);
-    setProblem(null);
-    try {
-      const { accounts, me } = await savePersonalMoney({ income: setup.income, picked });
-      setup.set({ accounts, finished: me });
-      router.push(ONBOARDING_ROUTES[nextScreen("channels", "PERSONAL") ?? "first"]);
-    } catch (error) {
-      setProblem(setupProblem(error, lang, copy.couldNotSave)); // what they picked is still on screen; they can try again
-    } finally {
-      setBusy(false);
-    }
+    router.push(SETTING_UP_ROUTE);
   }
 
   const footer = (
@@ -69,7 +59,7 @@ export default function Channels() {
         {copy.picked(picked.map((c) => c.label))}
       </Text>
       {problem ? <Notice text={problem} testID="setup-problem" /> : null}
-      <Button variant="stage-primary" label={copy.finish} busyLabel={copy.finishing} busy={busy} onPress={() => void finish()} testID="setup-finish" />
+      <Button variant="stage-primary" label={copy.finish} onPress={finish} testID="setup-finish" />
     </View>
   );
 

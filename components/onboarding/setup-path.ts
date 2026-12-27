@@ -34,6 +34,13 @@ export const ONBOARDING_ROUTES = {
   sale: "/onboarding/sale",
 } as const satisfies Record<SetupScreen, string>;
 
+/**
+ * P1-SettingUp: not a step of its own (it asks nothing, so the counter still reads "of 4"), but the screen shown while
+ * the personal setup is saved, between "Finish setup" on `channels` and `nextScreen("channels")` (the first spend). It
+ * does the saving itself (components/onboarding/setting-up.ts). The business paths do not pass through it.
+ */
+export const SETTING_UP_ROUTE = "/onboarding/setting-up";
+
 /** The route of business setup (B2-SetupBusiness), the one hook the business fork leaves for the Business agent. */
 export const BUSINESS_SETUP_ROUTE = ONBOARDING_ROUTES.business;
 

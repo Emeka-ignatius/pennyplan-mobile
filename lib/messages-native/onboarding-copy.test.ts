@@ -7,6 +7,8 @@ import { langOf, onboardingText } from "./onboarding-copy";
 const ARGS: Record<string, unknown[][]> = {
   stepOf: [[2, 4]],
   picked: [[[]], [["OPay", "Cash"]], [["a", "b", "c", "d", "e"]]],
+  settingUpProgress: [[3, 4]],
+  settingUpPlaces: [[[]], [["OPay"]], [["OPay", "Cash"]], [["a", "b", "c", "d", "e"]]],
 };
 const lines = (lang: "EN" | "PCM", source: unknown = onboardingText(lang)): string[] => {
   const out: string[] = [];
@@ -68,4 +70,21 @@ it("only English and Pidgin are offered; anything else reads English", () => {
   expect(langOf("PCM")).toBe("PCM");
   expect(langOf("YO")).toBe("EN");
   expect(langOf(undefined)).toBe("EN");
+});
+
+describe("Setting up (P1-SettingUp)", () => {
+  const en = onboardingText("EN");
+  it("names the places picked, as people say a list", () => {
+    expect(en.settingUpPlaces(["OPay"])).toBe("Adding OPay");
+    expect(en.settingUpPlaces(["OPay", "Cash"])).toBe("Adding OPay and Cash");
+    expect(en.settingUpPlaces(["OPay", "Access", "Cash"])).toBe("Adding OPay, Access and Cash");
+    expect(en.settingUpPlaces(["OPay", "Access", "Cash", "Kuda", "UBA"])).toBe("Adding OPay, Access, Cash and 2 more");
+    expect(en.settingUpPlaces([])).toMatch(/later/);
+  });
+  it("greets by first name, and reads well with no name", () => {
+    expect(en.settingUpTitle("Ada Obi")).toBe("Getting things ready, Ada");
+    expect(en.settingUpTitle("  ")).toBe("Getting things ready");
+    expect(en.settingUpTitle(null)).toBe("Getting things ready");
+    expect(onboardingText("PCM").settingUpTitle(null)).not.toMatch(/,\s*$/);
+  });
 });
