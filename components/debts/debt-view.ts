@@ -1,3 +1,4 @@
+import { isDay } from "@/components/ui/date-time";
 import { summarise } from "@/lib/debts/debt-math";
 import type { DebtsCopy } from "@/lib/messages/debts-copy";
 import type { DebtsNativeCopy } from "@/lib/messages-native/debts-copy";
@@ -100,6 +101,16 @@ export function dueFromChoice(choice: DueChoice, now: Date = new Date()): string
   else if (choice === "twoWeeks") d.setDate(d.getDate() + 14);
   else d.setMonth(d.getMonth() + (choice === "month" ? 1 : 3));
   return localDay(d);
+}
+
+/**
+ * The day a due-date choice saves: a preset counted from today, a day picked in the date dialog ("2026-01-15") as it is, or
+ * the day already saved ("keep").
+ */
+export function dueOnFor(value: DueChoice | "keep" | string, kept: string | null, now: Date = new Date()): string | null {
+  if (value === "keep") return kept;
+  if ((DUE_CHOICES as readonly string[]).includes(value)) return dueFromChoice(value as DueChoice, now);
+  return isDay(value) ? value : null;
 }
 
 export const dueChoiceLabel = (choice: DueChoice, d: Pick<DebtsCopy, "clearDate">, n: Pick<DebtsNativeCopy, "dueWeek" | "dueTwoWeeks" | "dueMonth" | "dueThreeMonths">): string =>

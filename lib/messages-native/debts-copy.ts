@@ -133,11 +133,13 @@ export interface DebtsNativeCopy {
   paidFrom: string;
   leftAfter: string;
   allClearedShort: string;
-  /** due date presets (no date picker yet) */
+  /** due date presets */
   dueWeek: string;
   dueTwoWeeks: string;
   dueMonth: string;
   dueThreeMonths: string;
+  /** the chip that opens Android's date dialog for any day from today */
+  pickDate: string;
   /** "15 Jan" */
   shortDate: (day: number, month: string) => string;
   months: readonly string[];
@@ -184,6 +186,7 @@ const EN: DebtsNativeCopy = {
   dueTwoWeeks: "In 2 weeks",
   dueMonth: "In 1 month",
   dueThreeMonths: "In 3 months",
+  pickDate: "Pick a date",
   shortDate: (day, month) => `${day} ${month}`,
   months: MONTHS_EN,
   clearedTitle: (name) => `${name}: cleared.`,
@@ -224,6 +227,7 @@ const PCM: DebtsNativeCopy = {
   dueTwoWeeks: "In 2 weeks",
   dueMonth: "In 1 month",
   dueThreeMonths: "In 3 months",
+  pickDate: "Choose date",
   shortDate: (day, month) => `${day} ${month}`,
   months: MONTHS_EN,
   clearedTitle: (name) => `${name}: e don clear.`,

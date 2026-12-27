@@ -14,6 +14,7 @@ import { debtsCopy as d } from "@/lib/messages/debts-copy";
 import { debtsNativeCopyEnglish as n } from "@/lib/messages-native/debts-copy";
 import type { PennyPlanDb } from "@/lib/offline-sync/db";
 import { createDebt, localDay, recordRepayment } from "@/lib/offline-sync/debts";
+import { chooseDay, dialogCount, lastDialog, resetDialog } from "@/test/date-dialog";
 import { createTestDriver, openTestDiary, peek } from "@/test/diary";
 
 const mockPush = jest.fn();
@@ -113,6 +114,7 @@ beforeEach(async () => {
   mockReplace.mockClear();
   __clearAllDrafts();
   __resetMoments();
+  resetDialog();
   db = await openTestDiary(createTestDriver());
   mockDb = () => Promise.resolve(db);
 });
@@ -222,6 +224,31 @@ describe("My Debts: adding a debt", () => {
     expect(dataCalls()).toEqual([]);
     // and the list shows it at once, waiting to send
     expect(await screen.findByTestId(`debt-waiting-${queued[0].itemId}`)).toBeTruthy();
+  });
+
+  it("'Pick a date' opens Android's date dialog from today on; the day chosen is saved and shown", async () => {
+    await render(wrap(<Debts />));
+    await fireEvent.press(await screen.findByTestId("debts-add"));
+    await fireEvent.changeText(screen.getByTestId("debt-who"), "Bisi");
+    await keys("5", "0", "0", "0");
+    expect(screen.getByTestId("debt-due-pick")).toHaveTextContent(n.pickDate);
+    await fireEvent.press(screen.getByTestId("debt-due-pick"));
+    expect(dialogCount()).toBe(1);
+    expect(lastDialog()!.minimumDate).toBeInstanceOf(Date);
+    expect(localDay(lastDialog()!.minimumDate!)).toBe(daysFromToday(0));
+    const day = daysFromToday(45);
+    await chooseDay(day);
+    const [, m, dd] = day.split("-").map(Number);
+    expect(screen.getByTestId("debt-due-pick")).toHaveTextContent(`${dd} ${n.months[m! - 1]}`);
+    expect(screen.getByTestId("debt-due-pick").props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId("debt-due-none").props.accessibilityState.selected).toBe(false);
+    await fireEvent.press(screen.getByTestId("debt-save"));
+    expect(await screen.findByText(d.debtSaved)).toBeTruthy();
+    const queued = await peek.debtOutbox(db);
+    expect(queued[0].payload).toMatchObject({ personName: "Bisi", dueOn: day });
+    expect(await peek.debt(db, queued[0].itemId)).toMatchObject({ dueOn: day });
+    // and the list says when it is due
+    expect(await screen.findByText(new RegExp(`${dd} ${n.months[m! - 1]}`))).toBeTruthy();
   });
 
   it("the same name asks once, and 'Add to it' adds to that debt instead of a second one", async () => {
@@ -378,6 +405,22 @@ describe("My Debts: one debt", () => {
     await fireEvent.press(screen.getByTestId("debt-edit-save"));
     await waitFor(async () => expect((await peek.debt(db, tunde.id))?.personName).toBe("Tunde B"));
     expect((await peek.debt(db, tunde.id))?.dueOn).toBeNull();
+    expect(await peek.debtOutboxFor(db, tunde.id)).toBe(1);
+  });
+
+  it("Edit: a day picked in the date dialog replaces the saved due date", async () => {
+    const { tunde } = await seed();
+    mockParams = { id: tunde.id };
+    await render(wrap(<Debt />));
+    await fireEvent.press(await screen.findByTestId("debt-more"));
+    await fireEvent.press(screen.getByTestId("debt-more-edit"));
+    await fireEvent.press(screen.getByTestId("debt-due-pick"));
+    expect(lastDialog()!.minimumDate).toBeInstanceOf(Date);
+    expect(localDay(lastDialog()!.minimumDate!)).toBe(daysFromToday(0));
+    await chooseDay(daysFromToday(60));
+    expect(screen.getByTestId("debt-due-keep").props.accessibilityState.selected).toBe(false);
+    await fireEvent.press(screen.getByTestId("debt-edit-save"));
+    await waitFor(async () => expect((await peek.debt(db, tunde.id))?.dueOn).toBe(daysFromToday(60)));
     expect(await peek.debtOutboxFor(db, tunde.id)).toBe(1);
   });
 

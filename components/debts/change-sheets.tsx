@@ -19,7 +19,7 @@ import { DebtInputError, type DebtView } from "@/lib/offline-sync/debts";
 import { addToDebt, changeDebt, forgive, removeDebt, takeBackIncrease } from "@/lib/queries/debts";
 import { keys } from "@/lib/query/keys";
 
-import { dueFromChoice, shortDay, type DueChoice } from "./debt-view";
+import { dueOnFor, shortDay } from "./debt-view";
 import { DueChips, type DueValue } from "./due-chips";
 import { debtProblemText } from "./problems";
 
@@ -89,7 +89,7 @@ export function EditDebtSheet({ open, view, lang, onClose }: { open: boolean; vi
     setNameProblem(null);
     setProblem(null);
     try {
-      const dueOn = draft.due === "keep" ? debt.dueOn : dueFromChoice(draft.due as DueChoice);
+      const dueOn = dueOnFor(draft.due, debt.dueOn);
       await changeDebt(debt.id, { personName: draft.name, initialKobo: kobo, dueOn, note: draft.note });
       clearDraft();
       onClose();
