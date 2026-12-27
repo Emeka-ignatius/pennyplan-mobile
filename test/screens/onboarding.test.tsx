@@ -246,7 +246,7 @@ describe("P1-Onboard2: how money comes in", () => {
 });
 
 describe("P1-Onboard3: where money lives", () => {
-  it("creates the places picked (a bank typed in Banks stays a bank), then saves how money comes in, last", async () => {
+  it("keeps the places picked (a bank typed in Banks stays a bank), and Finish setup opens Setting up, which saves them", async () => {
     await render(wrap(<Channels />, { setup: { name: "Ada", income: "WEEKLY" } }));
     await fireEvent.press(screen.getByTestId("setup-channel-OPay"));
     await fireEvent.press(screen.getByTestId("setup-add-BANK"));
@@ -255,24 +255,17 @@ describe("P1-Onboard3: where money lives", () => {
     expect(screen.getByTestId("setup-picked").props.children).toBe(EN.picked(["OPay", "Globus Bank"]));
 
     await fireEvent.press(screen.getByTestId("setup-finish"));
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/onboarding/first"));
-    expect(mockApi.createAccount.mock.calls.map((c) => c[0])).toEqual([
-      { name: "OPay", type: "WALLET" },
-      { name: "Globus Bank", type: "BANK" },
-    ]);
-    expect(mockApi.saveMe).toHaveBeenLastCalledWith({ incomePattern: "WEEKLY" });
-    // setup is finished on the server, but the gate must not move before the first-spend screen
+    expect(mockPush).toHaveBeenCalledWith("/onboarding/setting-up");
+    // the saving happens on Setting up (test/screens/setting-up.test.tsx), not here
+    expect(mockApi.createAccount).not.toHaveBeenCalled();
+    expect(mockApi.saveMe).not.toHaveBeenCalled();
     expect(client.getQueryData<Me>(keys.me)?.incomePattern).toBeNull();
   });
 
-  it("a save that did not go through keeps every pick, and says so", async () => {
-    mockApi.createAccount.mockRejectedValueOnce(offline());
-    await render(wrap(<Channels />, { setup: { income: "DAILY" } }));
-    await fireEvent.press(screen.getByTestId("setup-channel-Cash"));
+  it("with no answer to how money comes in yet, goes back for it", async () => {
+    await render(wrap(<Channels />, { setup: { income: null } }));
     await fireEvent.press(screen.getByTestId("setup-finish"));
-    expect(await screen.findByText(EN.couldNotSave)).toBeTruthy();
-    expect(screen.getByTestId("setup-channel-Cash").props.accessibilityState).toMatchObject({ checked: true });
-    expect(mockApi.saveMe).not.toHaveBeenCalled();
+    expect(mockBack).toHaveBeenCalled();
     expect(mockPush).not.toHaveBeenCalled();
   });
 
@@ -289,8 +282,7 @@ describe("P1-Onboard3: where money lives", () => {
     await render(wrap(<Channels />, { setup: { income: "MONTHLY" } }));
     expect(screen.getByText(EN.picked([]))).toBeTruthy();
     await fireEvent.press(screen.getByTestId("setup-finish"));
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/onboarding/first"));
-    expect(mockApi.listAccounts).not.toHaveBeenCalled();
+    expect(mockPush).toHaveBeenCalledWith("/onboarding/setting-up");
   });
 });
 

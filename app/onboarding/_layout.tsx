@@ -7,7 +7,8 @@ import { RouteError } from "@/components/shell/route-error";
  * Setup (spec 4.1 item 2), shown when GET /v1/me says it is unfinished (the web's rule: no `onboardedAt` and no income
  * pattern; lib/auth/gate.ts `needsOnboarding`). Each screen is its own route, so the phone's Back button goes back a
  * step; `SetupProvider` keeps what was chosen across them. Paths (components/onboarding/setup-path.ts):
- *   My spending: index (name, language, use) → income → channels → first
+ *   My spending: index (name, language, use) → income → channels → setting-up → first
+ *                (setting-up, P1-SettingUp: does the saving while showing it; not counted as a step)
  *   My business: index → business → sale            (business, sale: the Business agent's screens)
  *   Both:        index → business → money → sale
  * When setup is done, `finishSetup()` (components/onboarding/setup-actions.ts) refreshes GET /v1/me and the gate moves
