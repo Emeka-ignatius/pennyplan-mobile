@@ -1,0 +1,116 @@
+import { router } from "expo-router";
+import { useEffect, useState } from "react";
+import { View } from "react-native";
+
+import { deviceTourStore, HOME_TOUR, type TourStore } from "@/components/onboarding/use-home-tour";
+import { Button } from "@/components/ui/button";
+import { ChartLine, CircleCheckBig, ShieldCheck, Store, type LucideIcon } from "@/components/ui/icons";
+import { Sheet } from "@/components/ui/sheet";
+import { Text } from "@/components/ui/text";
+import { businessWords } from "@/lib/messages-native/business-copy";
+import { useMe } from "@/lib/queries/me";
+import { useBusinessState } from "@/lib/queries/onboarding";
+import { isTourSeen, readDeviceSeen } from "@/lib/tour/tour-logic";
+import { colour } from "@/theme/colors";
+
+import { announcementKey, showBusinessAnnouncement } from "./business-logic";
+
+/** the web waits 1.2 s so Home has drawn first */
+export const ANNOUNCE_DELAY_MS = 1200;
+
+/** Seen once, per person, on this phone (the web keeps `{ done: true }` under the same key). Reads and writes never throw. */
+export function announcementSeen(store: TourStore, userId: string): boolean {
+  try {
+    return (JSON.parse(store.getItem(announcementKey(userId)) ?? "null") as { done?: boolean } | null)?.done === true;
+  } catch {
+    return false;
+  }
+}
+export function rememberAnnouncement(store: TourStore, userId: string) {
+  try {
+    store.setItem(announcementKey(userId), JSON.stringify({ done: true }));
+  } catch {
+    // not remembered: at worst it shows once more
+  }
+}
+
+/**
+ * "Business mode is new" (B2-Announce), as the web's BusinessAnnouncement: once per person on this phone, only where the server has
+ * Business mode and the person never turned it on, and only once they have settled in (set up and past the Home tour, so the two
+ * never meet). "Set up my business" opens the business settings; closing or "Maybe later" both count as seen. The tabs layout mounts
+ * it on the personal Home only.
+ */
+export function BusinessAnnouncement({ store = deviceTourStore, delayMs = ANNOUNCE_DELAY_MS }: { store?: TourStore; delayMs?: number }) {
+  const me = useMe();
+  const business = useBusinessState();
+  const lang = me.data?.language === "PCM" ? "PCM" : "EN";
+  const b = businessWords(lang);
+  const userId = me.data?.id;
+  const [open, setOpen] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+
+  const settled = !!userId && isTourSeen(HOME_TOUR, me.data?.toursSeen, readDeviceSeen(store, userId));
+  const eligible =
+    !dismissed &&
+    !!userId &&
+    !!business.data &&
+    showBusinessAnnouncement({ settled, available: business.data.available, hasBusiness: !!business.data.business, seen: announcementSeen(store, userId) });
+
+  useEffect(() => {
+    if (!eligible || open) return;
+    const timer = setTimeout(() => setOpen(true), delayMs);
+    return () => clearTimeout(timer);
+  }, [eligible, open, delayMs]);
+
+  const close = () => {
+    if (userId) rememberAnnouncement(store, userId);
+    setDismissed(true);
+    setOpen(false);
+  };
+  const setUp = () => {
+    close();
+    router.push("/business/settings");
+  };
+
+  const steps: [LucideIcon, string, string][] = [
+    [Store, b.announceStep1, b.announceStep1Body],
+    [ChartLine, b.announceStep2, b.announceStep2Body],
+    [CircleCheckBig, b.announceStep3, b.announceStep3Body],
+  ];
+
+  return (
+    <Sheet open={open} onClose={close} title={b.announceTitle} closeLabel={b.announceClose} lang={lang} testID="business-announce">
+      <View className="gap-4">
+        <View className="self-start rounded-full bg-pp-brand-container px-3 py-1">
+          <Text variant="overline" className="text-pp-on-brand-container">
+            {b.announceBadge}
+          </Text>
+        </View>
+        <Text variant="body-lg" className="text-pp-ink-muted">
+          {b.announceIntro}
+        </Text>
+        {steps.map(([Icon, head, body]) => (
+          <View key={head} className="flex-row items-start gap-3">
+            <View className="h-10 w-10 items-center justify-center rounded-pp-md bg-pp-sunken" importantForAccessibility="no-hide-descendants">
+              <Icon size={20} strokeWidth={1.75} color={colour("brand")} />
+            </View>
+            <Text variant="body-md" className="flex-1 text-pp-ink-muted">
+              <Text variant="body-md" weight="semibold" className="text-pp-ink">
+                {head}
+              </Text>{" "}
+              {body}
+            </Text>
+          </View>
+        ))}
+        <View className="flex-row items-start gap-2">
+          <ShieldCheck size={14} strokeWidth={1.75} color={colour("ink-muted")} />
+          <Text variant="body-sm" className="flex-1 text-pp-ink-muted">
+            {b.announcePrivate}
+          </Text>
+        </View>
+        <Button label={b.announceCta} onPress={setUp} testID="business-announce-cta" />
+        <Button variant="ghost" label={b.announceLater} onPress={close} testID="business-announce-later" />
+      </View>
+    </Sheet>
+  );
+}

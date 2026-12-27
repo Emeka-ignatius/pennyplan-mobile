@@ -1,0 +1,197 @@
+// "Add to your business" (B1-AddSale, -AddCost, -AddCapital, -AddDraw, B1-BusinessSaved): every entry is in SQLite with a client UUID
+// and BOTH business fields before any network call, then one send is asked for; nothing typed is lost; change and delete with Undo.
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+
+import { __clearAllDrafts } from "@/components/ui/sheet";
+import { businessCopy } from "@/lib/messages/business-copy";
+import { homeCopyEnglish } from "@/lib/messages/copy";
+import type { PennyPlanDb } from "@/lib/offline-sync/db";
+import { createEntry } from "@/lib/offline-sync/outbox";
+import { openTestDiary, peek } from "@/test/diary";
+
+import { fakeApi, goodDay, ME, settleScreens, wrap } from "./home-harness";
+
+const mockApi = fakeApi();
+const mockDiary: { db: PennyPlanDb | null } = { db: null };
+jest.mock("@/lib/offline-sync/runtime", () => ({
+  getDb: async () => mockDiary.db,
+  subscribeNetwork: (cb: (v: boolean) => void) => {
+    cb(true);
+    return () => undefined;
+  },
+  sendNow: jest.fn(async () => ({ state: "offline", pending: 0 })),
+  startOfflineSync: jest.fn(() => () => undefined),
+}));
+// What the phone held, and what had gone over the network, at the moment a send was asked for.
+const mockSyncSeen: { entries: number; outbox: number; calls: string[] }[] = [];
+const mockRequestSync = jest.fn();
+jest.mock("@/lib/auth/phone", () => ({
+  ...jest.requireActual("@/lib/auth/phone"),
+  requestSync: (...a: unknown[]) => mockRequestSync(...a),
+}));
+const mockBack = jest.fn();
+const mockParams: { value: Record<string, string> } = { value: {} };
+jest.mock("expo-router", () => ({
+  router: { push: jest.fn(), navigate: jest.fn(), back: (...a: unknown[]) => mockBack(...a), replace: jest.fn(), canGoBack: () => true },
+  useLocalSearchParams: () => mockParams.value,
+  useFocusEffect: jest.fn(),
+  usePathname: () => "/business/add",
+}));
+
+// eslint-disable-next-line import/first
+import AddRoute from "@/app/(app)/business/add";
+
+const BUSINESS = { name: "Ike's Kitchen", startedOn: "2026-11-01", openingCashKobo: null, paused: false, createdAt: "2026-11-01T08:00:00.000Z" };
+const EN = businessCopy;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const realFetch = globalThis.fetch;
+beforeAll(() => {
+  globalThis.fetch = mockApi.fetch as unknown as typeof fetch;
+});
+afterAll(() => {
+  globalThis.fetch = realFetch;
+});
+
+beforeEach(async () => {
+  for (const k of Object.keys(mockApi.routes)) delete mockApi.routes[k];
+  mockApi.calls.length = 0;
+  mockApi.setOffline(false);
+  mockDiary.db = await openTestDiary();
+  mockBack.mockClear();
+  mockParams.value = {};
+  mockSyncSeen.length = 0;
+  mockRequestSync.mockReset();
+  mockRequestSync.mockImplementation(async () => {
+    mockSyncSeen.push({ entries: await peek.entryCount(mockDiary.db!), outbox: await peek.outboxCount(mockDiary.db!), calls: mockApi.calls.map((c) => c.route) });
+  });
+  __clearAllDrafts();
+  goodDay(mockApi);
+  mockApi.routes["GET /v1/me"] = () => ({ status: 200, body: { ...ME, useFor: "BOTH" } });
+  mockApi.routes["GET /v1/business"] = () => ({ status: 200, body: BUSINESS });
+});
+afterEach(async () => {
+  await settleScreens();
+  await mockDiary.db?.close().catch(() => undefined);
+});
+
+const press = async (id: string) => fireEvent.press(await screen.findByTestId(id));
+const onlyEntry = async () => {
+  const outbox = await peek.outbox(mockDiary.db!);
+  expect(outbox).toHaveLength(1);
+  return { item: outbox[0], entry: (await peek.entry(mockDiary.db!, outbox[0].entryId))! };
+};
+
+describe("adding to the business", () => {
+  it("a sale: in SQLite with a client UUID and both business fields BEFORE any network call, then one send asked for", async () => {
+    await render(wrap(<AddRoute />));
+    await fireEvent.changeText(await screen.findByTestId("biz-amount"), "15000");
+    await fireEvent.changeText(screen.getByTestId("biz-note"), "jollof");
+    await press("biz-log");
+    await waitFor(() => expect(mockRequestSync).toHaveBeenCalledTimes(1));
+    const { item, entry } = await onlyEntry();
+    expect(entry.id).toMatch(UUID);
+    expect(entry).toMatchObject({ type: "INCOME", amountKobo: 1_500_000, businessKind: "SALE", businessCategory: null, note: "jollof", synced: false });
+    expect(item.payload).toMatchObject({ id: entry.id, businessKind: "SALE", businessCategory: null });
+    // when the send was asked for, the entry was already on the phone and nothing had gone to the sync endpoint
+    expect(mockSyncSeen[0]).toMatchObject({ entries: 1, outbox: 1 });
+    expect(mockSyncSeen[0].calls.filter((r) => r.includes("/v1/sync") || r.includes("/v1/entries"))).toEqual([]);
+    expect(mockApi.calls.map((c) => c.route).filter((r) => r.startsWith("POST"))).toEqual([]); // the screen never sends anything itself
+    expect(await screen.findByText(homeCopyEnglish.savedOnPhone)).toBeTruthy();
+    expect(mockBack).toHaveBeenCalled();
+  });
+
+  it("with no signal it saves just the same (the outbox sends later)", async () => {
+    mockApi.setOffline(true);
+    await render(wrap(<AddRoute />));
+    await fireEvent.changeText(await screen.findByTestId("biz-amount"), "2000");
+    await press("biz-log");
+    await waitFor(() => expect(mockRequestSync).toHaveBeenCalledTimes(1));
+    expect((await onlyEntry()).entry.businessKind).toBe("SALE");
+  });
+
+  it("a cost asks what it was for, and keeps everything typed while it asks", async () => {
+    await render(wrap(<AddRoute />));
+    await press("biz-kind-COST");
+    await fireEvent.changeText(await screen.findByTestId("biz-amount"), "6000");
+    await fireEvent.changeText(screen.getByTestId("biz-note"), "rice");
+    await press("biz-log");
+    expect((await screen.findByTestId("biz-cat-problem")).props.children).toBe(EN.costForProblem);
+    expect(await peek.outboxCount(mockDiary.db!)).toBe(0);
+    expect(screen.getByTestId("biz-amount").props.value).toBe("6000");
+    await press("biz-cat-STOCK");
+    await press("biz-log");
+    await waitFor(() => expect(mockRequestSync).toHaveBeenCalledTimes(1));
+    expect((await onlyEntry()).entry).toMatchObject({ type: "EXPENSE", businessKind: "COST", businessCategory: "STOCK" });
+  });
+
+  it("money taken out is saved as such and says it also counts as money received", async () => {
+    await render(wrap(<AddRoute />));
+    await press("biz-kind-OWNER_DRAW");
+    await fireEvent.changeText(await screen.findByTestId("biz-amount"), "5000");
+    await press("biz-log");
+    expect(await screen.findByText(EN.savedTakenOut)).toBeTruthy();
+    expect((await onlyEntry()).entry).toMatchObject({ type: "EXPENSE", businessKind: "OWNER_DRAW", businessCategory: null });
+  });
+
+  it("typed words fill the card on the phone; nothing is saved until Log it", async () => {
+    await render(wrap(<AddRoute />));
+    await fireEvent.changeText(await screen.findByTestId("biz-words"), "sold 12500");
+    await press("biz-fill");
+    expect(screen.getByTestId("biz-amount").props.value).toBe("12500");
+    expect(await peek.outboxCount(mockDiary.db!)).toBe(0);
+  });
+
+  it("closing keeps the draft for next time", async () => {
+    const first = await render(wrap(<AddRoute />));
+    await fireEvent.changeText(await screen.findByTestId("biz-amount"), "777");
+    await first.unmount();
+    await render(wrap(<AddRoute />));
+    expect((await screen.findByTestId("biz-amount")).props.value).toBe("777");
+  });
+
+  it("Undo takes a new entry away again", async () => {
+    await render(wrap(<AddRoute />));
+    await fireEvent.changeText(await screen.findByTestId("biz-amount"), "1000");
+    await press("biz-log");
+    await fireEvent.press(await screen.findByText(homeCopyEnglish.undo));
+    await waitFor(async () => expect((await peek.entry(mockDiary.db!, (await peek.outbox(mockDiary.db!))[0].entryId))?.deleted).toBe(true));
+  });
+
+  it("someone with no business has nothing to add to: the sheet closes, nothing saved", async () => {
+    mockApi.routes["GET /v1/business"] = () => ({ status: 404, body: { code: "NOT_FOUND", details: { reason: "NOT_TURNED_ON" } } });
+    await render(wrap(<AddRoute />));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(await peek.outboxCount(mockDiary.db!)).toBe(0);
+  });
+});
+
+describe("changing a business entry", () => {
+  it("opens filled in and saves the change through the outbox", async () => {
+    const saved = await createEntry(mockDiary.db!, { type: "INCOME", amountKobo: 1_500_000, occurredAt: new Date().toISOString(), note: "jollof", businessKind: "SALE", businessCategory: null });
+    await peek.clearOutbox(mockDiary.db!);
+    mockParams.value = { entry: saved.id };
+    await render(wrap(<AddRoute />));
+    expect((await screen.findByTestId("biz-amount")).props.value).toBe("15000");
+    await fireEvent.changeText(screen.getByTestId("biz-amount"), "16000");
+    await press("biz-save-change");
+    await waitFor(async () => expect((await peek.entry(mockDiary.db!, saved.id))?.amountKobo).toBe(1_600_000));
+    expect((await peek.entry(mockDiary.db!, saved.id))?.businessKind).toBe("SALE");
+  });
+
+  it("delete takes it away at once, and Undo brings it back (no 'Are you sure?')", async () => {
+    const saved = await createEntry(mockDiary.db!, { type: "INCOME", amountKobo: 1_500_000, occurredAt: new Date().toISOString(), note: "jollof", businessKind: "SALE", businessCategory: null });
+    mockParams.value = { entry: saved.id };
+    await render(wrap(<AddRoute />));
+    await press("biz-delete");
+    await waitFor(async () => expect((await peek.entry(mockDiary.db!, saved.id))?.deleted).toBe(true));
+    await fireEvent.press(await screen.findByText(homeCopyEnglish.undo));
+    await waitFor(async () => expect((await peek.entry(mockDiary.db!, saved.id))?.deleted).toBe(false));
+  });
+
+  it("an entry deleted elsewhere says so kindly", async () => {
+    mockParams.value = { entry: "11111111-1111-4111-8111-111111111111" };
+    await render(wrap(<AddRoute />));
+    expect(await screen.findByTestId("biz-entry-gone")).toBeTruthy();
+  });
+});

@@ -14,19 +14,22 @@ import { colour } from "@/theme/colors";
  * The artboard's trailing mic ("Speak your spend") is left out until the app has a microphone module (see the
  * report's blockers); a mic that cannot record would only disappoint.
  */
-export const PennyBar = memo(function PennyBar({ onOpen, lang = "EN" }: { onOpen: () => void; lang?: Lang }) {
+export const PennyBar = memo(function PennyBar({ onOpen, lang = "EN", label, example }: { onOpen: () => void; lang?: Lang; label?: string; example?: string }) {
   const copy = homeCopy(lang);
+  // Optional (the business Home): what the bar says out loud, and the example drawn in it. Left out: today's words.
+  const spoken = label ?? copy.pennyLabel;
+  const shown = example ?? copy.pennyLabel;
   return (
     <Pressable
       onPress={onOpen}
       accessibilityRole="button"
-      accessibilityLabel={copy.pennyLabel}
+      accessibilityLabel={spoken}
       testID="penny-bar"
       className="min-h-14 flex-row items-center gap-2.5 rounded-pp-lg border border-pp-outline bg-pp-surface py-1 pl-3.5 pr-1 active:bg-pp-sunken"
     >
       <Sparkle size={22} strokeWidth={1.75} color={colour("brand")} fill={colour("brand")} fillOpacity={0.2} />
       <Text variant="body-lg" className="flex-1 text-pp-ink-subtle" numberOfLines={1}>
-        {copy.pennyLabel}
+        {shown}
       </Text>
     </Pressable>
   );

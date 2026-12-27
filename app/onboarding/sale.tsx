@@ -1,13 +1,158 @@
-import { PlaceholderScreen } from "@/components/shell/placeholder-screen";
-import { onboardingCopy } from "@/lib/messages/onboarding-copy";
+import { useQueryClient } from "@tanstack/react-query";
+import { router } from "expo-router";
+import { useState } from "react";
+import { View } from "react-native";
+
+import { blankBusinessForm, canQueueBusinessEntry, categoryName, checkBusinessForm, fillFromWords } from "@/components/business/business-logic";
+import { ChannelPill, SetupHeading, StageTextButton } from "@/components/onboarding/parts";
+import { finishSetup } from "@/components/onboarding/setup-actions";
+import { useSetup } from "@/components/onboarding/setup-context";
+import { ONBOARDING_ROUTES, stepOf } from "@/components/onboarding/setup-path";
+import { StageScreen } from "@/components/pp/stage-screen";
+import { Notice } from "@/components/shell/notice";
+import { Button } from "@/components/ui/button";
+import { ShieldCheck } from "@/components/ui/icons";
+import { Text } from "@/components/ui/text";
+import { TextField } from "@/components/ui/text-field";
+import { useToast } from "@/components/ui/toast";
+import { requestSync } from "@/lib/auth/phone";
+import { BUSINESS_CATEGORIES, type BusinessCategory, type BusinessKind } from "@/lib/business/business-fields";
+import { homeCopy } from "@/lib/messages/copy";
+import { friendlyError } from "@/lib/messages/messages";
+import { businessWords } from "@/lib/messages-native/business-copy";
+import { formatNaira, parseNairaInput } from "@/lib/money";
+import { removeEntry } from "@/lib/offline-sync/outbox";
+import { getDb } from "@/lib/offline-sync/runtime";
+import { saveBusinessEntry } from "@/lib/queries/business";
+import { useMe } from "@/lib/queries/me";
+import { useBusinessState } from "@/lib/queries/onboarding";
+import { colour } from "@/theme/colors";
+
+const MAX_CHARS = 200;
 
 /**
- * TODO(Business agent): B2-FirstSale, the last screen of the My business and Both paths. Setup is already finished on
- * the server when it shows. When the sale is logged (through the outbox, as a business entry), or on "I'll do it later",
- * call `finishSetup(queryClient, useSetup().finished)` (components/onboarding/setup-actions.ts): GET /v1/me is read
- * again (and the saved answer used at once, so it works offline) and the gate moves to the tabs by itself. Never
- * navigate there by hand. The words are `useSetup().copy` (sale* lines).
+ * "Now log your first sale" (B2-FirstSale), the last screen on the My business and Both paths, as the web's FirstSale. Setup is
+ * already finished on the server when it shows. The words are read on the phone, so it works with no signal; "Log it" saves a
+ * business entry through the outbox (both business fields, client UUID) and asks for a send. "Log it" and "I'll do it later" both
+ * end setup with `finishSetup`, and the gate moves on by itself (never by hand). Nothing is queued unless the server has confirmed the
+ * business: without it they go back to the business screen.
+ *
+ * Not built here (reported): the "Say it" microphone (the quick-add agent's recording module).
  */
 export default function FirstSale() {
-  return <PlaceholderScreen area={onboardingCopy.saleTitleLead + onboardingCopy.saleTitleAccent} owner="Business agent (B2-FirstSale)" />;
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const setup = useSetup();
+  const { copy, lang } = setup;
+  const b = businessWords(lang);
+  const me = useMe();
+  const business = useBusinessState();
+  const path = setup.answer ?? me.data?.useFor ?? "BUSINESS";
+  const { step, total } = stepOf("sale", path);
+
+  const [text, setText] = useState("");
+  const [tab, setTab] = useState<BusinessKind | null>(null); // the toggle, once they have touched it
+  const [chosen, setChosen] = useState<BusinessCategory | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const read = fillFromWords(blankBusinessForm(tab ?? "SALE"), text);
+  // Words that say capital or money taken out win: "invested 200k" must not be saved as a sale.
+  const said = read.found.kind && (read.form.kind === "CAPITAL_IN" || read.form.kind === "OWNER_DRAW") ? read.form.kind : null;
+  const kind: BusinessKind = said ?? tab ?? read.form.kind;
+  const category = kind === "COST" ? (chosen ?? read.form.category) : null;
+  const amount = parseNairaInput(read.form.amountText);
+  const kindWord = { SALE: b.kindSale, COST: b.tabCost, CAPITAL_IN: b.kindCapital, OWNER_DRAW: b.kindTakenOut }[kind];
+
+  async function log() {
+    if (saving) return;
+    setProblem(null);
+    if (!canQueueBusinessEntry(business.data)) return router.replace(ONBOARDING_ROUTES.business);
+    const checked = checkBusinessForm({ ...read.form, kind, category, when: "today" });
+    if (!checked.ok) return setProblem(checked.problem === "category" ? copy.costForNeeded : copy.saleNeedsAmount);
+    setSaving(true);
+    try {
+      const entry = await saveBusinessEntry(checked.entry);
+      const home = homeCopy(lang);
+      const undo = async () => {
+        await removeEntry(await getDb(), entry.id);
+        void requestSync();
+        toast.show({ message: home.entryRemoved });
+      };
+      toast.show({ message: home.savedOnPhone, action: { label: home.undo, onPress: () => void undo() } });
+      await finishSetup(queryClient, setup.finished);
+    } catch (error) {
+      const message = friendlyError(error, lang); // what they typed stays in the box
+      setProblem(`${message.title}. ${message.body}`);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function later() {
+    setLeaving(true);
+    await finishSetup(queryClient, setup.finished);
+    setLeaving(false); // still here only if the gate could not move yet: let them try again
+  }
+
+  const footer = (
+    <View className="gap-1">
+      {problem ? <Notice text={problem} testID="setup-problem" /> : null}
+      <Button variant="stage-primary" label={copy.logIt} busyLabel={copy.logging} busy={saving} disabled={leaving} onPress={() => void log()} testID="sale-log" />
+      <StageTextButton label={copy.later} onPress={() => void later()} disabled={saving || leaving} testID="sale-later" />
+      <View className="flex-row items-center justify-center gap-2">
+        <ShieldCheck size={16} strokeWidth={1.75} color={colour("outline-strong")} />
+        <Text variant="body-sm" className="text-center text-pp-outline-strong">
+          {copy.trust}
+        </Text>
+      </View>
+    </View>
+  );
+
+  return (
+    <StageScreen progress={{ step, total, label: copy.stepOf(step, total) }} footer={footer}>
+      <Text variant="headline-lg" weight="extrabold" accessibilityRole="header" className="text-pp-on-hero">
+        {copy.saleTitleLead}
+        <Text variant="headline-lg" weight="extrabold" className="text-pp-brand-on-dark">
+          {copy.saleTitleAccent}
+        </Text>
+      </Text>
+      <Text variant="body-md" className="mt-2.5 text-pp-outline-strong">
+        {copy.saleHint}
+      </Text>
+
+      <View className="mt-4 flex-row gap-2" accessibilityRole="radiogroup" accessibilityLabel={copy.saleKind}>
+        <ChannelPill label={copy.saleTab} selected={kind === "SALE"} onPress={() => setTab("SALE")} testID="sale-tab-sale" />
+        <ChannelPill label={copy.costTab} selected={kind === "COST"} onPress={() => setTab("COST")} testID="sale-tab-cost" />
+      </View>
+
+      <TextField
+        tone="stage"
+        className="mt-4"
+        label={kind === "COST" ? copy.costLabel : copy.saleLabel}
+        value={text}
+        onChangeText={(next) => setText(next.replace(/\s*[\r\n]+\s*/g, " ").slice(0, MAX_CHARS))}
+        placeholder={kind === "COST" ? copy.costPlaceholder : copy.salePlaceholder}
+        autoComplete="off"
+        returnKeyType="go"
+        onSubmitEditing={() => void log()}
+        testID="sale-words"
+      />
+      <Text variant="label-lg" tabular className="mt-2 min-h-6 text-pp-on-hero" accessibilityLiveRegion="polite" testID="sale-read">
+        {amount.ok ? [formatNaira(amount.kobo), kindWord, category ? categoryName(b, category) : null].filter(Boolean).join(" · ") : ""}
+      </Text>
+
+      {kind === "COST" ? (
+        <>
+          <SetupHeading>{copy.costFor}</SetupHeading>
+          <View className="mt-2 flex-row flex-wrap gap-2">
+            {BUSINESS_CATEGORIES.map((c) => (
+              <ChannelPill key={c} label={categoryName(b, c)} selected={category === c} onPress={() => setChosen(c)} testID={`sale-cat-${c}`} />
+            ))}
+          </View>
+        </>
+      ) : null}
+    </StageScreen>
+  );
 }
