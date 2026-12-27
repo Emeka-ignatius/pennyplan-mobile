@@ -44,7 +44,7 @@ export type UseFor = "PERSONAL" | "BUSINESS" | "BOTH";
  *  - personal: the personal tabs only (no business, or someone with both who turned it off)
  *  - both: the personal tabs with the Personal | Business switch on Home
  *  - business-only: the business screens, with Home · Activity · ＋ · Report · Settings. A business-only person whose business is
- *    turned off stays here too and sees the "Your business is paused" screen with one button to turn it back on (owner decision,
+ *    turned off stays here too and sees the "Your business is turned off" screen with one button to turn it on again (owner decision,
  *    Dec 2026; the web sends them to the personal side instead). They never use the personal side, so it is not shown to them.
  *  - waiting: someone who said "My business" whose business answer is not known yet (draw nothing rather than flash Home)
  */

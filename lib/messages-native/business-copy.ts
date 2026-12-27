@@ -330,12 +330,12 @@ const EN: BusinessNativeCopy = {
   otherGoing: "Signing out…",
   otherStay: "Stay here",
   otherNotEmpty: "This phone still has entries waiting to send. Carry on here, or sign out from Settings later.",
-  pausedOnlyTitle: "Your business is paused",
-  pausedOnlyBody: "All your business entries are kept. Turn it back on to see your sales, costs and profit again.",
-  pausedOnlyTurnOn: "Turn it back on",
+  pausedOnlyTitle: "Your business is turned off",
+  pausedOnlyBody: "All your business entries are kept. Turn it on again to see your sales, costs and profit.",
+  pausedOnlyTurnOn: "Turn it on again",
   pausedOnlyTurningOn: "Turning on…",
   pausedOnlySettings: "Business settings",
-  pausedOnlyNeedsSignal: "Turning it back on needs the internet. Connect, then try again. Your entries are all kept.",
+  pausedOnlyNeedsSignal: "Turning it on again needs the internet. Connect, then try again. Your entries are all kept.",
 };
 
 // PCM first pass (all of it)
@@ -402,12 +402,12 @@ const PCM: BusinessNativeCopy = {
   otherGoing: "E dey sign you out…",
   otherStay: "Stay here",
   otherNotEmpty: "Some entries for this phone never send finish. Continue here, or sign out from Settings later.",
-  pausedOnlyTitle: "Your business don pause",
-  pausedOnlyBody: "All your business entries still dey. Turn am back on make you see your sales, costs and profit again.",
-  pausedOnlyTurnOn: "Turn am back on",
-  pausedOnlyTurningOn: "E dey turn on…",
+  pausedOnlyTitle: "Your business don off",
+  pausedOnlyBody: "All your business entries still dey. On am again make you see your sales, costs and profit.",
+  pausedOnlyTurnOn: "On am again",
+  pausedOnlyTurningOn: "E dey on am…",
   pausedOnlySettings: "Business settings",
-  pausedOnlyNeedsSignal: "To turn am back on need internet. Connect, then try again. All your entries still dey.",
+  pausedOnlyNeedsSignal: "To on am again, you need internet. Connect, then try again. All your entries still dey.",
 };
 
 export const businessNativeCopyEnglish: BusinessNativeCopy = EN;

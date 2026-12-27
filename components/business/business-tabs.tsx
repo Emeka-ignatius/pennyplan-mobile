@@ -56,7 +56,7 @@ export function BusinessTabs() {
 
   if (my.status === "off") return <Redirect href="/home" />;
   const only = side === "business-only";
-  // A business-only person with the business turned off: every tab shows the same "Your business is paused" screen and the ＋ has
+  // A business-only person with the business turned off: every tab shows the same "Your business is turned off" screen and the ＋ has
   // nothing to add to, so the bar is left out until it is back on. Settings stays one tap away (the avatar, and the screen's button).
   const pausedOnly = only && my.status === "paused";
 

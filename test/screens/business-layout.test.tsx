@@ -176,7 +176,7 @@ describe("a paused business (owner decision: business only stays on the business
     };
   }
 
-  it("business only: stays on the business side and sees the paused screen, no bar, no switch (never the personal Home)", async () => {
+  it("business only: stays on the business side and sees the turned-off screen, no bar, no switch (never the personal Home)", async () => {
     person("BUSINESS", PAUSED);
     const r = await openReal("/home");
     expect(await screen.findByTestId("biz-paused-only", {}, { timeout: 5000 })).toBeTruthy();
@@ -189,7 +189,7 @@ describe("a paused business (owner decision: business only stays on the business
     expect(screen.queryByTestId("mode-switch")).toBeNull();
   });
 
-  it("'Turn it back on' turns it on (paused: false only) and the business Home and its bar come back", async () => {
+  it("'Turn it on again' turns it on (paused: false only) and the business Home and its bar come back", async () => {
     person("BUSINESS", PAUSED);
     patchable();
     const r = await openReal("/business");
