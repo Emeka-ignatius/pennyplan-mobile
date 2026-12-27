@@ -76,8 +76,8 @@ describe("names for the screens", () => {
     await waitFor(async () =>
       expect(await loadLookups(mockDb)).toEqual({
         categories: [
-          { id: "cat_food", name: "Food", kind: "EXPENSE" },
-          { id: "cat_from_my_business", name: "From my business", kind: "INCOME" },
+          { id: "cat_food", name: "Food", kind: "EXPENSE", parentId: null },
+          { id: "cat_from_my_business", name: "From my business", kind: "INCOME", parentId: null },
         ],
         accounts: [
           { id: "acc_opay", name: "OPay", archived: false },
@@ -88,7 +88,7 @@ describe("names for the screens", () => {
   });
 
   it("offline: the saved copy, in the same shape", async () => {
-    await saveLookups(mockDb, "user-ada", { categories: [{ id: "cat_food", name: "Food", kind: "EXPENSE" }], accounts: [{ id: "acc_opay", name: "OPay", archived: false }] });
+    await saveLookups(mockDb, "user-ada", { categories: [{ id: "cat_food", name: "Food", kind: "EXPENSE", parentId: null }], accounts: [{ id: "acc_opay", name: "OPay", archived: false }] });
     online = false;
     const cats = await renderHook(() => useCategoryNames(), { wrapper: wrapper() });
     await waitFor(() => expect(cats.result.current.nameOf("cat_food")).toBe("Food"));

@@ -1,12 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useMemo } from "react";
 
-import { FROM_MY_BUSINESS_CATEGORY_ID } from "@/lib/business/business-fields";
 import type { LocalEntry } from "@/lib/offline-sync/db";
 import { editEntry, recentEntries, removeEntry, restoreEntry, type EntryChanges, type EntryScope } from "@/lib/offline-sync/outbox";
 import { getEntry } from "@/lib/offline-sync/read";
+import { requestSync } from "@/lib/auth/phone";
 import { getDb } from "@/lib/offline-sync/runtime";
-import { api, unwrap } from "@/lib/query/api";
 import { keys } from "@/lib/query/keys";
 
 /**
@@ -15,8 +13,8 @@ import { keys } from "@/lib/query/keys";
  * the whole diary (the sync's first catch-up brings it all), so search and filters run on it, as on the web.
  *
  * Edits and deletes go through the outbox (`editEntry`, `removeEntry`, `restoreEntry`): saved on the phone first, sent by
- * the sync. Category and channel names come from the API (GET /v1/categories, GET /v1/accounts); their retries follow the
- * app's QueryClient (none with no signal or on a 4xx).
+ * the sync (`requestSync()` after each asks for a send at once). Category and channel names come from
+ * `lib/queries/lookups.ts` (and work with no signal).
  */
 
 /** How many entries one screenful reads from the diary; "Show older entries" reads this many more. */
@@ -50,66 +48,25 @@ export const useLocalEntry = (id: string | null) =>
 
 /** Saves a change on the phone and queues it (last write wins). Throws when the diary refuses it; the screen keeps what was typed. */
 export async function saveEntryChange(id: string, changes: EntryChanges): Promise<LocalEntry> {
-  return editEntry(await getDb(), id, changes);
+  const entry = await editEntry(await getDb(), id, changes);
+  void requestSync();
+  return entry;
 }
 
 /** Marks the entry deleted on the phone and queues the deletion. */
 export async function deleteEntry(id: string): Promise<void> {
   await removeEntry(await getDb(), id);
+  void requestSync();
 }
 
 /** The Undo after a delete: brings the entry back and queues that too. */
 export async function undoDelete(id: string): Promise<void> {
   await restoreEntry(await getDb(), id);
+  void requestSync();
 }
 
 // ------------------------------------------------------------------------------ names
 
-export interface CategoryInfo {
-  id: string;
-  name: string;
-  kind: "EXPENSE" | "INCOME";
-}
-
-/** GET /v1/categories, as the names the screens show. */
-export const categoriesQuery = {
-  queryKey: keys.categories,
-  queryFn: async (): Promise<CategoryInfo[]> => (await unwrap(api.GET("/v1/categories"))).map((c) => ({ id: c.id, name: c.name, kind: c.kind })),
-  staleTime: 10 * 60_000,
-};
-
-/**
- * The category names. With no signal (and nothing fetched yet this session) names are unknown, and rows fall back to the
- * note or "Spent". "From my business" is named wherever it shows but never offered to pick (as on the web).
- */
-export function useCategoryNames() {
-  const { data } = useQuery(categoriesQuery);
-  return useNames(data, (c) => c.id !== FROM_MY_BUSINESS_CATEGORY_ID);
-}
-
-export interface AccountInfo {
-  id: string;
-  name: string;
-  archived: boolean;
-}
-
-/** GET /v1/accounts: the labels a person keeps for where their money lives (OPay, Cash, Ajo). Not bank links. */
-export const accountsQuery = {
-  queryKey: keys.accounts,
-  queryFn: async (): Promise<AccountInfo[]> => (await unwrap(api.GET("/v1/accounts"))).map((a) => ({ id: a.id, name: a.name, archived: a.archivedAt !== null })),
-  staleTime: 5 * 60_000,
-};
-
-/** The channels to pick from (archived ones left out), and every channel's name, so an old entry still says where it went. */
-export function useAccountNames() {
-  const { data } = useQuery(accountsQuery);
-  return useNames(data, (a) => !a.archived);
-}
-
-/** A list to pick from and a name lookup that stay the same object until the data changes, so long lists don't redo work. */
-function useNames<T extends { id: string; name: string }>(data: T[] | undefined, offered: (item: T) => boolean) {
-  const list = useMemo(() => (data ?? []).filter(offered), [data]); // eslint-disable-line react-hooks/exhaustive-deps
-  const byId = useMemo(() => new Map((data ?? []).map((x) => [x.id, x.name])), [data]);
-  const nameOf = useCallback((id: string | null | undefined) => (id ? (byId.get(id) ?? null) : null), [byId]);
-  return { list, nameOf };
-}
+// Category and channel names come from the one canonical query each (lib/queries/lookups.ts): the API's answer when it comes,
+// the copy saved on the phone with no signal. Same `{ list, nameOf }` shape as before.
+export { accountsQuery, categoriesQuery, useAccountNames, useCategoryNames, type AccountInfo, type CategoryInfo } from "./lookups";

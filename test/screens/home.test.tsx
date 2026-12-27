@@ -9,7 +9,7 @@ import type { PennyPlanDb } from "@/lib/offline-sync/db";
 import { createEntry } from "@/lib/offline-sync/outbox";
 import { openTestDiary } from "@/test/diary";
 
-import { fakeApi, goodDay, SAFE, wrap } from "./home-harness";
+import { fakeApi, goodDay, SAFE, settleScreens, wrap } from "./home-harness";
 
 const mockApi = fakeApi();
 const mockDiary: { db: PennyPlanDb | null } = { db: null };
@@ -55,6 +55,10 @@ beforeEach(async () => {
   mockPush.mockClear();
   mockNavigate.mockClear();
   __resetSavedStore();
+});
+afterEach(async () => {
+  await settleScreens();
+  await mockDiary.db?.close().catch(() => undefined);
 });
 
 const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();

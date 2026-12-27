@@ -36,9 +36,18 @@ interface QuickAdd {
 
 const blank = (): QuickAdd => ({ how: "type", text: "", pasteText: "", pick: { type: "EXPENSE", categoryId: null, accountId: null, when: "today", whenTouched: false }, card: null, cardFrom: null });
 
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
+/**
+ * Waits for `promise` at most `ms`. `stop()` ends the wait at once (the sheet was closed): the timer is cleared and the wait rejects,
+ * so nothing is left running behind a closed sheet.
+ */
+function withTimeout<T>(promise: Promise<T>, ms: number): { result: Promise<T>; stop: () => void } {
+  let stop: () => void = () => undefined;
+  const result = new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("slow")), ms);
+    stop = () => {
+      clearTimeout(timer);
+      reject(new Error("closed"));
+    };
     promise.then(
       (v) => {
         clearTimeout(timer);
@@ -50,6 +59,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
       },
     );
   });
+  return { result, stop };
 }
 
 /**
@@ -77,6 +87,16 @@ export function AddScreen() {
   const recentEntries = useRecentOnPhone();
   const busy = reading || saving;
   const closing = useRef(false);
+  // The sheet has gone (closed, or Back): a read still running is stopped, and nothing touches this screen's state any more.
+  const gone = useRef(false);
+  const stopRead = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+      stopRead.current?.();
+    };
+  }, []);
 
   const patch = (changes: Partial<QuickAdd>) => setState((s) => ({ ...s, ...changes }));
   const kindOf = (id: string) => categories.find((c) => c.id === id)?.kind;
@@ -131,10 +151,13 @@ export function AddScreen() {
       const db = await getDb();
       const entry = await saveDraft(db, { ...draft, amountKobo: draft.amountKobo });
       const name = savedName(draft.note, nameOf(draft.categoryId), draft.type === "INCOME" ? copy.received : copy.spent);
+      // The entry is safe on the phone: the draft goes (or it could be saved twice) and the toast says so. The toast lives at the
+      // app's root, so it shows even if the sheet closed meanwhile; only an open sheet is closed.
       clear();
-      close();
+      if (!gone.current) close();
       void announceSaved({ db, entry, name, captureId: draft.captureId, toast, queryClient, lang });
     } catch {
+      if (gone.current) return; // the words stay in the sheet's draft for next time
       setProblem(words.saveProblem); // everything typed stays
       setSaving(false);
     }
@@ -148,11 +171,17 @@ export function AddScreen() {
     setProblem(null);
     setReading(true);
     let capture: CaptureResponse | null = null;
+    const wait = withTimeout(readText(text), READ_WAIT_MS);
+    stopRead.current = wait.stop;
     try {
-      capture = await withTimeout(readText(text), READ_WAIT_MS);
+      capture = await wait.result;
     } catch {
       capture = null; // no signal, too slow, or the reader is busy: the phone reads what it can, and nothing typed is lost
+    } finally {
+      stopRead.current = null;
     }
+    // Closed while reading: nothing is saved behind the person's back; the words stay in the sheet's draft for next time.
+    if (gone.current) return;
     setReading(false);
 
     if (!capture) {

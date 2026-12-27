@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { lastSave, noteRemoved, noteSaved, noteSynced, savedHere } from "@/components/home/saved-store";
 import { TOAST_UNDO_MS } from "@/components/ui/pending-decisions";
+import { requestSync } from "@/lib/auth/phone";
 import { homeCopy } from "@/lib/messages/copy";
 import type { Lang } from "@/lib/messages/messages";
 import { homeNativeCopy } from "@/lib/messages-native/home-copy";
@@ -17,8 +18,8 @@ import { isoFromWhen, type AddDraft } from "./add-logic";
 
 /**
  * Saving from quick add, always through the outbox (lib/offline-sync/CLAUDE.md): `createEntry` makes the client UUID and
- * commits the entry and its outbox row to SQLite in one step. No screen sends anything itself: the sync triggers do
- * (send-after-write comes with `requestSync()` from the sync-core work).
+ * commits the entry and its outbox row to SQLite in one step. No screen sends anything itself: `requestSync()` moves the
+ * pending count and asks the sync triggers for a cycle (lib/auth/phone.ts).
  */
 export async function saveDraft(db: PennyPlanDb, draft: AddDraft & { amountKobo: number }, now: Date = new Date()): Promise<LocalEntry> {
   const entry = await createEntry(db, {
@@ -32,7 +33,7 @@ export async function saveDraft(db: PennyPlanDb, draft: AddDraft & { amountKobo:
     confidence: draft.confidence,
     source: draft.source,
   });
-  // TODO(sync-core): requestSync()
+  void requestSync();
   void rememberAccount(draft.accountId);
   return entry;
 }
@@ -55,7 +56,7 @@ export const refreshDiaryReads = (queryClient: QueryClient) =>
 /** Undo after a save: the entry is marked deleted and the deletion is queued like any change. */
 export async function undoSaved(ctx: Ctx, entryId: string): Promise<void> {
   await removeEntry(ctx.db, entryId);
-  // TODO(sync-core): requestSync()
+  void requestSync();
   noteRemoved(entryId);
   await refreshDiaryReads(ctx.queryClient);
   ctx.toast.show({ message: homeCopy(ctx.lang).entryRemoved });

@@ -6,12 +6,15 @@ import { meta, type PennyPlanDb } from "./db";
  * schema change. They are the person's own data: written only for the phone's owner, removed by `clearLocalData`, and parked and
  * handed back with the rest of the diary by `switchOwner` (a person with nothing unsent refills them from the server, as with entries).
  *
- * Only what a screen shows is kept: id, name, and the category's kind or whether the channel was archived. No balances.
+ * Only what a screen shows is kept: id, name, and the category's kind and parent (quick add groups by it) or whether the channel was
+ * archived. No balances. The channel picked last time (`saveLastAccount`) is kept the same way, in its own `meta` row.
  */
 export interface SavedCategory {
   id: string;
   name: string;
   kind: "EXPENSE" | "INCOME";
+  /** the category it sits under (one level), or null; a copy saved before this was kept reads as null */
+  parentId: string | null;
 }
 
 export interface SavedAccount {
@@ -29,9 +32,10 @@ export interface SavedLookups {
 
 const CATEGORIES_KEY = "categories";
 const ACCOUNTS_KEY = "accounts";
+const LAST_ACCOUNT_KEY = "lastAccount";
 const OWNER_KEY = "ownerId";
 
-const toCategory = (c: SavedCategory): SavedCategory => ({ id: c.id, name: c.name, kind: c.kind });
+const toCategory = (c: SavedCategory): SavedCategory => ({ id: c.id, name: c.name, kind: c.kind, parentId: typeof c.parentId === "string" ? c.parentId : null });
 const toAccount = (a: SavedAccount): SavedAccount => ({ id: a.id, name: a.name, archived: a.archived });
 
 /**
@@ -71,4 +75,28 @@ function parseList<T>(value: string | undefined, valid: (item: unknown) => item 
 export async function loadLookups(db: PennyPlanDb): Promise<SavedLookups> {
   const [categories, accounts] = await Promise.all([meta.get(db.sql, CATEGORIES_KEY), meta.get(db.sql, ACCOUNTS_KEY)]);
   return { categories: parseList(categories, isCategory, toCategory), accounts: parseList(accounts, isAccount, toAccount) };
+}
+
+/**
+ * Remembers the channel (account) a person used last, so quick add starts there next time. Same rule as `saveLookups`: written only
+ * when the phone already belongs to `userId`, never claims a phone. Cleared and parked with the rest of `meta`.
+ */
+export async function saveLastAccount(db: PennyPlanDb, userId: string, accountId: string): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    if ((await meta.get(tx, OWNER_KEY)) !== userId) return false;
+    await meta.put(tx, LAST_ACCOUNT_KEY, JSON.stringify(accountId));
+    return true;
+  });
+}
+
+/** The channel used last, or null when none was kept (or the copy cannot be read). */
+export async function loadLastAccount(db: PennyPlanDb): Promise<string | null> {
+  const value = await meta.get(db.sql, LAST_ACCOUNT_KEY);
+  if (value === undefined) return null;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return typeof parsed === "string" && parsed !== "" ? parsed : null;
+  } catch {
+    return null;
+  }
 }

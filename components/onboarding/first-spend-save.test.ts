@@ -2,7 +2,7 @@ import type { PennyPlanDb } from "@/lib/offline-sync/db";
 import { ApiProblem } from "@/lib/query/api";
 
 import type { CaptureResponse, FirstDraft } from "./first-spend-draft";
-import { logFirstSpend, type LogDeps } from "./first-spend-save";
+import { logFirstSpend, whenSynced, type LogDeps, type SyncedDeps } from "./first-spend-save";
 
 const db = {} as PennyPlanDb;
 const capture = (amountKobo: number | null): CaptureResponse =>
@@ -53,5 +53,60 @@ describe("Log it", () => {
     expect(await logFirstSpend({ db, typed: "   ", draft: null, defaultAccountId: null }, offline)).toEqual({ ok: false, reason: "no-amount" });
     expect(read.create).not.toHaveBeenCalled();
     expect(offline.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("the \"Saved\" notice after Log it (whenSynced)", () => {
+  function sync(entry: { deleted: boolean; synced: boolean } | undefined) {
+    const listeners = new Set<() => void>();
+    const state = { entry };
+    const d: SyncedDeps = {
+      onSyncChange: (l) => {
+        listeners.add(l);
+        return () => listeners.delete(l);
+      },
+      read: jest.fn(async (_db: PennyPlanDb, id: string) => (state.entry ? ({ id, ...state.entry } as never) : null)),
+    };
+    const cycle = async () => {
+      for (const l of [...listeners]) l();
+      await new Promise((r) => setImmediate(r));
+    };
+    return { d, state, listeners, cycle };
+  }
+
+  it("says so once, after the sync that sent it, then stops watching", async () => {
+    const s = sync({ deleted: false, synced: false });
+    const onSynced = jest.fn();
+    whenSynced(db, "e1", onSynced, 60_000, s.d);
+    await s.cycle(); // a sync that sent something else
+    expect(onSynced).not.toHaveBeenCalled();
+    s.state.entry = { deleted: false, synced: true };
+    await s.cycle();
+    await s.cycle();
+    expect(onSynced).toHaveBeenCalledTimes(1);
+    expect(s.listeners.size).toBe(0);
+  });
+
+  it("never for an entry taken back with Undo", async () => {
+    const s = sync({ deleted: true, synced: true });
+    const onSynced = jest.fn();
+    const stop = whenSynced(db, "e1", onSynced, 60_000, s.d);
+    await s.cycle();
+    expect(onSynced).not.toHaveBeenCalled();
+    stop(); // no wait left running after the test
+    expect(s.listeners.size).toBe(0);
+  });
+
+  it("gives up quietly after the wait (the sync still sends it later)", async () => {
+    jest.useFakeTimers();
+    try {
+      const s = sync({ deleted: false, synced: false });
+      const onSynced = jest.fn();
+      whenSynced(db, "e1", onSynced, 1_000, s.d);
+      jest.advanceTimersByTime(1_000);
+      expect(s.listeners.size).toBe(0);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

@@ -10,7 +10,7 @@ import { homeNativeCopyEnglish } from "@/lib/messages-native/home-copy";
 import type { PennyPlanDb } from "@/lib/offline-sync/db";
 import { openTestDiary, peek } from "@/test/diary";
 
-import { capture, fakeApi, goodDay, wrap } from "./home-harness";
+import { capture, fakeApi, goodDay, settleScreens, wrap } from "./home-harness";
 
 const mockApi = fakeApi();
 const mockDiary: { db: PennyPlanDb | null } = { db: null };
@@ -54,6 +54,10 @@ beforeEach(async () => {
   __clearAllDrafts();
   __resetSavedStore();
   goodDay(mockApi);
+});
+afterEach(async () => {
+  await settleScreens();
+  await mockDiary.db?.close().catch(() => undefined);
 });
 
 const press = async (testID: string) => fireEvent.press(await screen.findByTestId(testID));
@@ -128,6 +132,22 @@ describe("quick add: Type", () => {
     expect(await screen.findByText(homeCopyEnglish.quickBusy)).toBeTruthy();
     await press("add-save");
     expect(mockApi.called("POST /v1/capture/text")).toHaveLength(1);
+  });
+
+  it("closed while the words are being read: nothing is saved behind the person's back, and the words wait in the draft", async () => {
+    let answer: (v: { status: number; body: unknown }) => void = () => undefined;
+    mockApi.routes["POST /v1/capture/text"] = () => new Promise((resolve) => (answer = resolve));
+    const first = await render(wrap(<Add />));
+    await fireEvent.changeText(await screen.findByTestId("add-text"), "rice 4500");
+    await press("add-save");
+    expect(await screen.findByText(homeCopyEnglish.quickBusy)).toBeTruthy();
+    await first.unmount(); // Back while it reads
+    answer({ status: 201, body: capture() }); // a confident reading arrives after the sheet has gone
+    await new Promise((r) => setTimeout(r, 50));
+    expect(await peek.outboxCount(mockDiary.db!)).toBe(0);
+    expect(screen.queryByText(homeNativeCopyEnglish.savedOnPhoneToast("Rice", "₦4,500"))).toBeNull();
+    await render(wrap(<Add />));
+    expect((await screen.findByTestId("add-text")).props.value).toBe("rice 4500");
   });
 
   it("closing keeps the draft: the words are there next time (SPEC 13.1 item 9)", async () => {

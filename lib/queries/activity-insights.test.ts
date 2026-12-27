@@ -6,6 +6,8 @@ import { openTestDiary, peek } from "@/test/diary";
 
 let mockDb: PennyPlanDb;
 jest.mock("@/lib/offline-sync/runtime", () => ({ getDb: () => Promise.resolve(mockDb) }));
+const mockRequestSync = jest.fn(async () => undefined);
+jest.mock("@/lib/auth/phone", () => ({ requestSync: () => mockRequestSync() }));
 
 // eslint-disable-next-line import/first
 import { accountsQuery, activityEntriesQuery, categoriesQuery, deleteEntry, saveEntryChange, undoDelete } from "./activity";
@@ -50,12 +52,16 @@ describe("the Activity list", () => {
     expect(keys.activityEntry("x").slice(0, 1)).toEqual(keys.derived);
   });
 
-  it("edit, delete and Undo each queue a change in the outbox", async () => {
+  it("edit, delete and Undo each queue a change in the outbox and ask for a send once", async () => {
     const e = await createEntry(mockDb, { type: "EXPENSE", amountKobo: 30_000, note: "bus" });
     await peek.clearOutbox(mockDb);
+    mockRequestSync.mockClear();
     await saveEntryChange(e.id, { amountKobo: 40_000 });
+    expect(mockRequestSync).toHaveBeenCalledTimes(1); // each write asks the sync for a send, after it is in the outbox
     await deleteEntry(e.id);
+    expect(mockRequestSync).toHaveBeenCalledTimes(2);
     await undoDelete(e.id);
+    expect(mockRequestSync).toHaveBeenCalledTimes(3);
     expect((await peek.outbox(mockDb)).map((i) => [i.payload.amountKobo, i.payload.deleted])).toEqual([
       [40_000, false],
       [40_000, true],
@@ -65,21 +71,23 @@ describe("the Activity list", () => {
 });
 
 describe("names and numbers from the API", () => {
-  it("categories keep only what the screens show", async () => {
-    respond([{ id: "cat_food", name: "Food", kind: "EXPENSE", parentId: null, icon: "x", isDefault: true, sortOrder: 1 }]);
-    expect(await categoriesQuery.queryFn()).toEqual([{ id: "cat_food", name: "Food", kind: "EXPENSE" }]);
+  // The names are views of the ONE query per endpoint (lib/queries/lookups.ts); the views are tested in query-shapes.test.tsx.
+  it("categories: the API's rows as sent, under the one categories key", async () => {
+    const rows = [{ id: "cat_food", name: "Food", kind: "EXPENSE", parentId: null, icon: "x", isDefault: true, sortOrder: 1 }];
+    respond(rows);
+    expect(categoriesQuery.queryKey).toEqual(keys.categories);
+    expect(await categoriesQuery.queryFn()).toEqual(rows);
     expect(seen).toEqual(["/v1/categories"]);
   });
 
-  it("channels say which are archived (still named on old entries, never offered)", async () => {
-    respond([
+  it("channels: the API's rows as sent, archived ones too (still named on old entries, never offered)", async () => {
+    const rows = [
       { id: "a", name: "OPay", type: "WALLET", openingBalanceKobo: null, archivedAt: null, createdAt: "" },
       { id: "b", name: "Old bank", type: "BANK", openingBalanceKobo: null, archivedAt: "2026-01-01T00:00:00.000Z", createdAt: "" },
-    ]);
-    expect(await accountsQuery.queryFn()).toEqual([
-      { id: "a", name: "OPay", archived: false },
-      { id: "b", name: "Old bank", archived: true },
-    ]);
+    ];
+    respond(rows);
+    expect(accountsQuery.queryKey).toEqual(keys.accounts);
+    expect(await accountsQuery.queryFn()).toEqual(rows);
   });
 
   it("the summary asks for the period, under the derived key the web uses", async () => {
