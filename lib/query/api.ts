@@ -49,7 +49,10 @@ export const appHeadersMiddleware: Middleware = {
       const token = getToken();
       if (token && sent === `Bearer ${token}`) await markExpired();
     }
-    return response;
+    // Return nothing: the response is only read, never changed. openapi-fetch treats a returned value as a replacement
+    // and checks `instanceof Response`, which fails on the phone (Expo's fetch has its own Response class), so returning
+    // the same response turned every API call into "no connection" on a real device.
+    return undefined;
   },
 };
 

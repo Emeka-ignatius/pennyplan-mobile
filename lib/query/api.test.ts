@@ -59,4 +59,37 @@ describe("what every call sends", () => {
     expect(seen[0].url).toBe("https://api.test/v1/me");
     expect(seen[0].headers.get(SIGNUP_SOURCE_HEADER)).toBe("android-app");
   });
+
+  it("works when fetch answers with a Response that is not the global class (Expo's fetch on a real phone)", async () => {
+    // On the phone, Expo's fetch returns its own Response class, so `instanceof Response` is false. The middleware must
+    // never hand the response back, or openapi-fetch throws and every call reads as "no connection" (found on device, Dec 2026).
+    const body = JSON.stringify({ id: "u1" });
+    const foreign = {
+      ok: true,
+      status: 200,
+      statusText: "OK",
+      headers: new Headers({ "content-type": "application/json", "content-length": String(body.length) }),
+      body: {},
+      json: async () => JSON.parse(body) as unknown,
+      text: async () => body,
+      clone() {
+        return this;
+      },
+    };
+    expect(foreign instanceof Response).toBe(false);
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () => foreign) as unknown as typeof fetch;
+    try {
+      expect(await unwrap(api.GET("/v1/me"))).toEqual({ id: "u1" });
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it("only reads the response: it never returns one (a returned value would replace it)", async () => {
+    for (const status of [200, 401]) {
+      const out = await appHeadersMiddleware.onResponse!({ request: new Request("https://api.test/v1/me"), response: new Response(null, { status }) } as never);
+      expect(out).toBeUndefined();
+    }
+  });
 });
