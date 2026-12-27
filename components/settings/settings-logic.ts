@@ -1,5 +1,5 @@
 import type { Lang } from "@/lib/messages/messages";
-import type { Channel, MoneyPlaceType, NotificationType, Pref, QuietHours } from "@/lib/queries/settings";
+import type { Channel, MoneyPlaceType, NotificationTest, NotificationType, Pref, QuietHours } from "@/lib/queries/settings";
 
 /**
  * The Settings screens' small rules, the same as the web's app/app/settings/_lib/settings.ts, kept free of React so
@@ -19,6 +19,20 @@ export function initials(name: string | null | undefined, email: string | null |
 export const appLang = (language: string | null | undefined): Lang => (language === "PCM" ? "PCM" : "EN");
 
 // ---------------------------------------------------------------------------------------------- reminders
+
+/** Which calm line follows "Send me a test notification": only this phone's (the app's) result counts; email is not shown. */
+export type PushTestLine = "testSent" | "testNoPhone" | "testNotSetUp" | "testGone" | "testCouldNotSend" | "testTooSoon" | "testOffline";
+
+export function pushTestLine(outcome: { result: NotificationTest } | { problem: unknown }): PushTestLine {
+  if ("result" in outcome) {
+    const lines: Record<NotificationTest["app"], PushTestLine> = { sent: "testSent", no_phone: "testNoPhone", not_set_up: "testNotSetUp", gone: "testGone", failed: "testCouldNotSend" };
+    return lines[outcome.result.app] ?? "testCouldNotSend";
+  }
+  const p = outcome.problem as { offline?: boolean; status?: number } | null;
+  if (p?.offline) return "testOffline";
+  if (p?.status === 429) return "testTooSoon";
+  return "testCouldNotSend";
+}
 
 export const hasChannel = (channels: readonly Channel[], channel: Channel): boolean => channels.includes(channel);
 

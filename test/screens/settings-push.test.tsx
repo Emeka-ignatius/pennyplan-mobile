@@ -43,7 +43,9 @@ let api: ReturnType<typeof fakeApi>;
 const checked = (id: string) => screen.getByTestId(`${id}-switch`).props.accessibilityState.checked as boolean;
 const disabled = (id: string) => screen.getByTestId(`${id}-switch`).props.accessibilityState.disabled as boolean;
 
-function server(prefs = [pref("DAILY_REMINDER", true, { channels: ["IN_APP", "EMAIL"] }), pref("WEEKLY_DIGEST", false)]) {
+type Answer = Parameters<typeof fakeApi>[0][string];
+
+function server(prefs = [pref("DAILY_REMINDER", true, { channels: ["IN_APP", "EMAIL"] }), pref("WEEKLY_DIGEST", false)], test?: Answer) {
   let list = prefs.map((p) => ({ ...p }));
   return fakeApi({
     "GET /v1/me": () => json(200, ME),
@@ -55,6 +57,7 @@ function server(prefs = [pref("DAILY_REMINDER", true, { channels: ["IN_APP", "EM
     },
     "PUT /v1/push/devices": () => new Response(null, { status: 204 }),
     "DELETE /v1/push/devices": () => new Response(null, { status: 204 }),
+    ...(test ? { "POST /v1/notifications/test": test } : {}),
   });
 }
 
@@ -165,6 +168,86 @@ describe("each kind's 'On this phone' (the PUSH channel)", () => {
     await render(wrap());
     await screen.findByTestId("pref-WEEKLY_DIGEST");
     expect(screen.queryByTestId("pref-WEEKLY_DIGEST-push")).toBeNull();
+  });
+});
+
+describe("Send me a test notification", () => {
+  const result = (app: string, email = "sent") => () => json(200, { push: "no_phone", email, phones: 0, app, appDevices: app === "sent" ? 1 : 0 });
+
+  async function pressTest() {
+    await fireEvent.press(await screen.findByTestId("push-test"));
+  }
+
+  it("is only offered while this phone's switch is on (nothing to test otherwise)", async () => {
+    api = server(undefined, result("sent"));
+    await render(wrap());
+    await waitFor(() => expect(screen.getByText(w.rowOff)).toBeTruthy());
+    expect(screen.queryByTestId("push-test")).toBeNull();
+  });
+
+  it.each([
+    ["sent", w.testSent],
+    ["no_phone", w.testNoPhone],
+    ["not_set_up", w.testNotSetUp],
+    ["gone", w.testGone],
+    ["failed", w.testCouldNotSend],
+  ])("the API says %s about this phone: one calm line says so", async (app, line) => {
+    N.__setPermission({ status: "granted", canAskAgain: true });
+    api = server(undefined, result(app));
+    await render(wrap());
+    await pressTest();
+    expect(await screen.findByTestId("push-test-result")).toHaveTextContent(line);
+    expect(api.sent("POST", "/v1/notifications/test")).toHaveLength(1);
+  });
+
+  it("speaks only of this phone, never of the email's result", async () => {
+    N.__setPermission({ status: "granted", canAskAgain: true });
+    api = server(undefined, result("sent", "no_email"));
+    await render(wrap());
+    await pressTest();
+    expect(await screen.findByTestId("push-test-result")).toHaveTextContent(w.testSent);
+  });
+
+  it("one was sent a moment ago (429): says to wait a minute", async () => {
+    N.__setPermission({ status: "granted", canAskAgain: true });
+    api = server(undefined, () => json(429, { code: "TOO_MANY_REQUESTS", message: "slow down" }));
+    await render(wrap());
+    await pressTest();
+    expect(await screen.findByTestId("push-test-result")).toHaveTextContent(w.testTooSoon);
+  });
+
+  it("offline: a calm needs-the-internet line, no toast", async () => {
+    N.__setPermission({ status: "granted", canAskAgain: true });
+    api = server(undefined, () => "offline");
+    await render(wrap());
+    await pressTest();
+    expect(await screen.findByTestId("push-test-result")).toHaveTextContent(w.testOffline);
+    expect(screen.queryByTestId("toast")).toBeNull();
+  });
+
+  it("while sending: says 'Sending…', can't be pressed again, then the line shows", async () => {
+    N.__setPermission({ status: "granted", canAskAgain: true });
+    let answer: (r: Response) => void = () => undefined;
+    api = server(undefined, () => new Promise<Response>((done) => (answer = done)));
+    await render(wrap());
+    await pressTest();
+    await waitFor(() => expect(screen.getByTestId("push-test").props.accessibilityState).toEqual({ disabled: true, busy: true }));
+    expect(screen.getByText(w.testSending)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("push-test"));
+    expect(api.sent("POST", "/v1/notifications/test")).toHaveLength(1);
+    answer(json(200, { push: "no_phone", email: "sent", phones: 0, app: "sent", appDevices: 1 }));
+    expect(await screen.findByText(w.testSent)).toBeTruthy();
+    expect(screen.getByTestId("push-test").props.accessibilityState).toEqual({ disabled: false, busy: false });
+  });
+
+  it("never asks Android for permission, whatever the answer", async () => {
+    N.__setPermission({ status: "granted", canAskAgain: true });
+    api = server(undefined, result("no_phone"));
+    await render(wrap());
+    await pressTest();
+    await screen.findByTestId("push-test-result");
+    expect(N.requestPermissionsAsync).not.toHaveBeenCalled();
+    expect(N.__calls).not.toContain("permission:ask");
   });
 });
 
