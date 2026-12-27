@@ -76,6 +76,7 @@ One path, always: **component → `lib/queries/<domain>.ts` → `lib/query/api.t
 | --- | --- | --- |
 | `lib/offline-sync/CLAUDE.md` | yes | **Built (M6).** SQLite store and outbox, with the same rules and tests as the web's `lib/offline-sync/CLAUDE.md`: client UUID written before any network call, survives crash and force-quit, never drops an unsynced entry, debts before entries, a different person gets their own parked store, business entries always send both business fields |
 | `lib/api/CLAUDE.md` | yes | Generated API client only |
+| `lib/push/CLAUDE.md` | yes | **Built (M9).** Expo push: the token and install id in secure storage only (personal data, never logged), PUT/DELETE `/v1/push/devices`, the `reminders` channel before any token, permission only from a tap in Settings › Reminders, unregister in sign-out's hook, tap routing behind the gate, `google-services.json` from `GOOGLE_SERVICES_JSON`, owner steps |
 | `lib/auth/CLAUDE.md` | yes | **Built (M5).** Sign-in (Google account sheet, email link via App Links), the session token in `expo-secure-store` only (from `set-auth-token` only), the Bearer header, 401 → "Please sign in" with the outbox kept, sign-out order, the version check, and the routing gate |
 
 ## Project structure (Expo Router)
@@ -120,7 +121,7 @@ The root layout (`app/_layout.tsx`) works out a **gate** (`lib/auth/gate.ts`) an
 - After ANY write to the diary (`createEntry`, `editEntry`, `removeEntry`, `restoreEntry`, debt functions): `void requestSync()` from `lib/auth/phone.ts` (moves the pending count, starts a send when it can; never `sendNow`). Derived numbers refresh by themselves after a sync. Category/channel names that work offline: `useCategoryNames()` / `useAccountNames()` from `lib/queries/lookups.ts`.
 - Sign out (Settings): `const { signOut, busy } = useSignOut(lang)` from `lib/auth/use-sign-out.ts` (it asks before signing out with unsent work), or `signOut({ db, confirmUnsent, queryClient })` from `lib/auth/sign-out.ts` with your own dialog.
 - Onboarding: when setup is done, `invalidateQueries({ queryKey: keys.me })`; the gate then moves to the tabs.
-- Push (M9): register `setPushUnregister(fn)` from `lib/auth/sign-out.ts` at start; sign-out calls it while the session still works.
+- Push (M9, built): `lib/push` (STRICT) starts in the root layout and gives sign-out its hook; never ask for notification permission from your screen (only Settings › Reminders does, from a tap), and never build a notice's text on the phone.
 - Each layout exports `ErrorBoundary` (`components/shell/route-error.tsx`); export one from your screen if it needs its own.
 
 ## Related

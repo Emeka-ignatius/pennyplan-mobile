@@ -122,7 +122,7 @@ describe("registering this phone", () => {
     await syncPush("user-ada");
     N.__setToken(TOKEN_B);
     N.__emitToken();
-    await syncPush("user-ada"); // waits behind the token change's run (one at a time)
+    for (let i = 0; i < 20 && pushCalls().length < 2; i += 1) await new Promise((r) => setImmediate(r)); // the listener's run, by itself
     stop();
 
     expect(pushCalls().map((c) => c.body?.token)).toEqual([TOKEN_A, TOKEN_B]);
