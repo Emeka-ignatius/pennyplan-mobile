@@ -52,7 +52,50 @@
           "cameraPermission": "PennyPlan uses the camera only when you take a photo of a receipt."
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-sharing",
+        {
+          "ios": {
+            "enabled": false
+          },
+          "android": {
+            "enabled": true,
+            "singleShareMimeTypes": [
+              "text/plain"
+            ]
+          }
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "SafeToSpend",
+              "label": "Safe to spend",
+              "description": "What is safe to spend today, with Log a spend",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 10800000,
+              "widgetCategory": "home_screen|not_keyguard"
+            },
+            {
+              "name": "LogSpend",
+              "label": "Log a spend",
+              "description": "Opens quick add",
+              "minWidth": "110dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal"
+            }
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

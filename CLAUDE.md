@@ -77,6 +77,8 @@ One path, always: **component → `lib/queries/<domain>.ts` → `lib/query/api.t
 | `lib/offline-sync/CLAUDE.md` | yes | **Built (M6).** SQLite store and outbox, with the same rules and tests as the web's `lib/offline-sync/CLAUDE.md`: client UUID written before any network call, survives crash and force-quit, never drops an unsynced entry, debts before entries, a different person gets their own parked store, business entries always send both business fields |
 | `lib/api/CLAUDE.md` | yes | Generated API client only |
 | `lib/push/CLAUDE.md` | yes | **Built (M9).** Expo push: the token and install id in secure storage only (personal data, never logged), PUT/DELETE `/v1/push/devices`, the `reminders` channel before any token, permission only from a tap in Settings › Reminders, unregister in sign-out's hook, tap routing behind the gate, `google-services.json` from `GOOGLE_SERVICES_JSON`, owner steps |
+| `lib/widget/CLAUDE.md` | no | **Built (M8).** The two home-screen widgets: drawn from a snapshot Home writes (no network, never a name), cleared on sign-out, hide-amounts switch, the figure kept off the lock screen; `package.json` main → `index.js` still to do |
+| `lib/share/CLAUDE.md` | no | **Built (M8).** Text shared into PennyPlan → quick add on Paste alert, through `app/+native-intent.tsx` and `/incoming` (waits for the gate; words kept on the phone until the person is in) |
 | `lib/auth/CLAUDE.md` | yes | **Built (M5).** Sign-in (Google account sheet, email link via App Links), the session token in `expo-secure-store` only (from `set-auth-token` only), the Bearer header, 401 → "Please sign in" with the outbox kept, sign-out order, the version check, and the routing gate |
 
 ## Project structure (Expo Router)
@@ -113,6 +115,7 @@ The root layout (`app/_layout.tsx`) works out a **gate** (`lib/auth/gate.ts`) an
 | `/home` `/activity` `/insights` `/budgets` | `app/(app)/(tabs)/<tab>/` (each its own `_layout` Stack) | app | each tab's screen agent |
 | `/add` | `app/(app)/add/` (modal) | app | quick-add agent |
 | `/settings` | `app/(app)/settings/` | app | Settings agent |
+| `/incoming` | `app/incoming.tsx` | always (a share or widget tap waits here for the gate) | M8 |
 | `/dev/gallery` | `app/dev/gallery.tsx` | always (dev builds) | M4 |
 
 **For screen agents:**
@@ -122,6 +125,7 @@ The root layout (`app/_layout.tsx`) works out a **gate** (`lib/auth/gate.ts`) an
 - Sign out (Settings): `const { signOut, busy } = useSignOut(lang)` from `lib/auth/use-sign-out.ts` (it asks before signing out with unsent work), or `signOut({ db, confirmUnsent, queryClient })` from `lib/auth/sign-out.ts` with your own dialog.
 - Onboarding: when setup is done, `invalidateQueries({ queryKey: keys.me })`; the gate then moves to the tabs.
 - Push (M9, built): `lib/push` (STRICT) starts in the root layout and gives sign-out its hook; never ask for notification permission from your screen (only Settings › Reminders does, from a tap), and never build a notice's text on the phone.
+- Share target and widget (M8, built): links from outside (`pennyplan://add…`, shared text) go through `app/+native-intent.tsx` → `/incoming`; never add another `+native-intent`. Home's two M8 lines (`useWidgetSnapshot`, `useKeptShare`) stay where they are.
 - Each layout exports `ErrorBoundary` (`components/shell/route-error.tsx`); export one from your screen if it needs its own.
 
 ## Related
