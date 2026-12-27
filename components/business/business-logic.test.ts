@@ -49,7 +49,7 @@ const entry = (over: Partial<LocalEntry>): LocalEntry => ({
   occurredAt: at(16),
   note: null,
   counterparty: null,
-  source: "APP",
+  source: "MANUAL",
   confidence: null,
   businessKind: "SALE",
   businessCategory: null,
@@ -236,7 +236,7 @@ describe("setting up and changing the business", () => {
   });
   it("the money put in is a Capital entry on the start day", () => {
     expect(capitalEntry(5_000_000, "2026-12-16", NOW)).toMatchObject({ type: "INCOME", businessKind: "CAPITAL_IN", businessCategory: null, occurredAt: NOW.toISOString() });
-    expect(new Date(capitalEntry(5_000_000, "2026-11-06", NOW).occurredAt).getDate()).toBe(6);
+    expect(new Date(capitalEntry(5_000_000, "2026-11-06", NOW).occurredAt ?? "").getDate()).toBe(6);
   });
   it("queues nothing for a business the server has not confirmed", () => {
     expect(canQueueBusinessEntry(null)).toBe(false);
