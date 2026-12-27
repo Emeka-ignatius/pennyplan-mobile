@@ -39,7 +39,9 @@ export const DEFAULT_QUIET = { start: "22:00", end: "06:00" } as const;
 export const DEFAULT_REMINDER = "20:00";
 
 /** The daily reminder is only ever sent between 8am and 9pm (the server refuses any other time too). */
-export const reminderTimeOk = (time: string): boolean => CLOCK.test(time) && time >= "08:00" && time <= "21:00";
+export const REMINDER_EARLIEST = "08:00";
+export const REMINDER_LATEST = "21:00";
+export const reminderTimeOk = (time: string): boolean => CLOCK.test(time) && time >= REMINDER_EARLIEST && time <= REMINDER_LATEST;
 
 /** The times offered for the daily reminder: on the hour, 8am to 9pm. */
 export const REMINDER_TIMES: readonly string[] = Array.from({ length: 14 }, (_, i) => `${String(8 + i).padStart(2, "0")}:00`);

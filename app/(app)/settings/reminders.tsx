@@ -3,10 +3,10 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { Clock3 } from "@/components/settings/icons";
-import { PageLoading, ReadProblem, SectionTitle, SettingsPage, SwitchRow, TimeRow, useProblemToast, useSettingsLang } from "@/components/settings/parts";
-import { clockLabel, DEFAULT_QUIET, DEFAULT_REMINDER, hasChannel, QUIET_TIMES, REMINDER_TIMES, sharedQuiet, splitPrefs, validQuiet, withChannel, withCurrent } from "@/components/settings/settings-logic";
-import { TimeSheet } from "@/components/settings/time-sheet";
+import { PageLoading, ReadProblem, SectionTitle, SettingsPage, SwitchRow, useProblemToast, useSettingsLang } from "@/components/settings/parts";
+import { clockLabel, DEFAULT_QUIET, DEFAULT_REMINDER, hasChannel, REMINDER_EARLIEST, REMINDER_LATEST, sharedQuiet, splitPrefs, validQuiet, withChannel } from "@/components/settings/settings-logic";
 import { Card } from "@/components/ui/card";
+import { TimeField } from "@/components/ui/date-field";
 import { Text } from "@/components/ui/text";
 import { useToast } from "@/components/ui/toast";
 import { settingsCopy } from "@/lib/messages/settings-copy";
@@ -15,13 +15,14 @@ import { keys } from "@/lib/query/keys";
 import { useMe } from "@/lib/queries/me";
 import { updateNotificationPref, useNotificationPrefs, useWhatsAppLink, type NotificationType, type Pref, type PrefChanges } from "@/lib/queries/settings";
 
-type Picking = { kind: "reminder" } | { kind: "quiet-from" } | { kind: "quiet-until" } | null;
-
 /**
  * Reminders and alerts (P5-Reminders), the server-side preferences exactly as the web's notifications screen: each kind
  * on or off, where it goes (email, WhatsApp when linked), the daily reminder's time, and one quiet-hours window for all.
  * What was tapped shows at once and the server's answer replaces it; a problem puts it back and says so. Channels this
  * screen does not show (push, which M9 registers) are always left as they were. Registering the phone for push is M9.
+ *
+ * Times are picked in Android's own time dialog, any minute (as on the web's time box), so a time saved on the web (19:30)
+ * shows and is kept exactly. The daily reminder is only ever 8am to 9pm; a time outside says so and is not saved.
  */
 export default function Reminders() {
   const lang = useSettingsLang();
@@ -39,7 +40,6 @@ export default function Reminders() {
   // Quiet hours show what the server holds, or what was just chosen while it saves (then the server's answer again).
   const [quietDraft, setQuietDraft] = useState<{ on: boolean; hours: { start: string; end: string } } | null>(null);
   const [quietBusy, setQuietBusy] = useState(false);
-  const [picking, setPicking] = useState<Picking>(null);
   const serverQuiet = prefs.data ? sharedQuiet(prefs.data) : null;
   const quietOn = quietDraft ? quietDraft.on : !!serverQuiet;
   const quiet = quietDraft?.hours ?? serverQuiet ?? DEFAULT_QUIET;
@@ -82,7 +82,6 @@ export default function Reminders() {
   }
 
   function pickQuiet(which: "start" | "end", time: string) {
-    setPicking(null);
     const next = { ...quiet, [which]: time };
     if (!validQuiet(next)) return saved(t.quietBad);
     void saveQuiet(true, next);
@@ -151,7 +150,22 @@ export default function Reminders() {
         {daily ? (
           <Card variant="list">
             {kindRow(daily, false)}
-            {daily.enabled ? <TimeRow icon={Clock3} label={t.remindAtTitle} time={clockLabel(daily.reminderTime ?? DEFAULT_REMINDER)} disabled={saving[daily.type]} onPress={() => setPicking({ kind: "reminder" })} testID="reminder-time" /> : null}
+            {daily.enabled ? (
+              <TimeField
+                icon={Clock3}
+                label={t.remindAtTitle}
+                value={daily.reminderTime ?? DEFAULT_REMINDER}
+                valueLabel={clockLabel(daily.reminderTime ?? DEFAULT_REMINDER)}
+                min={REMINDER_EARLIEST}
+                max={REMINDER_LATEST}
+                onChange={(time) => void change("DAILY_REMINDER", { reminderTime: time }, { reminderTime: time }, t.remindAtSaved)}
+                onOutOfRange={() => saved(t.remindAtBad)}
+                clear={daily.reminderTime ? { label: t.remindAtUsual, onPress: () => void change("DAILY_REMINDER", { reminderTime: null }, { reminderTime: null }, t.settingSaved) } : undefined}
+                disabled={saving[daily.type]}
+                divided
+                testID="reminder-time"
+              />
+            ) : null}
             {channelRows(daily)}
           </Card>
         ) : null}
@@ -182,46 +196,11 @@ export default function Reminders() {
           />
           {quietOn ? (
             <>
-              <TimeRow label={t.quietFrom} time={clockLabel(quiet.start)} disabled={quietBusy} onPress={() => setPicking({ kind: "quiet-from" })} testID="quiet-from" />
-              <TimeRow label={t.quietUntil} time={clockLabel(quiet.end)} disabled={quietBusy} onPress={() => setPicking({ kind: "quiet-until" })} testID="quiet-until" />
+              <TimeField label={t.quietFrom} value={quiet.start} valueLabel={clockLabel(quiet.start)} onChange={(time) => pickQuiet("start", time)} disabled={quietBusy} divided testID="quiet-from" />
+              <TimeField label={t.quietUntil} value={quiet.end} valueLabel={clockLabel(quiet.end)} onChange={(time) => pickQuiet("end", time)} disabled={quietBusy} divided testID="quiet-until" />
             </>
           ) : null}
         </Card>
-
-        <TimeSheet
-          open={picking?.kind === "reminder"}
-          onClose={() => setPicking(null)}
-          title={t.remindAtTitle}
-          hint={t.remindAtHint}
-          times={withCurrent(REMINDER_TIMES, daily?.reminderTime ?? null)}
-          current={daily?.reminderTime ?? DEFAULT_REMINDER}
-          onPick={(time) => {
-            setPicking(null);
-            void change("DAILY_REMINDER", { reminderTime: time }, { reminderTime: time }, t.remindAtSaved);
-          }}
-          extra={
-            daily?.reminderTime
-              ? {
-                  label: t.remindAtUsual,
-                  onPress: () => {
-                    setPicking(null);
-                    void change("DAILY_REMINDER", { reminderTime: null }, { reminderTime: null }, t.settingSaved);
-                  },
-                }
-              : undefined
-          }
-          lang={lang}
-        />
-        <TimeSheet
-          open={picking?.kind === "quiet-from" || picking?.kind === "quiet-until"}
-          onClose={() => setPicking(null)}
-          title={picking?.kind === "quiet-until" ? t.quietUntil : t.quietFrom}
-          hint={n.pickTime}
-          times={withCurrent(QUIET_TIMES, picking?.kind === "quiet-until" ? quiet.end : quiet.start)}
-          current={picking?.kind === "quiet-until" ? quiet.end : quiet.start}
-          onPick={(time) => pickQuiet(picking?.kind === "quiet-until" ? "end" : "start", time)}
-          lang={lang}
-        />
       </>
     );
   };
