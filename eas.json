@@ -12,7 +12,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_WEB_URL": "https://www.pennyplan.com.ng"
+        "EXPO_PUBLIC_WEB_URL": "https://penny-plan-vert.vercel.app"
       }
     },
     "preview": {
@@ -22,7 +22,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_WEB_URL": "https://www.pennyplan.com.ng"
+        "EXPO_PUBLIC_WEB_URL": "https://penny-plan-vert.vercel.app"
       }
     },
     "production": {

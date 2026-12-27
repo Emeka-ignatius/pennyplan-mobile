@@ -38,7 +38,7 @@ Maintained (releases through Oct 2026), autolinks in a dev build with no config 
 ## Owner setup (none of it can be done from code)
 - **Google Cloud** (same project as the web's OAuth client): create an OAuth client of type **Android**, package `ng.com.pennyplan.app`, with the **SHA-1** of each signing key: the debug keystore (dev builds), the EAS upload key, and the **Play App Signing** key (Play Console → App integrity). One Android client per SHA-1 if needed. The app never uses the Android client id; it sends the web client id.
 - `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` = the existing web client id (the API's `GOOGLE_CLIENT_ID`), set in each EAS profile.
-- **App Links**: `EXPO_PUBLIC_WEB_URL` = the website's https address (not confirmed yet; likely `https://www.pennyplan.com.ng`). The website must serve `/.well-known/assetlinks.json` naming `ng.com.pennyplan.app` with the **SHA-256** of every signing key (web task W1). Without it, the link opens the website.
+- **App Links**: `EXPO_PUBLIC_WEB_URL` = the website's https address, set per profile in `eas.json`: `production` is `https://www.pennyplan.com.ng`; `development` and `preview` are the staging site `https://penny-plan-vert.vercel.app`, because the staging API's emails link there (its `APP_BASE_URL`). The link filter is native, so changing it needs a new build. The website must serve `/.well-known/assetlinks.json` naming `ng.com.pennyplan.app` with the **SHA-256** of every signing key (web task W1). Without it, the link opens the website.
 - An end-to-end check needs: a dev build on a phone (`npx expo run:android`), the API running with Google and email set up, the two env values above, and the debug SHA-1 registered.
 
 ## Testing
