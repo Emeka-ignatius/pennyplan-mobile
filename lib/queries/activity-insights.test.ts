@@ -6,6 +6,8 @@ import { openTestDiary, peek } from "@/test/diary";
 
 let mockDb: PennyPlanDb;
 jest.mock("@/lib/offline-sync/runtime", () => ({ getDb: () => Promise.resolve(mockDb) }));
+const mockRequestSync = jest.fn(async () => undefined);
+jest.mock("@/lib/auth/phone", () => ({ requestSync: () => mockRequestSync() }));
 
 // eslint-disable-next-line import/first
 import { accountsQuery, activityEntriesQuery, categoriesQuery, deleteEntry, saveEntryChange, undoDelete } from "./activity";
@@ -50,12 +52,16 @@ describe("the Activity list", () => {
     expect(keys.activityEntry("x").slice(0, 1)).toEqual(keys.derived);
   });
 
-  it("edit, delete and Undo each queue a change in the outbox", async () => {
+  it("edit, delete and Undo each queue a change in the outbox and ask for a send once", async () => {
     const e = await createEntry(mockDb, { type: "EXPENSE", amountKobo: 30_000, note: "bus" });
     await peek.clearOutbox(mockDb);
+    mockRequestSync.mockClear();
     await saveEntryChange(e.id, { amountKobo: 40_000 });
+    expect(mockRequestSync).toHaveBeenCalledTimes(1); // each write asks the sync for a send, after it is in the outbox
     await deleteEntry(e.id);
+    expect(mockRequestSync).toHaveBeenCalledTimes(2);
     await undoDelete(e.id);
+    expect(mockRequestSync).toHaveBeenCalledTimes(3);
     expect((await peek.outbox(mockDb)).map((i) => [i.payload.amountKobo, i.payload.deleted])).toEqual([
       [40_000, false],
       [40_000, true],

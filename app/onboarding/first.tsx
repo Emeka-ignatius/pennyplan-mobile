@@ -5,7 +5,7 @@ import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { draftFromCapture, isToday, type FirstDraft } from "@/components/onboarding/first-spend-draft";
-import { logFirstSpend } from "@/components/onboarding/first-spend-save";
+import { logFirstSpend, whenSynced } from "@/components/onboarding/first-spend-save";
 import { StageTextButton, useOnline } from "@/components/onboarding/parts";
 import { finishSetup, preferredAccountId } from "@/components/onboarding/setup-actions";
 import { useSetup } from "@/components/onboarding/setup-context";
@@ -16,11 +16,11 @@ import { Check, ShieldCheck } from "@/components/ui/icons";
 import { Text } from "@/components/ui/text";
 import { useToast } from "@/components/ui/toast";
 import { TextField } from "@/components/ui/text-field";
-import { getUserId } from "@/lib/auth/session";
+import { requestSync } from "@/lib/auth/phone";
 import { homeCopy } from "@/lib/messages/copy";
 import { friendlyError } from "@/lib/messages/messages";
 import { removeEntry } from "@/lib/offline-sync/outbox";
-import { getDb, sendNow } from "@/lib/offline-sync/runtime";
+import { getDb } from "@/lib/offline-sync/runtime";
 import { confirmCapture, readText, useWhatsAppLink } from "@/lib/queries/onboarding";
 import { keys } from "@/lib/query/keys";
 import { colour } from "@/theme/colors";
@@ -82,23 +82,26 @@ export default function FirstSpend() {
   const defaultAccountId = preferredAccountId(setup.picked, setup.accounts);
   const accountName = (id: string | null) => setup.accounts.find((a) => a.id === id)?.name ?? null;
 
-  /** After the entry is safe on the phone: say so (with Undo), end setup, send it, and say when it reached the account. */
+  /** After the entry is safe on the phone: say so (with Undo), ask for a send, end setup, and say when it reached the account. */
   async function announce(entryId: string, captureId: string | null) {
     const home = homeCopy(lang);
     const db = await getDb();
     const undo = async () => {
       await removeEntry(db, entryId);
+      void requestSync();
       toast.show({ message: home.entryRemoved });
-      void sendNow(db, getUserId).catch(() => undefined);
     };
     toast.show({ message: home.savedOnPhone, action: { label: home.undo, onPress: () => void undo() } });
+    // Watch first, then ask: a send on a good signal can finish before setup does. With no signal it stays on the phone and the
+    // sync sends it when the signal is back.
+    whenSynced(db, entryId, () => {
+      toast.show({ message: home.saved, action: { label: home.undo, onPress: () => void undo() } });
+      void queryClient.invalidateQueries({ queryKey: keys.derived });
+      // Tell the server the read-back was right (only when it came from reading the typed words).
+      if (captureId) void confirmCapture(captureId, entryId).catch(() => undefined);
+    });
+    void requestSync();
     await finishSetup(queryClient, setup.finished);
-    const outcome = await sendNow(db, getUserId).catch(() => null);
-    if (outcome?.state !== "synced") return; // still on the phone: the sync sends it when the signal is back
-    toast.show({ message: home.saved, action: { label: home.undo, onPress: () => void undo() } });
-    void queryClient.invalidateQueries({ queryKey: keys.derived });
-    // Tell the server the read-back was right (only when it came from reading the typed words).
-    if (captureId) void confirmCapture(captureId, entryId).catch(() => undefined);
   }
 
   async function log() {

@@ -40,10 +40,27 @@ jest.mock("@/lib/offline-sync/outbox", () => ({
   createEntry: (...a: unknown[]) => mockCreateEntry(...a),
   removeEntry: (...a: unknown[]) => mockRemoveEntry(...a),
 }));
-const mockSendNow = jest.fn();
 jest.mock("@/lib/offline-sync/runtime", () => ({
   getDb: async () => ({ fake: "db" }),
-  sendNow: (...a: unknown[]) => mockSendNow(...a),
+}));
+// The screen asks for a send (`requestSync`) and never sends itself. This stand-in plays the sync: when `reaches` is true, a request
+// marks the entry sent in the diary and tells the listeners, as a cycle that sent something does.
+const mockSync = { reaches: true, synced: new Set<string>(), listeners: new Set<() => void>() };
+const mockRequestSync = jest.fn(async () => {
+  if (!mockSync.reaches) return;
+  for (const id of mockCreatedIds) mockSync.synced.add(id);
+  for (const listener of [...mockSync.listeners]) listener();
+});
+const mockCreatedIds: string[] = [];
+jest.mock("@/lib/auth/phone", () => ({
+  requestSync: () => mockRequestSync(),
+  subscribeSyncChanges: (listener: () => void) => {
+    mockSync.listeners.add(listener);
+    return () => mockSync.listeners.delete(listener);
+  },
+}));
+jest.mock("@/lib/offline-sync/read", () => ({
+  getEntry: async (_db: unknown, id: string) => (mockCreatedIds.includes(id) ? { id, deleted: false, synced: mockSync.synced.has(id) } : null),
 }));
 
 /* eslint-disable import/first */
@@ -104,8 +121,14 @@ beforeEach(() => {
   mockApi.listAccounts.mockResolvedValue([]);
   mockApi.createAccount.mockImplementation(async (body: { name: string }) => ({ id: `id-${body.name}`, name: body.name }));
   mockApi.confirmCapture.mockResolvedValue({});
-  mockCreateEntry.mockImplementation(async (_db: unknown, input: object) => ({ id: "entry-1", ...input }));
-  mockSendNow.mockResolvedValue({ state: "synced", sent: 1, rejected: 0 });
+  mockCreateEntry.mockImplementation(async (_db: unknown, input: object) => {
+    mockCreatedIds.push("entry-1");
+    return { id: "entry-1", ...input };
+  });
+  mockSync.reaches = true;
+  mockSync.synced.clear();
+  mockSync.listeners.clear();
+  mockCreatedIds.length = 0;
 });
 afterEach(() => client?.clear());
 afterAll(() => onlineManager.setOnline(true));
@@ -292,10 +315,12 @@ describe("P1-Onboard4: the first spend", () => {
     expect(mockApi.readText).toHaveBeenCalledTimes(1); // the read-back on screen is what is saved
     await waitFor(() => expect(mockApi.confirmCapture).toHaveBeenCalledWith("cap1", "entry-1"));
     expect(await screen.findByText("Saved")).toBeTruthy(); // reached the account
+    expect(mockRequestSync).toHaveBeenCalledTimes(1); // asked for a send once; never sent itself
+    expect(mockSync.listeners.size).toBe(0); // stopped watching once it was sent
   });
 
   it("with no signal: no read-back, a calm line, and Log it still saves on the phone", async () => {
-    mockSendNow.mockResolvedValue({ state: "offline", pending: 1 });
+    mockSync.reaches = false;
     onlineManager.setOnline(false);
     await render(wrap(<FirstSpend />, { setup }));
     await fireEvent.changeText(screen.getByTestId("first-spend-input"), "bus 300");
@@ -305,7 +330,28 @@ describe("P1-Onboard4: the first spend", () => {
     await waitFor(() => expect(mockCreateEntry).toHaveBeenCalledWith({ fake: "db" }, expect.objectContaining({ amountKobo: 30_000, note: "bus 300" })));
     await waitFor(() => expect(client.getQueryData<Me>(keys.me)?.incomePattern).toBe("DAILY"));
     expect(await screen.findByText("Saved on your phone")).toBeTruthy();
+    expect(mockRequestSync).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Saved")).toBeNull();
     expect(mockApi.confirmCapture).not.toHaveBeenCalled();
+  });
+
+  it("saved with no signal, then sent by a later sync: the \"Saved\" toast still comes, once", async () => {
+    mockApi.readText.mockResolvedValue(capture);
+    mockSync.reaches = false;
+    await render(wrap(<FirstSpend />, { setup }));
+    await fireEvent.changeText(screen.getByTestId("first-spend-input"), "airtime 500");
+    expect(await screen.findByTestId("first-spend-card", {}, { timeout: 3000 })).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("first-spend-log"));
+    expect(await screen.findByText("Saved on your phone")).toBeTruthy();
+    await waitFor(() => expect(client.getQueryData<Me>(keys.me)?.incomePattern).toBe("DAILY"));
+    expect(mockRequestSync).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Saved")).toBeNull();
+
+    mockSync.synced.add("entry-1"); // the signal came back and the triggers sent it
+    for (const listener of [...mockSync.listeners]) listener();
+    expect(await screen.findByText("Saved")).toBeTruthy();
+    await waitFor(() => expect(mockApi.confirmCapture).toHaveBeenCalledWith("cap1", "entry-1"));
+    expect(mockSync.listeners.size).toBe(0);
   });
 
   it("no amount in the words asks for one, saves nothing, and keeps the words", async () => {

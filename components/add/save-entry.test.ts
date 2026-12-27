@@ -16,6 +16,9 @@ jest.mock("@/lib/offline-sync/runtime", () => ({ sendNow: (...a: unknown[]) => m
 const mockConfirm = jest.fn(async () => ({ status: "CONFIRMED", edited: false }));
 jest.mock("@/lib/queries/capture", () => ({ confirmCapture: (...a: unknown[]) => mockConfirm(...(a as [])) }));
 jest.mock("@/lib/queries/add-lists", () => ({ rememberAccount: jest.fn(async () => undefined) }));
+// After every write the screen asks for a send (lib/auth/phone.ts); it never sends itself.
+const mockRequestSync = jest.fn(async () => undefined);
+jest.mock("@/lib/auth/phone", () => ({ requestSync: () => mockRequestSync() }));
 
 // eslint-disable-next-line import/first
 import { blankDraft, type AddDraft } from "./add-logic";
@@ -38,6 +41,7 @@ beforeEach(async () => {
   server = new FakeServer();
   queryClient = new QueryClient();
   mockSendNow.mockReset();
+  mockRequestSync.mockClear();
   mockConfirm.mockClear();
   toast.show.mockClear();
   fetchSpy.mockReset();
@@ -61,6 +65,7 @@ describe("saving from quick add", () => {
     expect(queued[0]).toMatchObject({ entryId: entry.id, status: "pending", payload: expect.objectContaining({ id: entry.id, amountKobo: 450000 }) });
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(mockSendNow).not.toHaveBeenCalled();
+    expect(mockRequestSync).toHaveBeenCalledTimes(1); // asks the sync for a send, once, after the entry is in SQLite
   });
 
   it("says 'saved on your phone' with Undo, and nothing is confirmed before the server has it", async () => {
@@ -96,6 +101,7 @@ describe("saving from quick add", () => {
     await new Promise((r) => setTimeout(r, 10));
     expect((await peek.entry(db, entry.id))?.deleted).toBe(true);
     expect((await peek.outbox(db)).at(-1)?.payload).toMatchObject({ id: entry.id, deleted: true });
+    expect(mockRequestSync).toHaveBeenCalledTimes(2); // the save, then the Undo
     await syncOutbox(db, server.sendEntries);
     await noticeSent(ctx());
     expect(messages()).toContain(homeCopyEnglish.entryRemoved);

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { LocalEntry } from "@/lib/offline-sync/db";
 import { editEntry, recentEntries, removeEntry, restoreEntry, type EntryChanges, type EntryScope } from "@/lib/offline-sync/outbox";
 import { getEntry } from "@/lib/offline-sync/read";
+import { requestSync } from "@/lib/auth/phone";
 import { getDb } from "@/lib/offline-sync/runtime";
 import { keys } from "@/lib/query/keys";
 
@@ -12,7 +13,8 @@ import { keys } from "@/lib/query/keys";
  * the whole diary (the sync's first catch-up brings it all), so search and filters run on it, as on the web.
  *
  * Edits and deletes go through the outbox (`editEntry`, `removeEntry`, `restoreEntry`): saved on the phone first, sent by
- * the sync. Category and channel names come from `lib/queries/lookups.ts` (and work with no signal).
+ * the sync (`requestSync()` after each asks for a send at once). Category and channel names come from
+ * `lib/queries/lookups.ts` (and work with no signal).
  */
 
 /** How many entries one screenful reads from the diary; "Show older entries" reads this many more. */
@@ -46,17 +48,21 @@ export const useLocalEntry = (id: string | null) =>
 
 /** Saves a change on the phone and queues it (last write wins). Throws when the diary refuses it; the screen keeps what was typed. */
 export async function saveEntryChange(id: string, changes: EntryChanges): Promise<LocalEntry> {
-  return editEntry(await getDb(), id, changes);
+  const entry = await editEntry(await getDb(), id, changes);
+  void requestSync();
+  return entry;
 }
 
 /** Marks the entry deleted on the phone and queues the deletion. */
 export async function deleteEntry(id: string): Promise<void> {
   await removeEntry(await getDb(), id);
+  void requestSync();
 }
 
 /** The Undo after a delete: brings the entry back and queues that too. */
 export async function undoDelete(id: string): Promise<void> {
   await restoreEntry(await getDb(), id);
+  void requestSync();
 }
 
 // ------------------------------------------------------------------------------ names
