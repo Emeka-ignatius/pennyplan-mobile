@@ -18,7 +18,8 @@ import { requestBusinessStatement, useBusinessEntries } from "@/lib/queries/busi
 import { ApiProblem } from "@/lib/query/api";
 
 import { categoryName, dayWords, readDay, rangeWords, reportFigures, reportRange, statementProblem, statementRequest, type StatementChoice } from "./business-logic";
-import { BusinessPaused, profitWords } from "./home-parts";
+import { profitWords } from "./home-parts";
+import { BusinessPausedScreen } from "./business-paused";
 import { useAppSide } from "./use-app-side";
 
 function Row({ label, hint, value, strong = false, divided = true }: { label: string; hint?: string; value: string; strong?: boolean; divided?: boolean }) {
@@ -68,7 +69,7 @@ export function BusinessReport() {
   const openingCash = my.status === "on" ? my.business.openingCashKobo : null;
   const f = useMemo(() => ("range" in days && entries.data ? reportFigures(entries.data, days.range, openingCash) : null), [days, entries.data, openingCash]);
 
-  if (my.status === "paused") return <BusinessPaused onSettings={() => router.push("/business/settings")} lang={lang} />;
+  if (my.status === "paused") return <BusinessPausedScreen />;
   if (my.status !== "on" || !entries.data) {
     return (
       <View accessible accessibilityRole="progressbar" accessibilityLabel={b.loadingLabel} className="gap-4 p-4" testID="report-loading">

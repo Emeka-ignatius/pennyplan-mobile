@@ -20,7 +20,8 @@ import { useBusinessEntries } from "@/lib/queries/business";
 import { useAccountNames } from "@/lib/queries/lookups";
 
 import { filterBusiness, isFilteringBusiness, kindTitle, NO_BUSINESS_FILTERS, salesAndCosts, type BusinessFilters, type KindFilter } from "./business-logic";
-import { BusinessEmpty, BusinessPaused } from "./home-parts";
+import { BusinessEmpty } from "./home-parts";
+import { BusinessPausedScreen } from "./business-paused";
 import { useAppSide } from "./use-app-side";
 
 /**
@@ -47,7 +48,7 @@ export function BusinessActivity() {
   const today = localDayKey(new Date());
   const open = useCallback((id: string) => router.push({ pathname: "/business/add", params: { entry: id } }), []);
 
-  if (my.status === "paused") return <BusinessPaused onSettings={() => router.push("/business/settings")} lang={lang} />;
+  if (my.status === "paused") return <BusinessPausedScreen />;
 
   const kinds: [KindFilter, string][] = [
     ["ALL", copy.typeAll],

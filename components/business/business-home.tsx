@@ -18,7 +18,8 @@ import { useAccountNames } from "@/lib/queries/lookups";
 import { keys } from "@/lib/query/keys";
 
 import { homeFigures, keepOf100, salesAndCosts, type HomeRange } from "./business-logic";
-import { BusinessEmpty, BusinessPaused, CashCard, ProfitHero, PutInCard, ReportPill, TodaySection, WeekBars, RangeChips } from "./home-parts";
+import { BusinessEmpty, CashCard, ProfitHero, PutInCard, ReportPill, TodaySection, WeekBars, RangeChips } from "./home-parts";
+import { BusinessPausedScreen } from "./business-paused";
 import { useAppSide } from "./use-app-side";
 
 /**
@@ -58,7 +59,7 @@ export function BusinessHome() {
   const seeAll = useCallback(() => router.navigate("/business/activity"), []);
   const offline = online === false || phone.sync === "offline";
 
-  if (my.status === "paused") return <BusinessPaused onSettings={() => router.push("/business/settings")} lang={lang} />;
+  if (my.status === "paused") return <BusinessPausedScreen />;
 
   if (my.status !== "on" || !f) {
     return (

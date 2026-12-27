@@ -87,8 +87,16 @@ describe("which layout (appSide)", () => {
     expect(appSide("BUSINESS", "on")).toBe("business-only");
     expect(appSide("BUSINESS", "loading")).toBe("waiting");
   });
+  it("a paused business: business only stays on the business side (the paused screen); both goes to the personal side", () => {
+    expect(appSide("BUSINESS", "paused")).toBe("business-only");
+    expect(appSide("BOTH", "paused")).toBe("personal");
+    expect(appSide("PERSONAL", "paused")).toBe("personal");
+    expect(appSide(null, "paused")).toBe("personal");
+  });
   it("what the use choice shows now (currentUse)", () => {
-    expect(currentUse("BUSINESS", "paused")).toBe("PERSONAL");
+    expect(currentUse("BUSINESS", "paused")).toBe("BUSINESS");
+    expect(currentUse("BOTH", "paused")).toBe("PERSONAL");
+    expect(currentUse("BUSINESS", "none")).toBe("PERSONAL");
     expect(currentUse("BUSINESS", "on")).toBe("BUSINESS");
     expect(currentUse(null, "on")).toBe("BOTH");
   });

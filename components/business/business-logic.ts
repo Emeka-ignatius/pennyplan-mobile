@@ -41,15 +41,18 @@ export type UseFor = "PERSONAL" | "BUSINESS" | "BOTH";
 
 /**
  * Which layout the app shows (web: _lib/onboarding-path.ts `effectiveUse`, plus SPEC 13.1 item 3):
- *  - personal: the personal tabs only (no business, or it is turned off: everyone is personal then)
+ *  - personal: the personal tabs only (no business, or someone with both who turned it off)
  *  - both: the personal tabs with the Personal | Business switch on Home
- *  - business-only: the business screens, with Home · Activity · ＋ · Report · Settings
+ *  - business-only: the business screens, with Home · Activity · ＋ · Report · Settings. A business-only person whose business is
+ *    turned off stays here too and sees the "Your business is paused" screen with one button to turn it back on (owner decision,
+ *    Dec 2026; the web sends them to the personal side instead). They never use the personal side, so it is not shown to them.
  *  - waiting: someone who said "My business" whose business answer is not known yet (draw nothing rather than flash Home)
  */
 export type AppSide = "personal" | "both" | "business-only" | "waiting";
 
 export function appSide(useFor: UseFor | null | undefined, status: MyBusiness["status"]): AppSide {
   if (status === "on") return useFor === "BUSINESS" ? "business-only" : "both";
+  if (status === "paused" && useFor === "BUSINESS") return "business-only";
   if (status === "loading" && useFor === "BUSINESS") return "waiting";
   return "personal";
 }
@@ -415,8 +418,12 @@ export const dayBoxText = (day: string): string => {
   return `${d}/${m}/${y}`;
 };
 
-/** What the person uses PennyPlan for, as the app treats it now (the web's effectiveUse): business answers count only while it is on. */
-export const currentUse = (useFor: UseFor | null | undefined, business: BusinessNow): UseFor => (business !== "on" ? "PERSONAL" : useFor === "BUSINESS" ? "BUSINESS" : "BOTH");
+/**
+ * What the person uses PennyPlan for, as the app treats it now (the web's effectiveUse): business answers count only while it is on,
+ * except that a business-only person with the business turned off is still business only (they stay on the paused screen, see appSide).
+ */
+export const currentUse = (useFor: UseFor | null | undefined, business: BusinessNow): UseFor =>
+  business === "paused" && useFor === "BUSINESS" ? "BUSINESS" : business !== "on" ? "PERSONAL" : useFor === "BUSINESS" ? "BUSINESS" : "BOTH";
 
 export const capitalEntry = (amountKobo: number, startedOn: string, now: Date = new Date()): NewEntry => ({
   type: "INCOME",

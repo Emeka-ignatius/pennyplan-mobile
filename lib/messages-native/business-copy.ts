@@ -257,6 +257,14 @@ export interface BusinessNativeCopy {
   otherGoing: string;
   otherStay: string;
   otherNotEmpty: string;
+  // a business-only person whose business is turned off: they stay on the business side and can turn it back on here
+  pausedOnlyTitle: string;
+  pausedOnlyBody: string;
+  pausedOnlyTurnOn: string;
+  pausedOnlyTurningOn: string;
+  pausedOnlySettings: string;
+  /** turning it back on needs the server; with no signal this calm line shows under the button */
+  pausedOnlyNeedsSignal: string;
 }
 
 const EN: BusinessNativeCopy = {
@@ -322,6 +330,12 @@ const EN: BusinessNativeCopy = {
   otherGoing: "Signing out…",
   otherStay: "Stay here",
   otherNotEmpty: "This phone still has entries waiting to send. Carry on here, or sign out from Settings later.",
+  pausedOnlyTitle: "Your business is paused",
+  pausedOnlyBody: "All your business entries are kept. Turn it back on to see your sales, costs and profit again.",
+  pausedOnlyTurnOn: "Turn it back on",
+  pausedOnlyTurningOn: "Turning on…",
+  pausedOnlySettings: "Business settings",
+  pausedOnlyNeedsSignal: "Turning it back on needs the internet. Connect, then try again. Your entries are all kept.",
 };
 
 // PCM first pass (all of it)
@@ -388,6 +402,12 @@ const PCM: BusinessNativeCopy = {
   otherGoing: "E dey sign you out…",
   otherStay: "Stay here",
   otherNotEmpty: "Some entries for this phone never send finish. Continue here, or sign out from Settings later.",
+  pausedOnlyTitle: "Your business don pause",
+  pausedOnlyBody: "All your business entries still dey. Turn am back on make you see your sales, costs and profit again.",
+  pausedOnlyTurnOn: "Turn am back on",
+  pausedOnlyTurningOn: "E dey turn on…",
+  pausedOnlySettings: "Business settings",
+  pausedOnlyNeedsSignal: "To turn am back on need internet. Connect, then try again. All your entries still dey.",
 };
 
 export const businessNativeCopyEnglish: BusinessNativeCopy = EN;
