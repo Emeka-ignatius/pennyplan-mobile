@@ -1,3 +1,5 @@
+import { sendReceipt, sendVoice } from "./capture";
+
 // expo-file-system's File is a Blob on the phone; this stand-in is one too, and remembers where it reads from.
 jest.mock("expo-file-system", () => ({
   File: class extends Blob {
@@ -11,8 +13,6 @@ jest.mock("expo-file-system", () => ({
 
 const mockUpload = jest.fn(async (_path: string, _form: FormData) => ({}));
 jest.mock("@/lib/query/upload", () => ({ apiUpload: (path: string, form: FormData) => mockUpload(path, form) }));
-
-import { sendReceipt, sendVoice } from "./capture";
 
 describe("capture uploads send real files (Expo's fetch only takes Blobs in a form)", () => {
   beforeEach(() => mockUpload.mockClear());
