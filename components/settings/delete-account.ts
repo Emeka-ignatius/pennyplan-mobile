@@ -6,6 +6,7 @@ import { signOut } from "@/lib/auth/sign-out";
 import { prepareSignOut } from "@/lib/offline-sync/cycle";
 import type { PennyPlanDb } from "@/lib/offline-sync/db";
 import { clearLocalData } from "@/lib/offline-sync/owner";
+import { forgetPushLocally } from "@/lib/push/push";
 import { deleteMyAccount } from "@/lib/queries/account";
 
 /** The doors `deleteAccount` uses, replaceable in tests. */
@@ -41,7 +42,8 @@ const REAL: DeleteAccountDeps = {
  *      sync starts again, and the error is thrown for the screen to show in plain words.
  *   3. clear the diary and both outboxes on this phone (unsent work included: the account it belonged to is gone)
  *   4. sign out with lib/auth's own `signOut` (its order unchanged; nothing is unsent any more, so it never asks).
- *      The gate then moves to sign-in by itself.
+ *      The gate then moves to sign-in by itself. Its push step only forgets the phone's push record here
+ *      (`forgetPushLocally`): the API removed this phone's push rows with the account, and a call now would be refused.
  * If step 3 fails (the phone's storage), signing out still happens: the account is already gone, and the next person
  * to sign in on this phone meets the "someone else used this phone" choice instead.
  */
@@ -60,6 +62,6 @@ export async function deleteAccount({ db, queryClient, deps = {} }: { db: PennyP
   } catch {
     // the account is gone either way; see the note above
   }
-  await d.signOut({ db, confirmUnsent: async () => true, queryClient });
+  await d.signOut({ db, confirmUnsent: async () => true, queryClient, deps: { unregisterPush: forgetPushLocally } });
   return "deleted";
 }

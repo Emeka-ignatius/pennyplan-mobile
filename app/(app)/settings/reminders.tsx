@@ -1,16 +1,20 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { View } from "react-native";
+import { Linking, View } from "react-native";
 
 import { Clock3 } from "@/components/settings/icons";
 import { PageLoading, ReadProblem, SectionTitle, SettingsPage, SwitchRow, useProblemToast, useSettingsLang } from "@/components/settings/parts";
 import { clockLabel, DEFAULT_QUIET, DEFAULT_REMINDER, hasChannel, REMINDER_EARLIEST, REMINDER_LATEST, sharedQuiet, splitPrefs, validQuiet, withChannel } from "@/components/settings/settings-logic";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { TimeField } from "@/components/ui/date-field";
 import { Text } from "@/components/ui/text";
 import { useToast } from "@/components/ui/toast";
+import { useSession } from "@/lib/auth/session";
 import { settingsCopy } from "@/lib/messages/settings-copy";
+import { pushCopy } from "@/lib/messages-native/push-copy";
 import { settingsNativeCopy } from "@/lib/messages-native/settings-copy";
+import { usePhonePush } from "@/lib/push/use-phone-push";
 import { keys } from "@/lib/query/keys";
 import { useMe } from "@/lib/queries/me";
 import { updateNotificationPref, useNotificationPrefs, useWhatsAppLink, type NotificationType, type Pref, type PrefChanges } from "@/lib/queries/settings";
@@ -19,7 +23,12 @@ import { updateNotificationPref, useNotificationPrefs, useWhatsAppLink, type Not
  * Reminders and alerts (P5-Reminders), the server-side preferences exactly as the web's notifications screen: each kind
  * on or off, where it goes (email, WhatsApp when linked), the daily reminder's time, and one quiet-hours window for all.
  * What was tapped shows at once and the server's answer replaces it; a problem puts it back and says so. Channels this
- * screen does not show (push, which M9 registers) are always left as they were. Registering the phone for push is M9.
+ * screen does not show are always left as they were.
+ *
+ * Push (M9): "Reminders on this phone" at the top is this phone's own switch (lib/push): the only place the app asks
+ * Android for permission, from a tap; after a no that Android won't ask again, it says how to allow it and opens the
+ * phone's settings. Each kind then gets "On this phone" (the PUSH channel, the same one the web's push uses), usable
+ * only while this phone's switch is on.
  *
  * Times are picked in Android's own time dialog, any minute (as on the web's time box), so a time saved on the web (19:30)
  * shows and is kept exactly. The daily reminder is only ever 8am to 9pm; a time outside says so and is not saved.
@@ -34,6 +43,10 @@ export default function Reminders() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const failed = useProblemToast(lang);
+  const session = useSession();
+  const pw = pushCopy(lang);
+  const phone = usePhonePush(session.status === "signed-in" ? session.userId : null, lang);
+  const phoneOn = phone.row === "on";
 
   const [shown, setShown] = useState<Partial<Record<NotificationType, Partial<Pref>>>>({});
   const [saving, setSaving] = useState<Partial<Record<NotificationType, boolean>>>({});
@@ -81,6 +94,20 @@ export default function Reminders() {
     }
   }
 
+  async function phoneSwitch(on: boolean) {
+    if (!on) {
+      await phone.disable();
+      return saved(pw.offToast);
+    }
+    const outcome = await phone.enable();
+    if (outcome === "on") saved(pw.onToast);
+    else if (outcome === "later") saved(pw.laterToast);
+    else if (outcome === "problem") failed(null);
+    // "blocked" and "not-ready": the row itself says what to do
+  }
+
+  const phoneHint = { loading: undefined, "not-ready": pw.rowNotReady, on: pw.rowOn, off: pw.rowOff, blocked: pw.rowBlocked }[phone.row];
+
   function pickQuiet(which: "start" | "end", time: string) {
     const next = { ...quiet, [which]: time };
     if (!validQuiet(next)) return saved(t.quietBad);
@@ -99,6 +126,20 @@ export default function Reminders() {
       if (!p.enabled) return null;
       return (
         <>
+          {phone.row !== "not-ready" ? (
+            <SwitchRow
+              divided
+              title={t.pushPerKind}
+              note={phoneOn ? undefined : pw.turnOnFirst}
+              value={phoneOn && hasChannel(p.channels, "PUSH")}
+              disabled={!phoneOn || saving[p.type]}
+              onValueChange={(on) => {
+                const channels = withChannel(p.channels, "PUSH", on);
+                void change(p.type, { channels }, { channels });
+              }}
+              testID={`pref-${p.type}-push`}
+            />
+          ) : null}
           <SwitchRow
             divided
             title={t.notifEmail}
@@ -146,6 +187,23 @@ export default function Reminders() {
         <Text variant="body-md" className="mb-3 text-pp-ink-muted">
           {t.notifIntro}
         </Text>
+
+        <Card variant="list" className="mb-3">
+          <SwitchRow
+            title={pw.rowTitle}
+            hint={phoneHint}
+            note={phone.busy ? pw.turningOn : undefined}
+            value={phoneOn}
+            disabled={phone.busy || phone.row === "loading" || phone.row === "not-ready" || phone.row === "blocked"}
+            onValueChange={(on) => void phoneSwitch(on)}
+            testID="phone-push"
+          />
+          {phone.row === "blocked" ? (
+            <View className="px-3.5 pb-3">
+              <Button variant="secondary" label={pw.openSettings} onPress={() => void Linking.openSettings()} testID="phone-push-settings" />
+            </View>
+          ) : null}
+        </Card>
 
         {daily ? (
           <Card variant="list">

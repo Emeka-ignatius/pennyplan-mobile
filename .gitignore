@@ -45,5 +45,9 @@ example
 # local env
 .env
 
+# Firebase app config for push (lib/push/CLAUDE.md): given to EAS as the GOOGLE_SERVICES_JSON file variable
+google-services.json
+GoogleService-Info.plist
+
 # jest
 coverage/

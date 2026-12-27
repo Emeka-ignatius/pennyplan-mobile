@@ -13,7 +13,7 @@ import { clearSession, getToken, getUserId } from "./session";
  * at start with `setPushUnregister(fn)`; sign-out calls it with the token still valid, and never lets it block or fail
  * signing out.
  *
- * TODO(M9, push): call `setPushUnregister(...)` from the push module (DELETE /v1/push/devices/... with the session).
+ * Push (M9, built): `lib/push` `startPush` calls `setPushUnregister(unregisterForSignOut)` (DELETE /v1/push/devices with the session).
  */
 let unregisterPush: (() => Promise<void>) | null = null;
 export function setPushUnregister(fn: (() => Promise<void>) | null): void {

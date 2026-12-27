@@ -10,13 +10,15 @@ import * as SecureStore from "expo-secure-store";
 
 import { gateFor } from "@/lib/auth/gate";
 import { getSession, resetSessionForTests, setProfile, startSession } from "@/lib/auth/session";
-import { signOut, type SignOutDeps } from "@/lib/auth/sign-out";
+import { setPushUnregister, signOut, type SignOutDeps } from "@/lib/auth/sign-out";
 import { SESSION_KEY } from "@/lib/auth/token-store";
 import { prepareSignOut } from "@/lib/offline-sync/cycle";
 import type { PennyPlanDb } from "@/lib/offline-sync/db";
 import { createDebt } from "@/lib/offline-sync/debts";
 import { createEntry, unsyncedCount } from "@/lib/offline-sync/outbox";
 import { bindOwner, ownerOf } from "@/lib/offline-sync/owner";
+import { unregisterForSignOut } from "@/lib/push/push";
+import { REGISTERED_KEY } from "@/lib/push/store";
 import { DELETE_PHRASE } from "@/lib/queries/account";
 import { openTestDiary, peek } from "@/test/diary";
 
@@ -47,7 +49,7 @@ const realSignOut: DeleteAccountDeps["signOut"] = (options) => {
     forgetGoogle: async () => void order.push("sign-out: forget google"),
     restartSync: () => void order.push("sign-out: restart sync"),
   };
-  return signOut({ ...options, deps: doors });
+  return signOut({ ...options, deps: { ...options.deps, ...doors } });
 };
 
 const deps = (): Partial<DeleteAccountDeps> => ({
@@ -106,6 +108,19 @@ describe("deleting the account", () => {
     expect(store.has(SESSION_KEY)).toBe(false);
     expect(getSession()).toEqual({ status: "signed-out" });
     expect(gateFor({ session: getSession(), version: "ok", phone: { claim: "idle", userId: null } })).toBe("signed-out");
+  });
+
+  it("push: never calls the API for a phone the account deletion already removed; only forgets it on the phone", async () => {
+    setPushUnregister(unregisterForSignOut); // as startPush does
+    store.set(REGISTERED_KEY, JSON.stringify({ userId: "user-ada", token: "ExponentPushToken[aaaaaaaaaaaaaaaaaaaa]", deviceId: "install-0001", appVersion: "1.0.0" }));
+    try {
+      await expect(deleteAccount({ db, deps: deps() })).resolves.toBe("deleted");
+    } finally {
+      setPushUnregister(null);
+    }
+    expect(requests.map((r) => `${r.method} ${r.path}`)).toEqual(["DELETE /v1/me"]);
+    expect(store.has(REGISTERED_KEY)).toBe(false);
+    expect(getSession()).toEqual({ status: "signed-out" });
   });
 
   it("never asks 'sign out with unsent work?': the work belonged to the account that is gone", async () => {
