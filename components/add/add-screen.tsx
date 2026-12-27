@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 
-import { useLang, useRecentOnPhone } from "@/components/home/hooks";
+import { useLang, useOnline, useRecentOnPhone } from "@/components/home/hooks";
 import { Button } from "@/components/ui/button";
 import { Sheet, useSheetDraft } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
@@ -14,12 +14,17 @@ import { getDb } from "@/lib/offline-sync/runtime";
 import { lastAccountQuery, useAccountList, useCategories } from "@/lib/queries/add-lists";
 import { readText, type CaptureResponse } from "@/lib/queries/capture";
 
+import { useAiConsent } from "./ai-consent";
 import { draftFromCapture, draftOnPhone, needsCard, readOnPhone, savedName, suggestedCategories, withLastAccount, withType, type AddDraft, type EntryType } from "./add-logic";
 import { ConfirmCard } from "./confirm-card";
 import { HowTabs, SheetNote, TypeToggle, type AddWay } from "./parts";
 import { PasteTab } from "./paste-tab";
+import { ReceiptTab } from "./receipt-tab";
 import { announceSaved, saveDraft } from "./save-entry";
+import { SpeakTab } from "./speak-tab";
 import { TypeTab, type Pick } from "./type-tab";
+import { useReceipt } from "./use-receipt";
+import { useSpeak } from "./use-speak";
 
 /** How long to wait for the words to be read before saving with what the phone can read itself (3G is slow). */
 export const READ_WAIT_MS = 8_000;
@@ -63,9 +68,10 @@ function withTimeout<T>(promise: Promise<T>, ms: number): { result: Promise<T>; 
 }
 
 /**
- * Quick add (the ＋): P2-AddType, P2-Income, P2-AddPaste and P2-Confirm in one sheet. Opened by the nav's ＋ and the Penny
- * Bar; `/add?type=income` opens on Received, `/add?tab=paste&text=…` on Paste alert with the words in (for the share
- * target later). `tab=speak` and `tab=receipt` are accepted and open on Type until those ways exist.
+ * Quick add (the ＋): P2-AddType, P2-Income, P2-AddSpeak, P2-AddReceipt, P2-AddPaste and P2-Confirm in one sheet. Opened by
+ * the nav's ＋ and the Penny Bar; `/add?type=income` opens on Received, `/add?tab=speak|receipt|paste` on that way, and
+ * `/add?tab=paste&text=…` on Paste alert with the words in (the share target; `from=clipboard` means the person just tapped
+ * Paste on the Penny Bar, so the new words replace a pasted draft). A voice note or receipt always lands on the Confirm Card.
  *
  * Every entry is saved through the outbox (`saveDraft` → `createEntry`), committed on the phone; the screen never sends
  * anything itself, so logging works with no signal. Closing keeps the draft (SPEC 13.1 item 9); a failed read or save keeps every word.
@@ -76,7 +82,7 @@ export function AddScreen() {
   const words = addCopy(lang);
   const toast = useToast();
   const queryClient = useQueryClient();
-  const params = useLocalSearchParams<{ type?: string; tab?: string; text?: string }>();
+  const params = useLocalSearchParams<{ type?: string; tab?: string; text?: string; from?: string }>();
   const [state, setState, clear] = useSheetDraft<QuickAdd>("quick-add", blank);
   const [reading, setReading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -85,7 +91,8 @@ export function AddScreen() {
   const accounts = useAccountList();
   const lastAccountId = useQuery(lastAccountQuery).data ?? null;
   const recentEntries = useRecentOnPhone();
-  const busy = reading || saving;
+  const online = useOnline();
+  const consent = useAiConsent(lang);
   const closing = useRef(false);
   // The sheet has gone (closed, or Back): a read still running is stopped, and nothing touches this screen's state any more.
   const gone = useRef(false);
@@ -109,14 +116,14 @@ export function AddScreen() {
         const type: EntryType = params.type === "income" ? "INCOME" : "EXPENSE";
         next = { ...next, pick: { ...next.pick, type, categoryId: next.pick.categoryId && kindOf(next.pick.categoryId) === type ? next.pick.categoryId : null } };
       }
-      // tab = type | speak | receipt | paste. Speak and Receipt open on Type until the app can record and take photos.
-      if (params.tab === "paste") next = { ...next, how: "paste", card: null };
-      else if (params.tab === "type" || params.tab === "speak" || params.tab === "receipt") next = { ...next, how: "type", card: null };
-      if (params.text && !next.pasteText) next = { ...next, pasteText: String(params.text).slice(0, 500) };
+      // tab = type | speak | receipt | paste
+      if (params.tab === "type" || params.tab === "speak" || params.tab === "receipt" || params.tab === "paste") next = { ...next, how: params.tab, card: null };
+      // Words from the share target never replace a pasted draft; words the person just pasted from the Penny Bar do.
+      if (params.text && (!next.pasteText || params.from === "clipboard")) next = { ...next, pasteText: String(params.text).slice(0, 500) };
       return next;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.type, params.tab, params.text]);
+  }, [params.type, params.tab, params.text, params.from]);
 
   const recent = useMemo(() => suggestedCategories(recentEntries.data ?? [], categories, state.pick.type), [recentEntries.data, categories, state.pick.type]);
 
@@ -142,6 +149,25 @@ export function AddScreen() {
     return { type: p.type, ...(p.categoryId ? { categoryId: p.categoryId } : {}), ...(p.accountId ? { accountId: p.accountId } : {}), ...(p.whenTouched ? { when: p.when } : {}) };
   };
 
+  /** A voice note or a receipt was read: always checked on the Confirm Card (nothing is saved before Save). */
+  const onCapture = (capture: CaptureResponse) => {
+    if (gone.current) return;
+    setProblem(null);
+    const from: AddWay = capture.channel === "RECEIPT" ? "receipt" : "speak";
+    const heard = from === "speak" ? (capture.transcript ?? "").trim() : "";
+    let draft = draftFromCapture(capture, heard, picked());
+    if (state.pick.whenTouched) draft = { ...draft, when: state.pick.when };
+    patch({ card: withLastAccount(draft, lastAccountId, accounts), cardFrom: from });
+  };
+  const typeInstead = () => {
+    setProblem(null);
+    patch({ how: "type" });
+  };
+  const speak = useSpeak({ lang, online, ensureConsent: consent.ensure, onCapture });
+  const receipt = useReceipt({ lang, online, ensureConsent: consent.ensure, onCapture });
+  const capturing = speak.phase !== "idle" || receipt.phase !== "idle";
+  const busy = reading || saving || capturing;
+
   async function save(draft: AddDraft) {
     if (saving) return;
     if (draft.amountKobo === null) return setProblem(copy.noAmount);
@@ -163,7 +189,7 @@ export function AddScreen() {
     }
   }
 
-  async function read(from: AddWay) {
+  async function read(from: "type" | "paste") {
     if (busy) return;
     const text = (from === "type" ? state.text : state.pasteText).trim();
     const onPhone = readOnPhone(text);
@@ -239,8 +265,18 @@ export function AddScreen() {
         ) : (
           <View>
             <TypeToggle value={state.pick.type} onChange={setType} labels={{ spent: copy.spent, received: copy.received }} groupLabel={words.typeGroup} />
-            <HowTabs value={state.how} onChange={(how) => { setProblem(null); patch({ how }); }} labels={{ type: copy.tabType, paste: words.tabPaste }} groupLabel={words.howGroup} />
-            {state.how === "type" ? (
+            <HowTabs
+              value={state.how}
+              onChange={(how) => { setProblem(null); patch({ how }); }}
+              labels={{ type: copy.tabType, speak: copy.speakLabel, receipt: copy.tabReceipt, paste: words.tabPaste }}
+              groupLabel={words.howGroup}
+              disabled={capturing}
+            />
+            {state.how === "speak" ? (
+              <SpeakTab phase={speak.phase} seconds={speak.seconds} problem={speak.problem} consent={consent.card} onToggle={speak.toggle} onCancel={() => void speak.cancel()} onTypeInstead={typeInstead} lang={lang} />
+            ) : state.how === "receipt" ? (
+              <ReceiptTab phase={receipt.phase} problem={receipt.problem} preview={receipt.preview} consent={consent.card} onTake={receipt.take} onChoose={receipt.choose} onTypeInstead={typeInstead} lang={lang} />
+            ) : state.how === "type" ? (
               <TypeTab
                 text={state.text}
                 onText={(text) => patch({ text })}
@@ -260,7 +296,7 @@ export function AddScreen() {
           </View>
         )}
         {problem ? <SheetNote testID="add-problem">{problem}</SheetNote> : null}
-        {!state.card ? (
+        {!state.card && (state.how === "type" || state.how === "paste") ? (
           state.how === "type" ? (
             <Button label={copy.save} busyLabel={reading ? copy.quickBusy : copy.saving} busy={busy} onPress={() => void read("type")} className="mt-2.5" testID="add-save" />
           ) : (

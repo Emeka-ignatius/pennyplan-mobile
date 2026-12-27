@@ -12,6 +12,7 @@ import { TextField } from "@/components/ui/text-field";
 import { homeCopy } from "@/lib/messages/copy";
 import type { Lang } from "@/lib/messages/messages";
 import { addCopy } from "@/lib/messages-native/add-copy";
+import { captureCopy } from "@/lib/messages-native/capture-copy";
 import { formatNaira } from "@/lib/money";
 import type { AccountInfo, CategoryInfo } from "@/lib/queries/add-lists";
 import { colour } from "@/theme/colors";
@@ -54,7 +55,7 @@ export function ConfirmCard({ draft, onChange, onSave, onEdit, onUndo, saving, c
     <View testID="confirm-card">
       {draft.heard ? (
         <Text variant="body-sm" className="mb-2 text-pp-ink-muted" numberOfLines={3} testID="confirm-heard">
-          {words.weRead(draft.heard)}
+          {draft.source === "VOICE" ? captureCopy(lang).weHeard(draft.heard) : words.weRead(draft.heard)}
         </Text>
       ) : null}
       {draft.offline ? <SheetNote testID="confirm-offline">{copy.offlineDraft}</SheetNote> : null}

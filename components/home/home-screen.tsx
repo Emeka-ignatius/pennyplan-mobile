@@ -9,7 +9,9 @@ import { noticeSent } from "@/components/add/save-entry";
 import { useToast } from "@/components/ui/toast";
 import { Text } from "@/components/ui/text";
 import { usePhone } from "@/lib/auth/phone";
+import { readClipboard } from "@/lib/capture/clipboard";
 import { homeCopy } from "@/lib/messages/copy";
+import { captureCopy } from "@/lib/messages-native/capture-copy";
 import { getDb } from "@/lib/offline-sync/runtime";
 import { keys } from "@/lib/query/keys";
 import { useAccountNames, useCategoryNames } from "@/lib/queries/lookups";
@@ -49,6 +51,13 @@ export function HomeScreen() {
   const [now, setNow] = useState(() => new Date());
   const today = useTodayOnPhone(dayKey(now));
   useSavedStore();
+
+  /** The Penny Bar's Paste: the clipboard is read only now, on the tap. Words open Paste alert, to be checked before saving. */
+  const pasteFromClipboard = async () => {
+    const pasted = await readClipboard();
+    if (pasted.kind === "text") return router.push({ pathname: "/add", params: { tab: "paste", text: pasted.text, from: "clipboard" } });
+    toast.show({ message: pasted.kind === "empty" ? captureCopy(lang).pasteEmpty : copy.pasteBlocked });
+  };
 
   // Back on Home (from quick add, Activity, the background): read the diary again, and move "today" on after midnight.
   useFocusEffect(
@@ -106,7 +115,7 @@ export function HomeScreen() {
         <SafeToSpendCard safe={safe.data} budgets={budgets.data} loading={safe.isPending} notCountedKobo={notCounted} wasKobo={wasKobo} onOpenBudgets={() => router.navigate("/budgets")} onSetLimit={() => router.navigate({ pathname: "/budgets", params: { budget: "new" } })} lang={lang} />
 
         <View ref={pennyBarRef} collapsable={false}>
-          <PennyBar onOpen={() => router.push("/add")} lang={lang} />
+          <PennyBar onOpen={() => router.push("/add")} onSpeak={() => router.push({ pathname: "/add", params: { tab: "speak" } })} onPaste={() => void pasteFromClipboard()} lang={lang} />
         </View>
 
         <TodayList entries={entries} loading={today.isPending} nameOf={nameOf} accountName={accountName} justAddedId={justSaved} onSeeAll={() => router.navigate("/activity")} onOpenEntry={openEntry} lang={lang} now={now} />

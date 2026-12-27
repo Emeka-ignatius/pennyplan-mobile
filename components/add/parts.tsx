@@ -8,12 +8,8 @@ import type { CategoryInfo } from "@/lib/queries/add-lists";
 
 import type { EntryType } from "./add-logic";
 
-/**
- * The ways to add, in the order of DESIGN.md "Quick-add sheet": Type · Speak · Receipt · Paste alert. Speak and Receipt
- * join this list when the app has the native microphone and camera/picker modules (blocked, see the report); until then
- * a tab that cannot work is not shown.
- */
-export const ADD_WAYS = ["type", "paste"] as const;
+/** The ways to add, in the order of DESIGN.md "Quick-add sheet" and P2-AddSpeak: Type · Speak · Receipt · Paste alert. */
+export const ADD_WAYS = ["type", "speak", "receipt", "paste"] as const;
 export type AddWay = (typeof ADD_WAYS)[number];
 
 /** Spent / Received, the two 48 px buttons at the top of the sheet (expense first, DESIGN.md). */
@@ -45,7 +41,7 @@ export const TypeToggle = memo(function TypeToggle({ value, onChange, labels, gr
 });
 
 /** The large segmented buttons for how to add (DESIGN.md): the chosen one is white on the sunken track. */
-export const HowTabs = memo(function HowTabs({ value, onChange, labels, groupLabel }: { value: AddWay; onChange: (w: AddWay) => void; labels: Record<AddWay, string>; groupLabel: string }) {
+export const HowTabs = memo(function HowTabs({ value, onChange, labels, groupLabel, disabled = false }: { value: AddWay; onChange: (w: AddWay) => void; labels: Record<AddWay, string>; groupLabel: string; disabled?: boolean }) {
   return (
     <View accessibilityRole="tablist" accessibilityLabel={groupLabel} className="mt-2 flex-row gap-0.5 rounded-pp-lg bg-pp-sunken p-1">
       {ADD_WAYS.map((w) => {
@@ -54,11 +50,12 @@ export const HowTabs = memo(function HowTabs({ value, onChange, labels, groupLab
           <Pressable
             key={w}
             onPress={() => onChange(w)}
+            disabled={disabled}
             accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
+            accessibilityState={{ selected: on, disabled }}
             accessibilityLabel={labels[w]}
             testID={`add-how-${w}`}
-            className={`h-touch flex-1 items-center justify-center rounded-pp-md px-2 ${on ? "border border-pp-outline bg-pp-surface" : ""}`}
+            className={`h-touch grow items-center justify-center rounded-pp-md px-2 ${on ? "border border-pp-outline bg-pp-surface" : ""}`}
           >
             <Text variant="label-md" className={on ? "text-pp-ink" : "text-pp-ink-muted"} numberOfLines={1}>
               {labels[w]}
