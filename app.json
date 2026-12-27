@@ -2,6 +2,7 @@
   "expo": {
     "name": "PennyPlan",
     "slug": "pennyplan",
+    "owner": "fuscoigs-team",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -55,6 +56,11 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "781c21f9-4411-4b6e-a2b1-98e57e1db93a"
+      }
     }
   }
 }
