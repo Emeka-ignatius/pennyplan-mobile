@@ -1,9 +1,11 @@
 // Home (Main.dc.html, P2-Saved, P2-SavedOffline): normal, loading, offline and problem states, rendered with the real
 // queries against a fake API, and today's entries from a real SQLite diary.
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { __clipboard, getStringAsync } from "@/__mocks__/expo-clipboard";
 
 import { __resetSavedStore, noteSaved } from "@/components/home/saved-store";
 import { homeCopyEnglish } from "@/lib/messages/copy";
+import { captureCopyEnglish } from "@/lib/messages-native/capture-copy";
 import { homeNativeCopyEnglish } from "@/lib/messages-native/home-copy";
 import type { PennyPlanDb } from "@/lib/offline-sync/db";
 import { createEntry } from "@/lib/offline-sync/outbox";
@@ -162,5 +164,35 @@ describe("Home", () => {
     await waitFor(() => expect(screen.getByTestId("safe-amount").props.children).toBe("₦1,700"));
     expect(screen.getByTestId("safe-was").props.children).toBe(homeNativeCopyEnglish.wasBefore("₦3,200"));
     expect(screen.getByText(homeCopyEnglish.leftFor("₦8,100", "WEEK", 3))).toBeTruthy();
+  });
+});
+
+describe("Home: the Penny Bar's mic and Paste", () => {
+  it("the mic opens quick add on Speak", async () => {
+    goodDay(mockApi);
+    await render(wrap(<Home />));
+    await fireEvent.press(await screen.findByTestId("penny-bar-mic"));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: "/add", params: { tab: "speak" } });
+  });
+
+  it("Paste reads the clipboard only on the tap and opens Paste alert with the words", async () => {
+    goodDay(mockApi);
+    __clipboard.text = "GTBank Debit Amt: NGN4,500.00";
+    (getStringAsync as jest.Mock).mockClear();
+    await render(wrap(<Home />));
+    await screen.findByTestId("penny-bar-paste");
+    expect(getStringAsync).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId("penny-bar-paste"));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith({ pathname: "/add", params: { tab: "paste", text: "GTBank Debit Amt: NGN4,500.00", from: "clipboard" } }));
+    expect(getStringAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("an empty clipboard: a calm toast, and quick add is not opened", async () => {
+    goodDay(mockApi);
+    __clipboard.text = "";
+    await render(wrap(<Home />));
+    await fireEvent.press(await screen.findByTestId("penny-bar-paste"));
+    expect(await screen.findByText(captureCopyEnglish.pasteEmpty)).toBeTruthy();
+    expect(mockPush).not.toHaveBeenCalled();
   });
 });

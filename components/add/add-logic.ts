@@ -72,7 +72,7 @@ export function readOnPhone(text: string): { amountKobo: number | null; words: s
 }
 
 // ---- The card -------------------------------------------------------------------------------------------------------
-/** Everything about the entry being added. Typing, pasting (and later speaking and receipts) all fill this same card. */
+/** Everything about the entry being added. Typing, pasting, speaking and receipts all fill this same card. */
 export interface AddDraft {
   type: EntryType;
   amountKobo: number | null;
@@ -91,7 +91,7 @@ export interface AddDraft {
   offline: boolean;
   /** the words the card was read from ("We read: …") */
   heard: string | null;
-  source: "MANUAL" | "ALERT";
+  source: "MANUAL" | "ALERT" | "VOICE" | "RECEIPT";
 }
 
 export const blankDraft = (type: EntryType = "EXPENSE"): AddDraft => ({
@@ -111,6 +111,9 @@ export const blankDraft = (type: EntryType = "EXPENSE"): AddDraft => ({
   source: "MANUAL",
 });
 
+/** Where a reading came from, as the entry records it: a bank alert, a voice note, a receipt, or typed. */
+export const sourceOf = (channel: CaptureResponse["channel"]): AddDraft["source"] => (channel === "ALERT" || channel === "VOICE" || channel === "RECEIPT" ? channel : "MANUAL");
+
 /** The API's reading of words as a card. `picked` holds what the person already chose on the sheet, which always wins. */
 export function draftFromCapture(capture: CaptureResponse, heard: string, picked: Partial<Pick<AddDraft, "categoryId" | "accountId" | "type">> = {}, now: Date = new Date()): AddDraft {
   const d = capture.draft;
@@ -128,7 +131,7 @@ export function draftFromCapture(capture: CaptureResponse, heard: string, picked
     reasons: d.reasons,
     offline: false,
     heard,
-    source: capture.channel === "ALERT" ? "ALERT" : "MANUAL",
+    source: sourceOf(capture.channel),
   };
 }
 
