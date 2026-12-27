@@ -11,7 +11,7 @@ import { ToastProvider } from "@/components/ui/toast";
 import type { PennyPlanDb } from "@/lib/offline-sync/db";
 import { openTestDiary } from "@/test/diary";
 
-import { fakeApi, goodDay, ME } from "./home-harness";
+import { fakeApi, goodDay, ME, type Handler } from "./home-harness";
 
 const mockApi = fakeApi();
 const mockDiary: { db: PennyPlanDb | null } = { db: null };
@@ -33,6 +33,9 @@ jest.mock("expo-sqlite/kv-store", () => {
 /* eslint-disable import/first */
 import TabsLayout from "@/app/(app)/(tabs)/_layout";
 import BusinessTabsLayout from "@/app/(app)/business/(tabs)/_layout";
+import { BusinessHome } from "@/components/business/business-home";
+import { businessCopy } from "@/lib/messages/business-copy";
+import { businessNativeCopyEnglish as W } from "@/lib/messages-native/business-copy";
 /* eslint-enable import/first */
 
 const BUSINESS = { name: "Ike's Kitchen", startedOn: "2026-11-01", openingCashKobo: null, paused: false, createdAt: "2026-11-01T08:00:00.000Z" };
@@ -150,5 +153,113 @@ describe("layouts", () => {
     const r = await open("/business");
     expect(await screen.findByText("personal home", {}, { timeout: 5000 })).toBeTruthy();
     expect(r.getPathname()).toBe("/home");
+  });
+});
+
+describe("a paused business (owner decision: business only stays on the business side)", () => {
+  // The real business Home behind the real business tabs, so turning it back on shows the Home itself.
+  const realRoutes = { ...routes, "(app)/business/(tabs)/index": BusinessHome, "(app)/business/settings": page("business settings") };
+  const PAUSED = { ...BUSINESS, paused: true };
+  async function openReal(initialUrl: string) {
+    const r = await renderRouter(realRoutes, { initialUrl });
+    jest.useRealTimers();
+    return r;
+  }
+  /** PATCH /v1/business answers with the change applied, and GET /v1/business follows it. */
+  function patchable(answer?: Handler) {
+    let current: Record<string, unknown> = { ...PAUSED };
+    mockApi.routes["GET /v1/business"] = () => ({ status: 200, body: current });
+    mockApi.routes["PATCH /v1/business"] = (body) => {
+      if (answer) return answer(body);
+      current = { ...current, ...(body as object) };
+      return { status: 200, body: current };
+    };
+  }
+
+  it("business only: stays on the business side and sees the paused screen, no bar, no switch (never the personal Home)", async () => {
+    person("BUSINESS", PAUSED);
+    const r = await openReal("/home");
+    expect(await screen.findByTestId("biz-paused-only", {}, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getByText(W.pausedOnlyTitle)).toBeTruthy();
+    expect(screen.getByText(W.pausedOnlyBody)).toBeTruthy();
+    expect(r.getPathname()).toBe("/business");
+    expect(screen.queryByText("personal home")).toBeNull();
+    expect(navKeys()).toEqual([]);
+    expect(screen.queryByTestId("nav-add")).toBeNull();
+    expect(screen.queryByTestId("mode-switch")).toBeNull();
+  });
+
+  it("'Turn it back on' turns it on (paused: false only) and the business Home and its bar come back", async () => {
+    person("BUSINESS", PAUSED);
+    patchable();
+    const r = await openReal("/business");
+    await act(async () => fireEvent.press(await screen.findByTestId("biz-paused-turn-on", {}, { timeout: 5000 })));
+    // the business Home is back (its figures read the diary; under the test router they may still be loading, which is still the Home)
+    await waitFor(() => expect(screen.queryByTestId("biz-paused-only")).toBeNull(), { timeout: 5000 });
+    expect(screen.queryByTestId("biz-home") ?? screen.queryByTestId("biz-loading")).toBeTruthy();
+    expect(screen.queryByTestId("biz-paused")).toBeNull();
+    expect(mockApi.called("PATCH /v1/business").map((c) => c.body)).toEqual([{ paused: false }]);
+    expect(navKeys()).toEqual(["nav-home", "nav-activity", "nav-report", "nav-settings"]);
+    expect(await screen.findByText(businessCopy.turnedOnAgain)).toBeTruthy();
+    expect(r.getPathname()).toBe("/business");
+  });
+
+  it("while it turns on, the button says so and cannot be pressed again", async () => {
+    person("BUSINESS", PAUSED);
+    let finish: () => void = () => undefined;
+    patchable(() => new Promise((resolve) => (finish = () => resolve({ status: 500, body: { code: "INTERNAL" } }))));
+    await openReal("/business");
+    await act(async () => fireEvent.press(await screen.findByTestId("biz-paused-turn-on", {}, { timeout: 5000 })));
+    const button = await screen.findByLabelText(W.pausedOnlyTurningOn);
+    expect(button.props.accessibilityState).toMatchObject({ busy: true, disabled: true });
+    expect(screen.getByTestId("biz-paused-only-settings").props.accessibilityState).toMatchObject({ disabled: true });
+    await act(async () => fireEvent.press(button));
+    expect(mockApi.called("PATCH /v1/business")).toHaveLength(1);
+    await act(async () => finish());
+    expect(await screen.findByLabelText(W.pausedOnlyTurnOn)).toBeTruthy();
+  });
+
+  it("a press that does not go through keeps them on the paused screen with calm words, and they can try again", async () => {
+    person("BUSINESS", PAUSED);
+    let reply: { status: number; body?: unknown } | "offline" = { status: 500, body: { code: "INTERNAL" } };
+    patchable(() => reply);
+    await openReal("/business");
+    await act(async () => fireEvent.press(await screen.findByTestId("biz-paused-turn-on", {}, { timeout: 5000 })));
+    expect(await screen.findByTestId("biz-paused-problem")).toBeTruthy();
+    expect(screen.getByTestId("biz-paused-only")).toBeTruthy();
+    expect(screen.queryByTestId("biz-home")).toBeNull();
+    expect(navKeys()).toEqual([]);
+    // no signal: says it needs the internet, never an alarm
+    reply = "offline";
+    await act(async () => fireEvent.press(screen.getByTestId("biz-paused-turn-on")));
+    expect(await screen.findByText(W.pausedOnlyNeedsSignal)).toBeTruthy();
+    expect(screen.getByTestId("biz-paused-only")).toBeTruthy();
+    expect(mockApi.called("PATCH /v1/business")).toHaveLength(2);
+  });
+
+  it("the second button opens the business settings", async () => {
+    person("BUSINESS", PAUSED);
+    const r = await openReal("/business");
+    await act(async () => fireEvent.press(await screen.findByTestId("biz-paused-only-settings", {}, { timeout: 5000 })));
+    expect(await screen.findByText("business settings")).toBeTruthy();
+    expect(r.getPathname()).toBe("/business/settings");
+  });
+
+  it("both, paused: still the personal side, as before (no switch, the personal bar)", async () => {
+    person("BOTH", PAUSED);
+    const r = await openReal("/home");
+    expect(await screen.findByText("personal home", {}, { timeout: 5000 })).toBeTruthy();
+    await waitFor(() => expect(mockApi.called("GET /v1/business").length).toBeGreaterThan(0));
+    expect(r.getPathname()).toBe("/home");
+    expect(screen.queryByTestId("mode-switch")).toBeNull();
+    expect(screen.queryByTestId("biz-paused-only")).toBeNull();
+    expect(navKeys()).toEqual(["nav-home", "nav-activity", "nav-insights", "nav-budgets"]);
+  });
+
+  it("both, paused, opening a business screen: the old note pointing to Settings, not the business-only screen", async () => {
+    person("BOTH", PAUSED);
+    await openReal("/business");
+    expect(await screen.findByTestId("biz-paused", {}, { timeout: 5000 })).toBeTruthy();
+    expect(screen.queryByTestId("biz-paused-only")).toBeNull();
   });
 });

@@ -43,7 +43,8 @@ export function businessNavTarget(key: NavKey): string {
 /**
  * The frame around the business screens: the AppHeader (the Personal | Business switch on the business Home for someone with both,
  * as the web puts it on the two Homes; otherwise the PennyPlan mark) and the business BottomNav, whose ＋ adds to the business. Someone with no business
- * (turned off on another phone, or never made) is sent to the personal Home, as the web does.
+ * (turned off on another phone, or never made) is sent to the personal Home, as the web does. A business-only person whose business
+ * is turned off stays here on the paused screen, with no bottom bar (see `pausedOnly`).
  */
 export function BusinessTabs() {
   const insets = useSafeAreaInsets();
@@ -55,6 +56,9 @@ export function BusinessTabs() {
 
   if (my.status === "off") return <Redirect href="/home" />;
   const only = side === "business-only";
+  // A business-only person with the business turned off: every tab shows the same "Your business is paused" screen and the ＋ has
+  // nothing to add to, so the bar is left out until it is back on. Settings stays one tap away (the avatar, and the screen's button).
+  const pausedOnly = only && my.status === "paused";
 
   return (
     <View className="flex-1 bg-pp-canvas">
@@ -71,6 +75,7 @@ export function BusinessTabs() {
       <Tabs
         screenOptions={{ headerShown: false }}
         tabBar={({ state }) => {
+          if (pausedOnly) return null;
           const route = state.routes[state.index]?.name;
           return (
             <BottomNav
