@@ -5,9 +5,9 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
  *
  * Android App Links (sign-in by email): the emailed link `${EXPO_PUBLIC_WEB_URL}/sign-in/confirm?token=…` opens the app
  * instead of the browser. `autoVerify` makes Android check the website's `/.well-known/assetlinks.json` (web task W1),
- * which must name `ng.com.pennyplan.app` and the SHA-256 of every signing key. The domain is read from the environment
- * because it is not confirmed yet: never hard-code it. With no EXPO_PUBLIC_WEB_URL, no link filter is added (the email
- * link then opens the website).
+ * which must name `ng.com.pennyplan.app` and the SHA-256 of every signing key. The domain (confirmed 26 Dec 2026:
+ * https://www.pennyplan.com.ng) is set per build profile in eas.json and in .env; it is read from the environment so a
+ * test build can point elsewhere. With no EXPO_PUBLIC_WEB_URL, no link filter is added (the email link then opens the website).
  */
 export function appLinkHost(webUrl: string | undefined): string | null {
   if (!webUrl?.trim()) return null;
