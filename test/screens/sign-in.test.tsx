@@ -20,6 +20,9 @@ jest.mock("@/lib/auth/sign-in", () => ({
   sendEmailLink: (...a: unknown[]) => mockSend(...a),
 }));
 
+let mockReduced = false;
+jest.mock("@/lib/shell/reduced-motion", () => ({ usePrefersReducedMotion: () => mockReduced }));
+
 // eslint-disable-next-line import/first
 import SignIn from "@/app/(auth)/sign-in/index";
 
@@ -31,6 +34,7 @@ const wrap = (ui: ReactElement) => (
 );
 
 beforeEach(() => {
+  mockReduced = false;
   mockPush.mockClear();
   mockGoogle.mockReset();
   mockSend.mockReset();
@@ -94,5 +98,38 @@ describe("sign in", () => {
     await fireEvent.changeText(screen.getByTestId("sign-in-email"), " ada@example.com ");
     await fireEvent.press(screen.getByTestId("sign-in-send"));
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith({ pathname: "/sign-in/check-email", params: { email: "ada@example.com" } }));
+  });
+
+  it("draws every part in the artboard's order: picture, headline, lead, Google, or, email, link button, trust line, terms", async () => {
+    await render(wrap(<SignIn />));
+    const [a, b] = signInCopy.previewSpends;
+    const order = [
+      a.label,
+      b.label,
+      signInCopy.previewSafeAmount,
+      signInCopy.headline,
+      authCopyEnglish.signInLead,
+      signInCopy.google,
+      signInCopy.emailLabel,
+      signInCopy.sendLink,
+      signInCopy.trust,
+      signInCopy.agreeLead,
+    ];
+    const tree = JSON.stringify(screen.toJSON());
+    const at = order.map((words) => tree.indexOf(JSON.stringify(words).slice(1, -1)));
+    for (const i of at) expect(i).toBeGreaterThan(-1);
+    expect([...at].sort((x, y) => x - y)).toEqual(at);
+    expect(screen.getByTestId("sign-in-trust")).toBeTruthy();
+    expect(screen.getByText(signInCopy.or, { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it("keeps every part (and the picture) with reduced motion", async () => {
+    mockReduced = true;
+    await render(wrap(<SignIn />));
+    expect(screen.getByText(signInCopy.previewSafeAmount, { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId("sign-in-google")).toBeTruthy();
+    expect(screen.getByTestId("sign-in-email")).toBeTruthy();
+    expect(screen.getByTestId("sign-in-send")).toBeTruthy();
+    expect(screen.getByText(signInCopy.trust)).toBeTruthy();
   });
 });
