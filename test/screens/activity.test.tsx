@@ -237,6 +237,27 @@ describe("Activity: search and filters", () => {
     expect(screen.getByText(words.filtersChipCount(3))).toBeTruthy();
   });
 
+  it("Pick dates: From and To in Android's date dialog (today or earlier), counted live, then applied and named", async () => {
+    await seed();
+    await render(wrap(<Activity />));
+    await screen.findByText("Rice");
+    await fireEvent.press(screen.getByTestId("filters-open"));
+    await fireEvent.press(await screen.findByTestId("filters-period-DATES"));
+    expect(screen.getByText(words.showEntries(4))).toBeTruthy(); // no day yet: nothing filtered
+    await fireEvent.press(screen.getByTestId("filters-from"));
+    expect(dayKey(lastDialog()!.maximumDate!)).toBe(todayKey());
+    await chooseDay(todayKey(-1));
+    await fireEvent.press(screen.getByTestId("filters-to"));
+    expect(dayKey(lastDialog()!.minimumDate!)).toBe(todayKey(-1));
+    await chooseDay(todayKey(-1));
+    expect(screen.getByText(words.showEntries(2))).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("filters-apply"));
+    await waitFor(() => expect(screen.queryByText("Rice")).toBeNull());
+    expect(screen.getByText("Chioma")).toBeTruthy();
+    expect(screen.getByText("Keke to market")).toBeTruthy();
+    expect(screen.getByText(words.filtersChipCount(1))).toBeTruthy();
+  });
+
   it("a link from Insights opens it already filtered", async () => {
     mockParams = { period: "TODAY", type: "EXPENSE", category: "cat_food" };
     await seed();

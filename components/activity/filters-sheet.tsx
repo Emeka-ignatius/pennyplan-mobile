@@ -3,7 +3,10 @@ import { ScrollView, View } from "react-native";
 
 import { visualFor } from "@/components/pp/category-tile";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
+import { DateField } from "@/components/ui/date-field";
+import { todayKey } from "@/components/ui/date-time";
 import { Sheet } from "@/components/ui/sheet";
 import { Text } from "@/components/ui/text";
 import { homeCopy } from "@/lib/messages/copy";
@@ -11,7 +14,7 @@ import type { Lang } from "@/lib/messages/messages";
 import { activityCopy } from "@/lib/messages-native/activity-copy";
 
 import { NO_FILTERS, toggle, type Filters, type Period, type TypeFilter } from "./filters";
-import { periodWords } from "./format";
+import { periodWords, shortDayLabel } from "./format";
 import { Segmented } from "./segmented";
 
 /**
@@ -19,7 +22,8 @@ import { Segmented } from "./segmented";
  * inside the sheet; "Show N entries" applies them (the number is worked out live) and "Clear all" starts again. The
  * search words are kept as they are. Closing the sheet without "Show" changes nothing.
  *
- * "Pick dates" is not offered yet: the app has no date picker (reported to the lead).
+ * "Pick dates" (beside All time / Today / This week / This month) shows two days, From and To, each picked in Android's own
+ * date dialog: today or earlier, and From never after To. Either can be left empty or cleared.
  */
 export interface FiltersSheetProps {
   open: boolean;
@@ -59,6 +63,7 @@ function FiltersForm({ filters, categories, channels, countFor, onApply, lang }:
   const [draft, setDraft] = useState<Filters>(filters);
   const count = countFor(draft);
   const periods = periodWords(copy);
+  const today = todayKey();
 
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-4 pb-1">
@@ -78,10 +83,37 @@ function FiltersForm({ filters, categories, channels, countFor, onApply, lang }:
 
       <Section title={words.periodLabel}>
         <View className="flex-row flex-wrap gap-x-2 gap-y-3 py-1.5">
-          {(["ALL", "TODAY", "WEEK", "MONTH"] as Period[]).map((p) => (
+          {(["ALL", "TODAY", "WEEK", "MONTH"] as Exclude<Period, "DATES">[]).map((p) => (
             <Chip key={p} label={periods[p]} selected={draft.period === p} onPress={() => setDraft((d) => ({ ...d, period: p }))} testID={`filters-period-${p}`} />
           ))}
+          <Chip label={words.pickDates} selected={draft.period === "DATES"} onPress={() => setDraft((d) => ({ ...d, period: "DATES" }))} testID="filters-period-DATES" />
         </View>
+        {draft.period === "DATES" ? (
+          <Card variant="list">
+            <DateField
+              label={words.datesFrom}
+              value={draft.from ?? null}
+              valueLabel={draft.from ? shortDayLabel(draft.from, words) : null}
+              placeholder={words.pickDay}
+              max={draft.to ?? today}
+              onChange={(from) => setDraft((d) => ({ ...d, from }))}
+              clear={{ label: words.dayClear, onPress: () => setDraft((d) => ({ ...d, from: null })) }}
+              testID="filters-from"
+            />
+            <DateField
+              label={words.datesTo}
+              value={draft.to ?? null}
+              valueLabel={draft.to ? shortDayLabel(draft.to, words) : null}
+              placeholder={words.pickDay}
+              min={draft.from ?? null}
+              max={today}
+              onChange={(to) => setDraft((d) => ({ ...d, to }))}
+              clear={{ label: words.dayClear, onPress: () => setDraft((d) => ({ ...d, to: null })) }}
+              divided
+              testID="filters-to"
+            />
+          </Card>
+        ) : null}
       </Section>
 
       {categories.length > 0 ? (

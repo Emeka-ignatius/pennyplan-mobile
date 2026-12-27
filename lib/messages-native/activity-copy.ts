@@ -76,6 +76,14 @@ export interface ActivityCopy {
   filtersGroup: string;
   /** the trust line on the detail sheet and the empty diary (the web's onboarding line, which has no Pidgin yet) */
   trustLine: string;
+  /** filters sheet, "Pick dates": the chip, the two days, the empty day, and the range in the summary ("20 Dec – 26 Dec") */
+  pickDates: string;
+  datesFrom: string;
+  datesTo: string;
+  pickDay: string;
+  /** takes one of the two days away */
+  dayClear: string;
+  datesRange: (from: string | null, to: string | null) => string;
 }
 
 const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
@@ -132,6 +140,12 @@ const EN: ActivityCopy = {
   readProblemBody: "They are safe on this phone. Please try again.",
   filtersGroup: "Filters",
   trustLine: "Only you can see your entries.",
+  pickDates: "Pick dates",
+  datesFrom: "From",
+  datesTo: "To",
+  pickDay: "Pick a day",
+  dayClear: "Clear",
+  datesRange: (from, to) => (from && to ? (from === to ? from : `${from} – ${to}`) : from ? `From ${from}` : to ? `Up to ${to}` : "Pick dates"),
 };
 
 const PCM: ActivityCopy = {
@@ -185,6 +199,12 @@ const PCM: ActivityCopy = {
   readProblemBody: "Dem dey safe for this phone. Abeg try again.",
   filtersGroup: "Filters",
   trustLine: "Na only you fit see your entries.",
+  pickDates: "Choose dates",
+  datesFrom: "From",
+  datesTo: "Reach",
+  pickDay: "Choose day",
+  dayClear: "Comot am",
+  datesRange: (from, to) => (from && to ? (from === to ? from : `${from} – ${to}`) : from ? `From ${from}` : to ? `Reach ${to}` : "Choose dates"),
 };
 
 export const activityCopyEnglish: ActivityCopy = EN;
