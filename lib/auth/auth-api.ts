@@ -43,6 +43,7 @@ async function send(path: string, init: { method: "GET" | "POST"; body?: unknown
       headers,
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
       cache: "no-store",
+      credentials: "omit", // never a cookie: see lib/api/index.ts
     });
   } catch {
     return null; // never reached the server: no signal

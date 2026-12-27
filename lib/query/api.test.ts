@@ -58,6 +58,8 @@ describe("what every call sends", () => {
     expect(seen).toHaveLength(1);
     expect(seen[0].url).toBe("https://api.test/v1/me");
     expect(seen[0].headers.get(SIGNUP_SOURCE_HEADER)).toBe("android-app");
+    // Never a cookie: Expo's fetch sends stored cookies unless told "omit", and a cookie makes Better Auth demand an Origin (403).
+    expect(seen[0].credentials).toBe("omit");
   });
 
   it("works when fetch answers with a Response that is not the global class (Expo's fetch on a real phone)", async () => {

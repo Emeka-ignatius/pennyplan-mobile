@@ -25,7 +25,7 @@ export async function apiUpload<T>(path: `/v1/${string}`, form: FormData): Promi
   const headers: Record<string, string> = { Accept: "application/json", [SIGNUP_SOURCE_HEADER]: SIGNUP_SOURCE, ...auth };
   let response: Response;
   try {
-    response = await globalThis.fetch(`${apiBaseUrl()}${path}`, { method: "POST", body: form, headers, cache: "no-store" });
+    response = await globalThis.fetch(`${apiBaseUrl()}${path}`, { method: "POST", body: form, headers, cache: "no-store", credentials: "omit" });
   } catch {
     throw new ApiProblem({ status: 0, offline: true });
   }

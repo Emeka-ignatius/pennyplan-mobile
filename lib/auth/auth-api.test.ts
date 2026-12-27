@@ -70,6 +70,16 @@ describe("the sign-in doors", () => {
     expect(JSON.parse(String(seen[0].init.body))).toEqual({ provider: "google", idToken: { token: "google-id-token" } });
   });
 
+  it("never sends a cookie from any door (a leftover cookie made Better Auth refuse sign-in with 403, found on device Dec 2026)", async () => {
+    answer(() => json({ status: true }, 200, { "set-auth-token": SIGNED }));
+    await requestEmailLink("ada@example.com");
+    await signInWithGoogleIdToken("google-id-token");
+    await verifyEmailLink("link-token");
+    await endServerSession(SIGNED);
+    expect(seen).toHaveLength(4);
+    for (const call of seen) expect(call.init.credentials).toBe("omit");
+  });
+
   it("signs out on the server with the Bearer header", async () => {
     answer(() => json({ success: true }));
     expect(await endServerSession(SIGNED)).toBe("ended");

@@ -22,6 +22,7 @@ Signs a person in (Google through Android's own account sheet, or a one-time ema
 - A `needs-signin` sync outcome ends the session like a 401. After signing in again, the sync starts again (the root layout's `useSignedInWork`).
 - Sign-out order (`sign-out.ts`): stop sync triggers → `prepareSignOut(db)` → if unsent > 0, confirm with the number ("stay" restarts the sync) → push unregister hook (M9) → POST `/v1/auth/sign-out` with the Bearer header (offline is fine) → forget the Google account → delete the token LAST. NEVER `clearLocalData` on sign-out.
 - Version check on every start, signed in or not (`lib/queries/app-version.ts`): "required" blocks with Update required (the outbox untouched); "available" is one soft toast; a failure or no signal lets the app open.
+- **No cookies, ever.** Every request sends `credentials: "omit"` (`lib/api/index.ts`, `auth-api.ts`, `lib/query/upload.ts`, `lib/query/download.ts`). Expo's fetch defaults to `"include"` and keeps cookies from Better Auth's answers; a request that carries one makes Better Auth demand an `Origin` the app does not send (403 `MISSING_OR_NULL_ORIGIN`).
 
 ## Never
 - Never log, print, toast or send the token anywhere but the `Authorization` header and `/v1/auth/sign-out`.
@@ -46,6 +47,7 @@ Maintained (releases through Oct 2026), autolinks in a dev build with no config 
 
 ## Change notes
 - **26 Dec 2026 (sync-core):** `phone.ts` gained `requestSync()` and `subscribeSyncChanges()`, and now keeps the claimed diary (`runningDb`, cleared by `stopPhoneSync`) and the `SyncTriggers` handle (was a plain stop function) so a request reaches the same triggers. Why: a local write never started a send, and nothing refreshed derived numbers after a send. No change to the token, the session, sign-in, sign-out order or the claim. `app/_layout.tsx` subscribes once (one `useEffect`, before the early return).
+- **27 Dec 2026 (device fix):** every request now sends `credentials: "omit"`. Why: on the phone, a cookie kept from an earlier sign-in rode along on the next sign-in, and Better Auth refused it (403, missing Origin), so Google and the email link both failed after any sign-out. The token, its storage and the Bearer header are unchanged.
 
 ## Related
 Root `CLAUDE.md` ("Routes"); `lib/offline-sync/CLAUDE.md`; API `src/modules/auth/CLAUDE.md`; spec `SPEC_MOBILE_APP_Latest.md` 3.1, 3.2, 4.1, 13.2.

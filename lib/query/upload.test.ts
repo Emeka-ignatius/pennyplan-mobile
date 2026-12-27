@@ -36,6 +36,7 @@ describe("apiUpload", () => {
     expect(init.body).toBe(form);
     expect(init.headers["x-signup-source"]).toBe("android-app");
     expect(init.headers.Authorization).toBe("Bearer tok-1");
+    expect(init.credentials).toBe("omit"); // never a cookie
     // fetch must write the multipart boundary itself
     expect(Object.keys(init.headers).map((h) => h.toLowerCase())).not.toContain("content-type");
   });

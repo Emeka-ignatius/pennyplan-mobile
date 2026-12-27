@@ -20,6 +20,9 @@ export function createApiClient(baseUrl: string = apiBaseUrl()) {
     baseUrl,
     // Personal data must never come from a cache.
     cache: "no-store",
+    // Never send or keep cookies. The app signs in ONLY with the Bearer header (lib/auth/CLAUDE.md). expo/fetch defaults to
+    // "include", so a cookie left by an earlier sign-in would ride along, and Better Auth then demands an Origin (403).
+    credentials: "omit",
     // Look fetch up at call time, not once at start-up, so a test (or a later network layer) can replace it.
     fetch: (request) => globalThis.fetch(request),
   });
