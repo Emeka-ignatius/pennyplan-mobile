@@ -90,9 +90,11 @@ describe("the \"Saved\" notice after Log it (whenSynced)", () => {
   it("never for an entry taken back with Undo", async () => {
     const s = sync({ deleted: true, synced: true });
     const onSynced = jest.fn();
-    whenSynced(db, "e1", onSynced, 60_000, s.d);
+    const stop = whenSynced(db, "e1", onSynced, 60_000, s.d);
     await s.cycle();
     expect(onSynced).not.toHaveBeenCalled();
+    stop(); // no wait left running after the test
+    expect(s.listeners.size).toBe(0);
   });
 
   it("gives up quietly after the wait (the sync still sends it later)", async () => {

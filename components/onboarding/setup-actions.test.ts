@@ -39,10 +39,13 @@ describe("screen 1: about you", () => {
     await saveAboutYou(client, { name: "  Ada ", language: "PCM", useFor: "BOTH" }, api);
     expect(calls).toEqual([`me ${JSON.stringify({ name: "Ada", language: "PCM", useFor: "BOTH" })}`]);
     expect(client.getQueryData<Me>(keys.me)).toMatchObject({ name: "Ada", incomePattern: null });
+    client.clear();
   });
   it("sends no answer where Business mode is not offered", async () => {
     const { api } = fakeApi();
-    await saveAboutYou(new QueryClient(), { name: "Ada", language: "EN", useFor: null }, api);
+    const client = new QueryClient();
+    await saveAboutYou(client, { name: "Ada", language: "EN", useFor: null }, api);
+    client.clear();
     expect(api.saveMe).toHaveBeenCalledWith({ name: "Ada", language: "EN" });
   });
 });
@@ -86,6 +89,7 @@ describe("finishing", () => {
     expect(client.getQueryData<Me>(keys.me)?.incomePattern).toBe("DAILY");
     expect(spy).toHaveBeenCalledWith({ queryKey: keys.me });
     expect(spy).toHaveBeenCalledWith({ queryKey: keys.derived });
+    client.clear(); // no cache timer left running after the file
   });
 });
 

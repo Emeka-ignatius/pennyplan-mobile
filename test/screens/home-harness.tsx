@@ -1,5 +1,6 @@
 // Shared by the Home and quick-add screen tests: a fake API behind the real generated client, and the providers.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -123,7 +124,10 @@ export function capture(draft: Record<string, unknown> = {}, extra: Record<strin
 
 const METRICS = { frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 24, left: 0, right: 0, bottom: 0 } };
 
+const clients: QueryClient[] = [];
+
 export function wrap(ui: ReactElement, client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })) {
+  clients.push(client);
   return (
     <QueryClientProvider client={client}>
       <SafeAreaProvider initialMetrics={METRICS}>
@@ -131,4 +135,14 @@ export function wrap(ui: ReactElement, client = new QueryClient({ defaultOptions
       </SafeAreaProvider>
     </QueryClientProvider>
   );
+}
+
+/**
+ * Call in afterEach: unmounts every screen (which stops a quick-add read still waiting and the toast's timer), lets work already
+ * started settle, then empties every query cache made by `wrap`, so nothing from one test (or file) runs on into the next.
+ */
+export async function settleScreens(): Promise<void> {
+  await cleanup();
+  await new Promise((resolve) => setImmediate(resolve));
+  for (const client of clients.splice(0)) client.clear();
 }

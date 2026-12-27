@@ -59,6 +59,19 @@ jest.mock("@/lib/auth/phone", () => ({
     return () => mockSync.listeners.delete(listener);
   },
 }));
+// The real watch, with its stop functions kept so each test ends it (it waits up to a minute for a send, past the test's end).
+const mockWatches: (() => void)[] = [];
+jest.mock("@/components/onboarding/first-spend-save", () => {
+  const actual = jest.requireActual("@/components/onboarding/first-spend-save");
+  return {
+    ...actual,
+    whenSynced: (...a: Parameters<typeof actual.whenSynced>) => {
+      const stop = actual.whenSynced(...a);
+      mockWatches.push(stop);
+      return stop;
+    },
+  };
+});
 jest.mock("@/lib/offline-sync/read", () => ({
   getEntry: async (_db: unknown, id: string) => (mockCreatedIds.includes(id) ? { id, deleted: false, synced: mockSync.synced.has(id) } : null),
 }));
@@ -130,7 +143,10 @@ beforeEach(() => {
   mockSync.listeners.clear();
   mockCreatedIds.length = 0;
 });
-afterEach(() => client?.clear());
+afterEach(() => {
+  for (const stop of mockWatches.splice(0)) stop();
+  client?.clear();
+});
 afterAll(() => onlineManager.setOnline(true));
 
 describe("P1-Onboard1: name, language, use", () => {
