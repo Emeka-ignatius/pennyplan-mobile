@@ -1,0 +1,244 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
+import { View } from "react-native";
+
+import { checkBusinessDetails, currentUse, dayBoxText, dayWords, detailsProblemText, NAME_MAX, planUseForChange, readDay, type BusinessNow, type DetailsProblem, type UseFor } from "@/components/business/business-logic";
+import { PageLoading, ReadProblem, SettingsPage, useProblemToast, useSettingsLang } from "@/components/settings/parts";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
+import { Text } from "@/components/ui/text";
+import { TextField } from "@/components/ui/text-field";
+import { useToast } from "@/components/ui/toast";
+import { settingsCopy } from "@/lib/messages/settings-copy";
+import { businessNativeCopy, businessWords } from "@/lib/messages-native/business-copy";
+import { onboardingText } from "@/lib/messages-native/onboarding-copy";
+import { dayKey } from "@/components/add/add-logic";
+import { keys } from "@/lib/query/keys";
+import { createBusiness, updateBusiness, useBusinessState } from "@/lib/queries/business";
+import { useMe } from "@/lib/queries/me";
+import { saveMe } from "@/lib/queries/onboarding";
+
+const USES = ["PERSONAL", "BUSINESS", "BOTH"] as const satisfies readonly UseFor[];
+type Field = "name" | "startedOn" | "cash";
+
+/**
+ * "I run a business" (B2-BusinessSettings), as the web's BusinessScreen: turn Business mode on (a name, the day you started, and
+ * optionally the cash the business has now), change those, and turn it off and on again. Turning it off hides the business screens
+ * and keeps every entry. Under it, "What I use PennyPlan for" (the web keeps that card on the profile page; the phone's profile page
+ * belongs to Settings, so it sits here). Anyone on a server without Business mode is sent back to Settings.
+ *
+ * What was typed is never overwritten after the boxes are first filled, and stays when a save does not go through.
+ */
+export function BusinessSettings() {
+  const lang = useSettingsLang();
+  const b = businessWords(lang);
+  const w = businessNativeCopy(lang);
+  const t = settingsCopy(lang);
+  const uses = onboardingText(lang).uses;
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const failed = useProblemToast(lang);
+  const { use } = useLocalSearchParams<{ use?: string }>();
+  const state = useBusinessState();
+  const me = useMe();
+  const business = state.data?.business ?? null;
+
+  const [name, setName] = useState("");
+  const [dayText, setDayText] = useState("");
+  const [cashText, setCashText] = useState("");
+  const [problems, setProblems] = useState<Partial<Record<Field, DetailsProblem | "day-unreadable">>>({});
+  const [busy, setBusy] = useState<null | "details" | "pause" | "use">(null);
+  const [asking, setAsking] = useState<{ kind: "off" } | { kind: "resume"; useFor: "BUSINESS" | "BOTH" } | null>(null);
+
+  // Fill the boxes from the saved business once; after that the person's typing is never overwritten.
+  const [filled, setFilled] = useState(false);
+  if (state.data && !filled) {
+    setFilled(true);
+    setName(business?.name ?? "");
+    setDayText(dayBoxText(business?.startedOn ?? dayKey(new Date())));
+    setCashText(business?.openingCashKobo != null ? String(business.openingCashKobo / 100) : "");
+  }
+
+  // A server without Business mode has nothing to show here.
+  useEffect(() => {
+    if (state.data && !state.data.available) router.replace("/settings");
+  }, [state.data]);
+
+  const say = (message: string) => toast.show({ message, aboveNav: false });
+
+  if (state.isError && !state.data) {
+    return (
+      <SettingsPage title={b.title} lang={lang} testID="business-settings">
+        <ReadProblem error={state.error} lang={lang} onRetry={() => void state.refetch()} retrying={state.isFetching} />
+      </SettingsPage>
+    );
+  }
+  if (!state.data || !state.data.available) {
+    return (
+      <SettingsPage title={b.title} lang={lang} testID="business-settings">
+        <PageLoading lang={lang} />
+      </SettingsPage>
+    );
+  }
+
+  const paused = business?.paused ?? false;
+  const now: BusinessNow = !business ? "none" : paused ? "paused" : "on";
+  const day = readDay(dayText);
+
+  async function submit() {
+    if (busy) return;
+    const checked = checkBusinessDetails({ name, startedOn: day ?? "", cashText });
+    if (!checked.ok || (!day && dayText.trim())) {
+      const next: typeof problems = checked.ok ? {} : { ...checked.problems };
+      if (!day && dayText.trim()) next.startedOn = "day-unreadable";
+      return setProblems(next);
+    }
+    setProblems({});
+    setBusy("details");
+    try {
+      if (business) {
+        await updateBusiness(queryClient, checked.value);
+        say(b.saved);
+      } else {
+        await createBusiness(queryClient, { name: checked.value.name, startedOn: checked.value.startedOn, ...(checked.value.openingCashKobo !== null && { openingCashKobo: checked.value.openingCashKobo }) });
+        say(b.turnedOn);
+        // They came from "What I use PennyPlan for" (or the "use that account" path): the answer is saved now the business exists.
+        if (use === "BUSINESS" || use === "BOTH") queryClient.setQueryData(keys.me, await saveMe({ useFor: use }));
+      }
+    } catch (error) {
+      failed(error);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function setPaused(next: boolean) {
+    if (busy) return;
+    setBusy("pause");
+    try {
+      await updateBusiness(queryClient, { paused: next });
+      say(next ? b.turnedOffNote : b.turnedOnAgain);
+    } catch (error) {
+      failed(error);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function run(work: () => Promise<unknown>) {
+    setBusy("use");
+    try {
+      await work();
+      setAsking(null);
+      say(t.settingSaved);
+    } catch (error) {
+      failed(error);
+    } finally {
+      setBusy(null);
+    }
+  }
+  const saveUse = (useFor: UseFor) => run(async () => queryClient.setQueryData(keys.me, await saveMe({ useFor })));
+  const pauseThenSave = (next: boolean, useFor: UseFor) =>
+    run(async () => {
+      await updateBusiness(queryClient, { paused: next });
+      queryClient.setQueryData(keys.me, await saveMe({ useFor }));
+    });
+
+  const current = currentUse(me.data?.useFor, now);
+  function choose(value: UseFor) {
+    if (busy) return;
+    if (value === current) return setAsking(null);
+    const plan = planUseForChange(value, now);
+    if (plan.kind === "save") return void saveUse(plan.useFor);
+    if (plan.kind === "create") return say(b.intro); // the boxes above turn it on; the answer is saved with it
+    setAsking(plan.kind === "ask-off" ? { kind: "off" } : { kind: "resume", useFor: plan.useFor });
+  }
+
+  const problemOf = (field: Field): string | null => {
+    const p = problems[field];
+    if (!p) return null;
+    return p === "day-unreadable" ? w.dayUnreadable : detailsProblemText(b, p);
+  };
+
+  return (
+    <SettingsPage title={b.title} lang={lang} testID="business-settings">
+      <Text variant="body-md" className="mb-4 text-pp-ink-muted">
+        {b.intro}
+      </Text>
+
+      {paused ? (
+        <Card className="gap-4" testID="business-paused-card">
+          <Text variant="body-md">{b.turnedOffNote}</Text>
+          <Button label={b.turnOnAgain} busyLabel={b.turningOnAgain} busy={busy === "pause"} disabled={!!busy} onPress={() => void setPaused(false)} testID="business-turn-on-again" />
+        </Card>
+      ) : (
+        <Card className="gap-4">
+          <TextField label={b.nameLabel} value={name} onChangeText={setName} placeholder={b.namePlaceholder} maxLength={NAME_MAX + 20} autoComplete="organization" problem={problemOf("name")} testID="business-name" />
+          <TextField
+            label={b.startedLabel}
+            value={dayText}
+            onChangeText={setDayText}
+            placeholder="6/11/2026"
+            keyboardType="numbers-and-punctuation"
+            helper={day ? `${w.dayReadAs(dayWords(day))} ${b.startedHint}` : w.dayLabelHint}
+            problem={problemOf("startedOn")}
+            testID="business-started"
+          />
+          <TextField label={b.cashLabel} value={cashText} onChangeText={setCashText} placeholder={b.cashPlaceholder} keyboardType="decimal-pad" helper={b.cashHint} problem={problemOf("cash")} testID="business-cash" />
+          <Button
+            label={business ? b.save : b.turnOn}
+            busyLabel={business ? b.saving : b.turningOn}
+            busy={busy === "details"}
+            disabled={!!busy && busy !== "details"}
+            onPress={() => void submit()}
+            testID="business-submit"
+          />
+        </Card>
+      )}
+
+      <Text variant="body-sm" className="mt-3 text-pp-ink-muted">
+        {b.personalUnchanged}
+      </Text>
+
+      {business && !paused ? (
+        <View className="mt-4">
+          <Button variant="secondary" label={b.turnOff} busyLabel={b.turningOff} busy={busy === "pause"} disabled={!!busy} onPress={() => void setPaused(true)} testID="business-turn-off" />
+        </View>
+      ) : null}
+
+      {me.data ? (
+        <Card className="mt-6 gap-3" testID="business-use-for">
+          <Text variant="label-md" accessibilityRole="header">
+            {b.useLabel}
+          </Text>
+          <View className="flex-row flex-wrap gap-2" accessibilityLabel={b.useLabel}>
+            {USES.map((value) => (
+              <Chip key={value} label={uses[value].label} selected={current === value} disabled={!!busy} onPress={() => choose(value)} testID={`business-use-${value}`} />
+            ))}
+          </View>
+          {asking ? (
+            <View className="gap-2 rounded-pp-md bg-pp-sunken p-3" accessibilityLiveRegion="polite" testID="business-use-ask">
+              <Text variant="title-md">{asking.kind === "off" ? b.useOffTitle : b.useResumeTitle}</Text>
+              <Text variant="body-sm" className="text-pp-ink-muted">
+                {b.useOffBody}
+              </Text>
+              {asking.kind === "off" ? (
+                <>
+                  <Button label={b.useOffYes} disabled={!!busy} busy={busy === "use"} onPress={() => void pauseThenSave(true, "PERSONAL")} testID="business-use-off-yes" />
+                  <Button variant="secondary" label={b.useOffKeep} disabled={!!busy} onPress={() => void saveUse("BOTH")} testID="business-use-off-keep" />
+                </>
+              ) : (
+                <>
+                  <Button label={b.useResumeYes} disabled={!!busy} busy={busy === "use"} onPress={() => void pauseThenSave(false, asking.useFor)} testID="business-use-resume-yes" />
+                  <Button variant="secondary" label={b.useCancel} disabled={!!busy} onPress={() => setAsking(null)} testID="business-use-cancel" />
+                </>
+              )}
+            </View>
+          ) : null}
+        </Card>
+      ) : null}
+    </SettingsPage>
+  );
+}

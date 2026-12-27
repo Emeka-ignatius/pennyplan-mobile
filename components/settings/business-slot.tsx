@@ -1,13 +1,20 @@
+import { router } from "expo-router";
+
+import { Store } from "@/components/ui/icons";
+import { ListRow } from "@/components/ui/list-row";
+import { businessWords } from "@/lib/messages-native/business-copy";
+import { useBusinessState } from "@/lib/queries/business";
+
 /**
- * ── BUSINESS SETTINGS SLOT (B2-BusinessSettings) ─────────────────────────────────────────────────────────────────
- * Owned by the Business agent (M7b). The Settings hub draws this inside "Your money", right after "Where your money
- * lives", as one more `<ListRow divided … />` (the web shows it only when GET /v1/business says `available`, with the
- * business name, "Paused" or "Off" as its line, and opens the business settings screen).
- *
- * The Business agent replaces the body of this component (and adds its own route, e.g. app/(app)/settings/business.tsx
- * or a business/ folder); nothing else in the Settings screens needs to change. Until then it draws nothing.
- * ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ * "I run a business" in Settings › Your money (B2-BusinessSettings), filled by the Business agent (M7b). As on the web: shown only
+ * when GET /v1/business says Business mode is `available`; its line is the business name, "Turned off" while paused, or the
+ * invitation while it was never turned on. Opens the business settings screen.
  */
-export function BusinessSettingsRow(_props: { lang: "EN" | "PCM" }) {
-  return null;
+export function BusinessSettingsRow({ lang }: { lang: "EN" | "PCM" }) {
+  const state = useBusinessState();
+  if (!state.data?.available) return null;
+  const b = businessWords(lang);
+  const business = state.data.business;
+  const subtitle = !business ? b.rowHintOff : business.paused ? b.rowHintPaused : business.name;
+  return <ListRow divided icon={Store} title={b.rowTitle} subtitle={subtitle} onPress={() => router.push("/business/settings")} testID="settings-business" />;
 }

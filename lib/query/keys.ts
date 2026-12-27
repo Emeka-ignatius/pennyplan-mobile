@@ -48,4 +48,7 @@ export const keys = {
   debt: (id: string) => ["derived", "debts", id] as const,
   /** app only: the channel used last, saved on the phone (`loadLastAccount`); under "diary" so a save's refresh reads it again */
   lastAccount: ["diary", "last-account"] as const,
+  // business
+  /** app only: what the phone last heard about the business (`savedBusiness`), so the business screens open with no signal */
+  savedBusiness: ["saved-business"] as const,
 };
