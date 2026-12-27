@@ -102,7 +102,7 @@ The root layout (`app/_layout.tsx`) works out a **gate** (`lib/auth/gate.ts`) an
 
 | URL | File | Shown when (gate) | Owner |
 | --- | --- | --- | --- |
-| `/` | `app/index.tsx` | always: splash while loading, else redirect | M5 |
+| `/` | `app/index.tsx` | always: splash while loading, else redirect (only while "/" is on screen). Cold start from the launcher plays the splash intro first (≈1.9 s, tap skips, none under reduced motion or when a link/notification opened the app): `lib/shell/intro.ts` | M5 |
 | `/sign-in` | `app/(auth)/sign-in/index.tsx` | signed-out, expired | M5 |
 | `/sign-in/check-email?email=` | `app/(auth)/sign-in/check-email.tsx` | signed-out, expired | M5 |
 | `/sign-in/confirm?token=` | `app/(auth)/sign-in/confirm.tsx` (the App Link target) | signed-out, expired, loading | M5 |

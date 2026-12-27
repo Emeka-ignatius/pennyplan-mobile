@@ -9,7 +9,7 @@ const mockListeners = new Set<() => void>();
 const mockClient = new QueryClient();
 jest.mock("../../global.css", () => ({}));
 jest.mock("expo-font", () => ({ useFonts: () => [true, null] }));
-jest.mock("expo-splash-screen", () => ({ preventAutoHideAsync: jest.fn(async () => undefined), hide: jest.fn() }));
+jest.mock("expo-splash-screen", () => ({ preventAutoHideAsync: jest.fn(async () => undefined), setOptions: jest.fn(), hide: jest.fn() }));
 jest.mock("@/components/shell/guarded-stack", () => ({ GuardedStack: () => null }));
 jest.mock("@/lib/offline-sync/runtime", () => ({ watchNetwork: () => () => undefined, getDb: () => new Promise(() => undefined) }));
 jest.mock("@/lib/queries/app-version", () => ({ useAppVersion: () => ({ advice: "ok", storeUrl: null }) }));

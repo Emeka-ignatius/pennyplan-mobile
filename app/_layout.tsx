@@ -18,6 +18,7 @@ import { subscribeSyncChanges, usePhone } from "@/lib/auth/phone";
 import { loadSession, useSession } from "@/lib/auth/session";
 import { useSignedInWork } from "@/lib/auth/use-signed-in-work";
 import { authCopyEnglish } from "@/lib/messages-native/auth-copy";
+import { checkNotificationOpen, noteFirstPath } from "@/lib/shell/intro";
 import { watchNetwork } from "@/lib/offline-sync/runtime";
 import { useAppVersion } from "@/lib/queries/app-version";
 import { usePushWork } from "@/lib/push/use-push-work";
@@ -28,6 +29,10 @@ import { FONT_FILES } from "@/theme/font-files";
 
 // Keep the splash screen up until Inter is ready, so no screen ever draws in the fallback font and then jumps.
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
+// A short fade from the native splash into the first drawn screen (both Deep Blue, so no colour jump).
+SplashScreen.setOptions({ duration: 250, fade: true });
+// Did a notification tap start the app? Then the splash intro is skipped (lib/shell/intro.ts). Read-only: lib/push opens it.
+checkNotificationOpen();
 
 /** A route that throws while drawing shows calm words and "Try again" (Expo Router's error boundary). */
 export const ErrorBoundary = RouteError;
@@ -47,7 +52,10 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(FONT_FILES);
   const ready = fontsLoaded || fontError !== null;
   useEffect(() => {
-    if (ready) SplashScreen.hide();
+    if (!ready) return;
+    // Hide the native splash once the first screen has been drawn (the next frame), so nothing blank shows between.
+    const frame = requestAnimationFrame(() => SplashScreen.hide());
+    return () => cancelAnimationFrame(frame);
   }, [ready]);
   if (!ready) return null;
 
@@ -79,6 +87,8 @@ function Shell() {
   const gate = gateFor({ session, version: version.advice, phone, me: me.data });
   // Push (M9): registers this phone once it is claimed, opens a tapped notice's screen once the app shows (lib/push).
   const pathname = usePathname();
+  // What opened the app: only "/" (the launcher) plays the splash intro; a link starts elsewhere and never waits for it.
+  noteFirstPath(pathname);
   usePushWork({ gate, userId: signedIn ? session.userId : null, lang: me.data?.language === "PCM" ? "PCM" : "EN", pathname });
 
   return (
