@@ -52,6 +52,25 @@ beforeEach(() => {
 afterEach(() => api?.restore());
 
 describe("Privacy and your data", () => {
+  it("never shows a bare 'Not answered yet': terms and privacy with nothing on record show no line at all", async () => {
+    // What a real account gets today: nothing records TERMS or PRIVACY, so both come back unrecorded.
+    const unrecorded = (purpose: string) => ({ purpose, granted: false, recorded: false, version: null, at: null });
+    api = server({ "GET /v1/me/consents": () => json(200, [unrecorded("TERMS"), unrecorded("PRIVACY"), unrecorded("AI_PROCESSING"), unrecorded("MARKETING"), unrecorded("WHATSAPP_MESSAGING"), unrecorded("ORG_SHARING")]) });
+    await render(wrap(<Privacy />));
+    await screen.findByTestId("consent-ai");
+    expect(screen.queryByText(t.notAgreedYet)).toBeNull();
+    expect(screen.queryByTestId("consent-terms")).toBeNull();
+    expect(screen.queryByTestId("consent-privacy")).toBeNull();
+  });
+
+  it("one on record, one not: only the one on record shows, saying what it is", async () => {
+    api = server({ "GET /v1/me/consents": () => json(200, [CONSENTS[0], { purpose: "PRIVACY", granted: false, recorded: false, version: null, at: null }, CONSENTS[2], CONSENTS[3]]) });
+    await render(wrap(<Privacy />));
+    expect((await screen.findByTestId("consent-terms")).props.children).toMatch(/^You agreed to the terms on/);
+    expect(screen.queryByTestId("consent-privacy")).toBeNull();
+    expect(screen.queryByText(t.notAgreedYet)).toBeNull();
+  });
+
   it("while reading the choices: placeholder rows; the data and delete rows are already there", async () => {
     api = fakeApi({ "GET /v1/me/consents": () => new Promise(() => undefined) });
     await render(wrap(<Privacy />));
