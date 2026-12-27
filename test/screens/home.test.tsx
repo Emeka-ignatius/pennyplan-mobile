@@ -61,7 +61,16 @@ afterEach(async () => {
   await mockDiary.db?.close().catch(() => undefined);
 });
 
-const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
+/**
+ * "n minutes ago", but never before today's midnight: a run just after 00:00 must still find these under "Today".
+ * Older stays older (a few milliseconds after midnight at the floor), so the order the tests read is the same at any hour.
+ */
+const minutesAgo = (n: number) => {
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
+  const floor = midnight.getTime() + (120 - n);
+  return new Date(Math.max(Date.now() - n * 60_000, floor)).toISOString();
+};
 
 describe("Home", () => {
   it("normal: greeting, safe to spend with the ring, today's entries from the phone, the streak", async () => {
