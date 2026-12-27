@@ -5,6 +5,9 @@ import { AmountKeypad } from "@/components/pp/amount-keypad";
 import { visualFor } from "@/components/pp/category-tile";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
+import { DateField } from "@/components/ui/date-field";
+import { dayKey, momentOnDay, todayKey } from "@/components/ui/date-time";
+import { CalendarDays } from "@/components/ui/icons";
 import { Sheet, useSheetDraft } from "@/components/ui/sheet";
 import { Text } from "@/components/ui/text";
 import { TextField } from "@/components/ui/text-field";
@@ -19,8 +22,11 @@ import type { AccountInfo, CategoryInfo } from "@/lib/queries/activity";
 import { whenLabel } from "./format";
 
 /**
- * Edit entry (P3-EditEntry): the amount on the shared keypad, the category and channel as chips, the note. Saving goes
- * through the outbox (the caller's `onSave` is `saveEntryChange`), so it works offline.
+ * Edit entry (P3-EditEntry): the amount on the shared keypad, the category and channel as chips, the day, the note. Saving
+ * goes through the outbox (the caller's `onSave` is `saveEntryChange`), so it works offline.
+ *
+ * The day is picked in Android's own date dialog, today or before (never the future, like the web). An entry moved to
+ * another day keeps its time of day; the same day sends no new time at all.
  *
  * What was typed is kept as the sheet's draft (`useSheetDraft`, SPEC 13.1 item 9): closing the sheet or a save that
  * could not happen never empties the boxes. An amount with kobo that was not touched is kept exactly as it was.
@@ -49,9 +55,11 @@ interface Draft {
   categoryId: string | null;
   accountId: string | null;
   note: string;
+  /** "YYYY-MM-DD", the phone's own calendar */
+  day: string;
 }
 
-const draftOf = (e: LocalEntry): Draft => ({ digits: koboToDigits(e.amountKobo), categoryId: e.categoryId, accountId: e.accountId, note: e.note ?? "" });
+const draftOf = (e: LocalEntry): Draft => ({ digits: koboToDigits(e.amountKobo), categoryId: e.categoryId, accountId: e.accountId, note: e.note ?? "", day: dayKey(new Date(e.occurredAt)) });
 
 function EditForm({ entry, categories, channels, onClose, onSave, lang }: Omit<EditEntrySheetProps, "open" | "entry"> & { entry: LocalEntry; lang: Lang }) {
   const copy = homeCopy(lang);
@@ -67,6 +75,10 @@ function EditForm({ entry, categories, channels, onClose, onSave, lang }: Omit<E
   // The chosen category first, so it is in view without scrolling.
   const ordered = [...kinds.filter((c) => c.id === draft.categoryId), ...kinds.filter((c) => c.id !== draft.categoryId)];
 
+  const day = draft.day ?? dayKey(new Date(entry.occurredAt));
+  const movedDay = day !== dayKey(new Date(entry.occurredAt));
+  const shownAt = movedDay ? momentOnDay(entry.occurredAt, day) : entry.occurredAt;
+
   const press = (key: KeypadKey) => setDraft((d) => ({ ...d, digits: pressKey(d.digits, key) }));
 
   async function save() {
@@ -78,6 +90,7 @@ function EditForm({ entry, categories, channels, onClose, onSave, lang }: Omit<E
       amountKobo: untouched ? entry.amountKobo : kobo,
       accountId: draft.accountId,
       note: draft.note,
+      ...(movedDay ? { occurredAt: momentOnDay(entry.occurredAt, day) } : {}),
       ...(linkedToDebt ? {} : { categoryId: draft.categoryId }),
     };
     try {
@@ -136,9 +149,15 @@ function EditForm({ entry, categories, channels, onClose, onSave, lang }: Omit<E
         </View>
       ) : null}
 
-      <Text variant="body-sm" className="text-pp-ink-muted" tabular>
-        {whenLabel(entry.occurredAt, words, copy.periodToday)}
-      </Text>
+      <DateField
+        label={words.rowWhen}
+        icon={CalendarDays}
+        value={day}
+        valueLabel={whenLabel(shownAt, words, copy.periodToday)}
+        max={todayKey()}
+        onChange={(next) => setDraft((d) => ({ ...d, day: next }))}
+        testID="edit-day"
+      />
 
       <TextField label={copy.noteLabel} value={draft.note} onChangeText={(note) => setDraft((d) => ({ ...d, note }))} maxLength={200} testID="edit-note" />
 
