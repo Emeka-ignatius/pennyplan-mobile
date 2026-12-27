@@ -31,7 +31,27 @@
         }
       ],
       "expo-sqlite",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "color": "#C2410C"
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "PennyPlan uses the microphone only while you hold to speak a spend."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "PennyPlan opens your photos only when you choose a receipt.",
+          "cameraPermission": "PennyPlan uses the camera only when you take a photo of a receipt."
+        }
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true
