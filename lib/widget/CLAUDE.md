@@ -18,7 +18,7 @@ STRICT: no
 - Colours, radii, type: `theme.ts` only, each a `theme/tokens.js` value under its token name (`theme.test.ts`). System font: Inter would need a second copy of its files (~300 KB a weight).
 
 ## Owner/lead step (not done from here)
-- **`package.json` `"main"` must become `"index.js"`** (it is `expo-router/entry`). `index.js` starts the app the same way and registers the task handler that Android runs with the app closed (adding, resizing, the 3-hour timer). Until then, a widget added to the home screen is blank until the app is opened once (the app's `requestWidgetUpdate` still draws it).
+- **`package.json` `"main"` is `"index.js"`.** `index.js` starts the app the same way as `expo-router/entry` and registers the task handler that Android runs with the app closed (adding, resizing, the 3-hour timer). Never point `"main"` back at `expo-router/entry`, or a widget added to the home screen stays blank until the app is opened.
 
 ## Files
 `kv.ts` (the phone's key-value store, never throws) · `snapshot.ts` · `views.tsx` (both widgets, `safeView`, `LINKS`) · `task-handler.ts` · `update.ts` (`refreshWidgets`) · `session-watch.ts` · `use-widget-snapshot.ts` (Home) · `theme.ts`. Tests: `widget.test.tsx`, `theme.test.ts`, `test/screens/home-widget.test.tsx`; the library's own `buildWidgetTree` checks the real description (`__mocks__/react-native-android-widget.ts` fakes only the native calls).
