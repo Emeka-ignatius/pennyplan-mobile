@@ -1,6 +1,6 @@
 import { StatusBar } from "expo-status-bar";
-import type { ReactNode } from "react";
-import { ScrollView, View } from "react-native";
+import type { ReactNode, Ref } from "react";
+import { KeyboardAvoidingView, ScrollView, type ScrollViewInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Text } from "@/components/ui/text";
@@ -20,9 +20,18 @@ export interface StageScreenProps {
   top?: ReactNode;
   /** fixed at the bottom, outside the scroll (the main button) */
   footer?: ReactNode;
+  /**
+   * The content is at least as tall as the screen, so a child with `flex-1` takes the spare height on tall phones (and
+   * everything still scrolls on small ones). Sign-in uses it to centre its picture and keep the form together.
+   */
+  grow?: boolean;
+  /** shrink above the keyboard (padding), so a field near the bottom and its button stay reachable */
+  avoidKeyboard?: boolean;
+  /** the scroll view, e.g. to scroll a field's button into view when the keyboard opens */
+  scrollRef?: Ref<ScrollViewInstance>;
 }
 
-export function StageScreen({ children, progress, top, footer }: StageScreenProps) {
+export function StageScreen({ children, progress, top, footer, grow = false, avoidKeyboard = false, scrollRef }: StageScreenProps) {
   const insets = useSafeAreaInsets();
   return (
     <View className="flex-1 bg-pp-stage" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
@@ -49,10 +58,17 @@ export function StageScreen({ children, progress, top, footer }: StageScreenProp
           ) : null}
         </View>
       ) : null}
-      <ScrollView className="flex-1" contentContainerClassName="px-6 pb-6 pt-5" keyboardShouldPersistTaps="handled">
-        {children}
-      </ScrollView>
-      {footer ? <View className="px-6 pb-4 pt-2">{footer}</View> : null}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" enabled={avoidKeyboard}>
+        <ScrollView
+          ref={scrollRef}
+          className="flex-1"
+          contentContainerClassName={grow ? "flex-grow px-6 pb-6 pt-5" : "px-6 pb-6 pt-5"}
+          keyboardShouldPersistTaps="handled"
+        >
+          {children}
+        </ScrollView>
+        {footer ? <View className="px-6 pb-4 pt-2">{footer}</View> : null}
+      </KeyboardAvoidingView>
     </View>
   );
 }
