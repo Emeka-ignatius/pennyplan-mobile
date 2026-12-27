@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import { Keyboard, Linking, type ScrollViewInstance, View } from "react-native";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Keyboard, type LayoutChangeEvent, Linking, type ScrollViewInstance, View } from "react-native";
 import Animated, { Easing, FadeIn, FadeInDown, ReduceMotion } from "react-native-reanimated";
 import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 
@@ -17,8 +17,10 @@ import { webUrl } from "@/lib/auth/config";
 import { looksLikeEmail, sendEmailLink, signInWithGoogle } from "@/lib/auth/sign-in";
 import { signInCopy as copy } from "@/lib/messages/sign-in-copy";
 import { authCopyEnglish as native } from "@/lib/messages-native/auth-copy";
+import { splashCopyEnglish, type SplashChip } from "@/lib/messages-native/splash-copy";
 import { usePrefersReducedMotion } from "@/lib/shell/reduced-motion";
-import { colour } from "@/theme/colors";
+import { HERO_BLEED, HERO_GROUP, type HeroCard, heroLayout } from "@/lib/shell/sign-in-hero";
+import { colour, type TokenColour } from "@/theme/colors";
 
 type Problem = "needEmail" | "linkNotSent" | "linkServerTrouble" | "linkTooMany" | "googleNotOpened" | "offline" | "browser" | "linkExpired";
 
@@ -97,9 +99,7 @@ export default function SignIn() {
         <Logo onDark />
       </View>
 
-      <View className="min-h-[188px] flex-1 justify-center">
-        <Preview />
-      </View>
+      <Preview />
 
       <Text variant="headline-lg" weight="extrabold" accessibilityRole="header" className="text-pp-on-hero">
         {copy.headline}
@@ -201,57 +201,119 @@ const enter = (reduced: boolean, order: number) =>
         .withInitialValues({ opacity: 0, transform: [{ translateY: 14 }] })
         .reduceMotion(ReduceMotion.Never);
 
+/** A faint splash chip in an empty band of the picture (decoration, the splash's language). */
+function FaintChip({ chip, dot, place }: { chip: SplashChip; dot?: TokenColour; place: object }) {
+  const amount = chip.kind === "amount";
+  return (
+    <Animated.View entering={FadeIn.duration(300).delay(240).reduceMotion(ReduceMotion.Never)} style={[{ position: "absolute", opacity: 0.4 }, place]}>
+      <View className={`h-[34px] flex-row items-center gap-1.5 rounded-full px-3.5 ${amount ? "bg-pp-brand-container" : "bg-pp-surface"}`}>
+        {dot ? <View className="h-2 w-2 rounded-full" style={{ backgroundColor: colour(dot) }} /> : null}
+        <Text variant="label-md" weight={amount ? "bold" : "semibold"} tabular={amount} className={amount ? "text-pp-on-brand-container" : "text-pp-ink"}>
+          {chip.label}
+        </Text>
+      </View>
+    </Animated.View>
+  );
+}
+
+/** The drawn width of each card (its height comes from its words); the layout maths scales them (lib/shell/sign-in-hero.ts). */
+const CARD_WIDTH: Record<HeroCard, number> = { bus: 168, airtime: 168, safe: 212 };
+
 /**
  * The picture at the top (examples, not real figures): two spends and the white Safe-to-Spend card, slightly tilted, on
- * a soft warm glow with one faint ring (the splash's rings). The cards float in once; nothing loops.
+ * a soft warm glow with one faint ring (the splash's rings). It takes the spare height between the logo and the
+ * headline; the group, glow and ring are centred in it and grow with it (lib/shell/sign-in-hero.ts). The cards float in
+ * once; nothing loops.
  */
 function Preview() {
   const [a, b] = copy.previewSpends;
   const reduced = usePrefersReducedMotion();
+  // Until the area is measured, lay out for the smallest one (as drawn).
+  const [size, setSize] = useState<{ width: number; height: number }>({ width: HERO_GROUP.width, height: 188 });
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    if (Math.abs(width - size.width) > 0.5 || Math.abs(height - size.height) > 0.5) setSize({ width, height });
+  };
+  const l = heroLayout(size.width, size.height);
+  const svgW = size.width + 2 * HERO_BLEED;
+
+  const place = (k: HeroCard) => {
+    const box = l.cards[k];
+    const w = CARD_WIDTH[k];
+    const h = box.height / l.scale;
+    return { position: "absolute" as const, left: box.left + box.width / 2 - w / 2, top: box.top + box.height / 2 - h / 2, width: w };
+  };
+  const card = (k: HeroCard, rotate: string, order: number, children: ReactNode, light = false) => (
+    <Animated.View entering={enter(reduced, order)} style={place(k)}>
+      <View
+        className={light ? "rounded-pp-lg bg-pp-surface px-4 py-3" : "rounded-pp-lg border border-pp-ink-muted bg-pp-hero px-3.5 py-2.5"}
+        style={{ transform: [{ scale: l.scale }, { rotate }] }}
+      >
+        {children}
+      </View>
+    </Animated.View>
+  );
+
   return (
-    <View className="relative h-[156px]" importantForAccessibility="no-hide-descendants" accessible={false}>
-      <View className="absolute -inset-x-6 -inset-y-10 items-center justify-center" pointerEvents="none">
-        <Svg width={320} height={240}>
+    <View className="min-h-[188px] flex-1" onLayout={onLayout} importantForAccessibility="no-hide-descendants" accessible={false} testID="sign-in-picture">
+      <View style={{ position: "absolute", left: -HERO_BLEED, top: 0 }} pointerEvents="none">
+        <Svg width={svgW} height={size.height}>
           <Defs>
-            <RadialGradient id="signInGlow" cx={160} cy={120} r={160} gradientUnits="userSpaceOnUse">
-              <Stop offset="0" stopColor={colour("brand")} stopOpacity={0.2} />
+            <RadialGradient id="signInGlow" cx={svgW / 2} cy={l.cy} r={l.glowR} gradientUnits="userSpaceOnUse">
+              <Stop offset="0" stopColor={colour("brand")} stopOpacity={0.22} />
               <Stop offset="1" stopColor={colour("brand")} stopOpacity={0} />
             </RadialGradient>
           </Defs>
-          <Rect x={0} y={0} width={320} height={240} fill="url(#signInGlow)" />
-          <Circle cx={160} cy={120} r={112} stroke={colour("ink-muted")} strokeOpacity={0.45} strokeWidth={1} fill="none" />
+          <Rect x={0} y={0} width={svgW} height={size.height} fill="url(#signInGlow)" />
+          <Circle cx={svgW / 2} cy={l.cy} r={l.ringR} stroke={colour("ink-muted")} strokeOpacity={0.45} strokeWidth={1} fill="none" />
         </Svg>
       </View>
-      <Animated.View entering={enter(reduced, 0)} style={{ position: "absolute", left: 0, top: 34, width: 168 }}>
-        <View className="rounded-pp-lg border border-pp-ink-muted bg-pp-hero px-3.5 py-2.5" style={{ transform: [{ rotate: "-3deg" }] }}>
+      {l.chips ? (
+        <>
+          <FaintChip chip={splashCopyEnglish.chips[0]} dot="income" place={{ left: l.chips.top.left, top: l.chips.top.top }} />
+          <FaintChip chip={splashCopyEnglish.chips[3]} place={{ right: size.width - (l.chips.bottom.left + l.chips.bottom.width), top: l.chips.bottom.top }} />
+        </>
+      ) : null}
+      {card(
+        "bus",
+        "-3deg",
+        0,
+        <>
           <Text variant="body-sm" className="text-pp-outline-strong">
             {a.label}
           </Text>
           <Text variant="title-md" weight="bold" tabular className="mt-0.5 text-pp-on-hero">
             {a.amount}
           </Text>
-        </View>
-      </Animated.View>
-      <Animated.View entering={enter(reduced, 1)} style={{ position: "absolute", right: 0, top: 0, width: 168 }}>
-        <View className="rounded-pp-lg border border-pp-ink-muted bg-pp-hero px-3.5 py-2.5" style={{ transform: [{ rotate: "2deg" }] }}>
+        </>,
+      )}
+      {card(
+        "airtime",
+        "2deg",
+        1,
+        <>
           <Text variant="body-sm" className="text-pp-outline-strong">
             {b.label}
           </Text>
           <Text variant="title-md" weight="bold" tabular className="mt-0.5 text-pp-on-hero">
             {b.amount}
           </Text>
-        </View>
-      </Animated.View>
-      <Animated.View entering={enter(reduced, 2)} style={{ position: "absolute", left: 48, top: 78, width: 212 }}>
-        <View className="rounded-pp-lg bg-pp-surface px-4 py-3" style={{ transform: [{ rotate: "-2deg" }] }}>
+        </>,
+      )}
+      {card(
+        "safe",
+        "-2deg",
+        2,
+        <>
           <Text variant="overline" className="text-pp-brand">
             {copy.previewSafeLabel}
           </Text>
           <Text variant="headline-lg" weight="extrabold" tabular className="mt-1 text-pp-ink">
             {copy.previewSafeAmount}
           </Text>
-        </View>
-      </Animated.View>
+        </>,
+        true,
+      )}
     </View>
   );
 }

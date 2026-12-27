@@ -6,6 +6,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { signInCopy } from "@/lib/messages/sign-in-copy";
 import { authCopyEnglish } from "@/lib/messages-native/auth-copy";
+import { splashCopyEnglish } from "@/lib/messages-native/splash-copy";
 
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
@@ -131,5 +132,15 @@ describe("sign in", () => {
     expect(screen.getByTestId("sign-in-email")).toBeTruthy();
     expect(screen.getByTestId("sign-in-send")).toBeTruthy();
     expect(screen.getByText(signInCopy.trust)).toBeTruthy();
+  });
+
+  it("the picture fills a tall area: faint splash chips join the cards once it is measured", async () => {
+    await render(wrap(<SignIn />));
+    const opts = { includeHiddenElements: true };
+    expect(screen.queryByText(splashCopyEnglish.chips[0].label, opts)).toBeNull(); // compact until measured
+    await fireEvent(screen.getByTestId("sign-in-picture", opts), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 312, height: 383 } } });
+    expect(screen.getByText(splashCopyEnglish.chips[0].label, opts)).toBeTruthy();
+    expect(screen.getByText(splashCopyEnglish.chips[3].label, opts)).toBeTruthy();
+    expect(screen.getByText(signInCopy.previewSafeAmount, opts)).toBeTruthy();
   });
 });
