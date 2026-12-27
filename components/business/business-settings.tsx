@@ -50,6 +50,8 @@ export function BusinessSettings() {
   const [cashText, setCashText] = useState("");
   const [problems, setProblems] = useState<Partial<Record<Field, DetailsProblem | "day-unreadable">>>({});
   const [busy, setBusy] = useState<null | "details" | "pause" | "use">(null);
+  // "My business" or "Both" picked before a business exists: saved together with the business when it is turned on.
+  const [wantUse, setWantUse] = useState<"BUSINESS" | "BOTH" | null>(use === "BUSINESS" || use === "BOTH" ? use : null);
   const [asking, setAsking] = useState<{ kind: "off" } | { kind: "resume"; useFor: "BUSINESS" | "BOTH" } | null>(null);
 
   // Fill the boxes from the saved business once; after that the person's typing is never overwritten.
@@ -104,8 +106,11 @@ export function BusinessSettings() {
       } else {
         await createBusiness(queryClient, { name: checked.value.name, startedOn: checked.value.startedOn, ...(checked.value.openingCashKobo !== null && { openingCashKobo: checked.value.openingCashKobo }) });
         say(b.turnedOn);
-        // They came from "What I use PennyPlan for" (or the "use that account" path): the answer is saved now the business exists.
-        if (use === "BUSINESS" || use === "BOTH") queryClient.setQueryData(keys.me, await saveMe({ useFor: use }));
+        // They picked "My business" or "Both" below (or came with ?use=): the answer is saved now the business exists.
+        if (wantUse) {
+          queryClient.setQueryData(keys.me, await saveMe({ useFor: wantUse }));
+          setWantUse(null);
+        }
       }
     } catch (error) {
       failed(error);
@@ -146,13 +151,14 @@ export function BusinessSettings() {
       queryClient.setQueryData(keys.me, await saveMe({ useFor }));
     });
 
-  const current = currentUse(me.data?.useFor, now);
+  const current = wantUse ?? currentUse(me.data?.useFor, now);
   function choose(value: UseFor) {
     if (busy) return;
     if (value === current) return setAsking(null);
     const plan = planUseForChange(value, now);
+    setWantUse(plan.kind === "create" ? plan.useFor : null); // the boxes above turn it on; the answer is saved with it
+    if (plan.kind === "create") return setAsking(null);
     if (plan.kind === "save") return void saveUse(plan.useFor);
-    if (plan.kind === "create") return say(b.intro); // the boxes above turn it on; the answer is saved with it
     setAsking(plan.kind === "ask-off" ? { kind: "off" } : { kind: "resume", useFor: plan.useFor });
   }
 

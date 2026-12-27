@@ -315,13 +315,13 @@ const EN: BusinessNativeCopy = {
   otherLink: "Use that account instead",
   otherTail: ", so everything stays together.",
   otherTitle: "Use your other account?",
-  otherBody: "This new account has nothing in it yet. We'll remove it and take you to sign in.",
+  otherBody: "We'll sign you out of this new account so you can sign in with the one you already use. Nothing is deleted.",
   otherAfter: "After you sign in, we'll open Settings › I run a business so you can add it there.",
   otherCantSee: "We can't see your other account, so only you can tell us.",
   otherGo: "Sign in with my other account",
-  otherGoing: "Removing this account…",
+  otherGoing: "Signing out…",
   otherStay: "Stay here",
-  otherNotEmpty: "This account already holds something, so it stays. Carry on here, or sign out from Settings later.",
+  otherNotEmpty: "This phone still has entries waiting to send. Carry on here, or sign out from Settings later.",
 };
 
 // PCM first pass (all of it)
@@ -381,13 +381,13 @@ const PCM: BusinessNativeCopy = {
   otherLink: "Use that account instead",
   otherTail: ", so everything go dey one place.",
   otherTitle: "Use your other account?",
-  otherBody: "Nothing dey this new account yet. We go remove am and carry you go sign in.",
+  otherBody: "We go sign you out of this new account so you fit sign in with the one wey you dey use before. We no go delete anything.",
   otherAfter: "After you sign in, we go open Settings › I dey run business so you fit add am there.",
   otherCantSee: "We no fit see your other account, so na only you fit tell us.",
   otherGo: "Sign in with my other account",
-  otherGoing: "E dey remove this account…",
+  otherGoing: "E dey sign you out…",
   otherStay: "Stay here",
-  otherNotEmpty: "Something don dey this account already, so e go stay. Continue here, or sign out from Settings later.",
+  otherNotEmpty: "Some entries for this phone never send finish. Continue here, or sign out from Settings later.",
 };
 
 export const businessNativeCopyEnglish: BusinessNativeCopy = EN;

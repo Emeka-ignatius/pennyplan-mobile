@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
+import { OtherAccountLink } from "@/components/business/other-account";
 import { ChoiceTile, SetupHeading, SetupTitle, StageSkeleton } from "@/components/onboarding/parts";
 import { markOnboarded, saveAboutYou, setupProblem } from "@/components/onboarding/setup-actions";
 import { useSeedFrom, useSetup } from "@/components/onboarding/setup-context";
@@ -140,6 +141,7 @@ export default function AboutYou() {
           <Text variant="body-sm" className="mt-2 text-pp-outline-strong">
             {copy.useHint}
           </Text>
+          {useFor === "BUSINESS" ? <OtherAccountLink lang={lang} /> : null}
         </>
       ) : null}
     </StageScreen>

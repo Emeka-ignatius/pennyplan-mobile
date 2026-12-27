@@ -78,7 +78,9 @@ export function useMyBusiness(): MyBusiness {
       .catch(() => undefined); // not remembered this time; the next answer tries again
   }, [answer]);
   const fromServer: BusinessAnswer | undefined = answer ? { business: toKnown(answer.business) } : undefined;
-  const status = resolveMyBusiness({ answer: fromServer, failed: query.isError, saved: saved.isSuccess ? saved.data : undefined });
+  // No signal pauses the read (it never fails), so a paused first read counts as "could not ask": the phone's memory answers.
+  const couldNotAsk = query.isError || (query.isPending && query.fetchStatus === "paused");
+  const status = resolveMyBusiness({ answer: fromServer, failed: couldNotAsk, saved: saved.isSuccess ? saved.data : undefined });
   // A stable object while nothing changed, so screens can depend on it.
   const same = `${status.status}|${"business" in status ? JSON.stringify(status.business) : ""}`;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `same` says when `status` changed

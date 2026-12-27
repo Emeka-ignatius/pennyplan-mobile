@@ -1,4 +1,4 @@
-import { Redirect, router, Tabs } from "expo-router";
+import { Redirect, router, Tabs, usePathname } from "expo-router";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -41,8 +41,8 @@ export function businessNavTarget(key: NavKey): string {
 }
 
 /**
- * The frame around the business screens: the AppHeader (the Personal | Business switch on the left for someone with both; the
- * PennyPlan mark for a business-only account) and the business BottomNav, whose ＋ adds to the business. Someone with no business
+ * The frame around the business screens: the AppHeader (the Personal | Business switch on the business Home for someone with both,
+ * as the web puts it on the two Homes; otherwise the PennyPlan mark) and the business BottomNav, whose ＋ adds to the business. Someone with no business
  * (turned off on another phone, or never made) is sent to the personal Home, as the web does.
  */
 export function BusinessTabs() {
@@ -51,6 +51,7 @@ export function BusinessTabs() {
   const me = useMe();
   const lang = useLang();
   const { side, my } = useAppSide();
+  const pathname = usePathname();
 
   if (my.status === "off") return <Redirect href="/home" />;
   const only = side === "business-only";
@@ -63,7 +64,7 @@ export function BusinessTabs() {
           pending={phone.pending}
           initials={initialsOf(me.data?.name)}
           onAccountPress={() => router.push("/settings")}
-          leading={only ? undefined : <ModeSwitch current="business" onPersonal={() => router.navigate("/home")} onBusiness={() => router.navigate("/business")} lang={lang} />}
+          leading={only || pathname !== "/business" ? undefined : <ModeSwitch current="business" onPersonal={() => router.navigate("/home")} onBusiness={() => router.navigate("/business")} lang={lang} />}
           lang={lang}
         />
       </View>

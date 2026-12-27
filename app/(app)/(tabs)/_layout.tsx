@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { router, Tabs } from "expo-router";
+import { Redirect, router, Tabs } from "expo-router";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { usePersonalSide } from "@/components/business/personal-side";
 import { AppHeader } from "@/components/pp/app-header";
 import { BottomNav, type NavKey } from "@/components/pp/bottom-nav";
 import { RouteError } from "@/components/shell/route-error";
@@ -13,7 +14,8 @@ import { meQuery } from "@/lib/queries/me";
 /**
  * The personal tabs (Main.dc.html): Home · Activity · ＋ · Insights · Budgets, under the shared AppHeader (sync mark,
  * avatar → Settings). Each tab is its own folder with its own Stack, so its agent adds screens there without touching
- * this file. The business layouts (NavVariant "business" / "business-only") are for the business agent to add.
+ * this file. Business mode (components/business/personal-side.tsx) adds only: a business-only account goes to the business
+ * screens, someone with both gets the Personal | Business switch on Home, and the once-only "Business mode is new" pop-up.
  */
 export const ErrorBoundary = RouteError;
 
@@ -29,11 +31,15 @@ export default function TabsLayout() {
   const phone = usePhone();
   const me = useQuery(meQuery);
   const lang: Lang = me.data?.language === "PCM" ? "PCM" : "EN";
+  const business = usePersonalSide(lang);
+
+  if (business.toBusiness) return <Redirect href="/business" />;
+  if (business.waiting) return <View className="flex-1 bg-pp-canvas" testID="tabs-waiting" />;
 
   return (
     <View className="flex-1 bg-pp-canvas">
       <View className="bg-pp-surface" style={{ paddingTop: insets.top }}>
-        <AppHeader sync={phone.sync} pending={phone.pending} initials={initialsOf(me.data?.name)} onAccountPress={() => router.push("/settings")} lang={lang} />
+        <AppHeader sync={phone.sync} pending={phone.pending} initials={initialsOf(me.data?.name)} onAccountPress={() => router.push("/settings")} leading={business.leading} lang={lang} />
       </View>
       <Tabs
         screenOptions={{ headerShown: false }}
@@ -55,6 +61,7 @@ export default function TabsLayout() {
         <Tabs.Screen name="insights" />
         <Tabs.Screen name="budgets" />
       </Tabs>
+      {business.extras}
     </View>
   );
 }
