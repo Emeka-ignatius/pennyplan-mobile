@@ -38,14 +38,27 @@ export async function saveAboutYou(queryClient: QueryClient, input: { name: stri
  * setup on the server. Not put into `keys.me`, so the person still sees the first-entry screen (see `finishSetup`).
  */
 export async function savePersonalMoney(input: { income: Income; picked: Channel[] }, deps: SetupApi = REAL): Promise<{ accounts: SavedAccount[]; me: Me }> {
-  const accounts: SavedAccount[] = input.picked.length ? (await deps.listAccounts()).map(({ id, name }) => ({ id, name })) : [];
-  for (const c of channelsToCreate(input.picked, accounts)) {
+  const accounts = await addPlaces(input.picked, deps);
+  const me = await saveIncome(input.income, deps);
+  return { accounts, me };
+}
+
+/**
+ * The first half of `savePersonalMoney`: the places picked that the person does not have yet, created one by one after a
+ * fresh read (so running it again after a cut-off creates none twice). Nothing picked: no call at all. Returns every
+ * place the person has that was read or made.
+ */
+export async function addPlaces(picked: Channel[], deps: Pick<SetupApi, "listAccounts" | "createAccount"> = REAL): Promise<SavedAccount[]> {
+  const accounts: SavedAccount[] = picked.length ? (await deps.listAccounts()).map(({ id, name }) => ({ id, name })) : [];
+  for (const c of channelsToCreate(picked, accounts)) {
     const made = await deps.createAccount({ name: c.name, type: c.type });
     accounts.push({ id: made.id, name: made.name });
   }
-  const me = await deps.saveMe({ incomePattern: input.income });
-  return { accounts, me };
+  return accounts;
 }
+
+/** The second half: how money comes in, saved LAST, which finishes setup on the server (not put into `keys.me`). */
+export const saveIncome = (income: Income, deps: Pick<SetupApi, "saveMe"> = REAL): Promise<Me> => deps.saveMe({ incomePattern: income });
 
 /** A place the person has, as the first-spend step needs it (to tag the spend and show its name). */
 export interface SavedAccount {
