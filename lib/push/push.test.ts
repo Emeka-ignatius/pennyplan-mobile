@@ -355,6 +355,7 @@ describe("taps on a notice", () => {
   it("routes each kind the API sends to its screen, the Log a spend button to quick add, anything else to Home", () => {
     expect(hrefForNotification(DAILY)).toBe("/add");
     expect(hrefForNotification(DAILY, "log-spend")).toBe("/add");
+    expect(hrefForNotification({ deepLink: "pennyplan://budgets" }, "log-spend")).toBe("/add"); // the button always means quick add
     expect(hrefForNotification({ deepLink: "pennyplan://budgets", url: "/app/budgets", kind: "OVERSPENDING_ALERT" })).toBe("/budgets");
     expect(hrefForNotification({ deepLink: "pennyplan://insights", kind: "WEEKLY_DIGEST" })).toBe("/insights");
     expect(hrefForNotification({ deepLink: "pennyplan://insights", kind: "MONTHLY_RECAP" })).toBe("/insights");
