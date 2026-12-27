@@ -43,6 +43,8 @@ export interface SafeToSpendCardProps {
   /** "Was ₦4,700 before this spend", just after a save */
   wasKobo?: number | null;
   onOpenBudgets: () => void;
+  /** "Set a weekly limit": opens Budgets with the add sheet. Defaults to `onOpenBudgets`. */
+  onSetLimit?: () => void;
   lang?: Lang;
 }
 
@@ -51,7 +53,7 @@ export interface SafeToSpendCardProps {
  * Tapping opens Budgets. With no number to show it offers "Set a weekly limit" instead (DESIGN.md), and with no signal and
  * nothing kept it says calmly that the number comes back online. Reusable: it takes its data as props.
  */
-export const SafeToSpendCard = memo(function SafeToSpendCard({ safe, budgets, loading, notCountedKobo = 0, wasKobo = null, onOpenBudgets, lang = "EN" }: SafeToSpendCardProps) {
+export const SafeToSpendCard = memo(function SafeToSpendCard({ safe, budgets, loading, notCountedKobo = 0, wasKobo = null, onOpenBudgets, onSetLimit, lang = "EN" }: SafeToSpendCardProps) {
   const copy = homeCopy(lang);
   const words = homeNativeCopy(lang);
 
@@ -111,7 +113,7 @@ export const SafeToSpendCard = memo(function SafeToSpendCard({ safe, budgets, lo
           {safe.message}
         </Text>
       )}
-      {safe.basis !== "budget" ? <Button variant="tonal" label={copy.setLimit} onPress={onOpenBudgets} fullWidth={false} className="mt-4 self-start" testID="safe-set-limit" /> : null}
+      {safe.basis !== "budget" ? <Button variant="tonal" label={copy.setLimit} onPress={onSetLimit ?? onOpenBudgets} fullWidth={false} className="mt-4 self-start" testID="safe-set-limit" /> : null}
     </Pressable>
   );
 });

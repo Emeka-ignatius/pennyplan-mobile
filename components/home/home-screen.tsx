@@ -103,7 +103,7 @@ export function HomeScreen() {
           </Text>
         </View>
 
-        <SafeToSpendCard safe={safe.data} budgets={budgets.data} loading={safe.isPending} notCountedKobo={notCounted} wasKobo={wasKobo} onOpenBudgets={() => router.navigate("/budgets")} lang={lang} />
+        <SafeToSpendCard safe={safe.data} budgets={budgets.data} loading={safe.isPending} notCountedKobo={notCounted} wasKobo={wasKobo} onOpenBudgets={() => router.navigate("/budgets")} onSetLimit={() => router.navigate({ pathname: "/budgets", params: { budget: "new" } })} lang={lang} />
 
         <View ref={pennyBarRef} collapsable={false}>
           <PennyBar onOpen={() => router.push("/add")} lang={lang} />

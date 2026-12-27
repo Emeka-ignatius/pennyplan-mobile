@@ -23,6 +23,7 @@ import {
 import { removeEntry } from "@/lib/offline-sync/outbox";
 import { getDb } from "@/lib/offline-sync/runtime";
 import { keys } from "@/lib/query/keys";
+import { requestSync } from "@/lib/auth/phone";
 
 /**
  * My Debts' reads and writes. Everything is read from the PHONE's diary (`lib/offline-sync/debts.ts`), never from the API, so the
@@ -66,59 +67,59 @@ export const useDebt = (id: string) =>
 
 export async function addDebt(input: NewDebt) {
   const debt = await createDebt(await getDb(), input);
-  // TODO(sync-core): requestSync()
+  void requestSync();
   return debt;
 }
 
 /** "Add to it": more borrowed from someone already owed. */
 export async function addToDebt(debtId: string, input: NewIncrease) {
   const increase = await addIncrease(await getDb(), debtId, input);
-  // TODO(sync-core): requestSync()
+  void requestSync();
   return increase;
 }
 
 /** "Take that back" after "Borrowed more". */
 export async function takeBackIncrease(increaseId: string) {
   await undoIncrease(await getDb(), increaseId);
-  // TODO(sync-core): requestSync()
+  void requestSync();
 }
 
 export async function payDebt(debtId: string, input: NewRepayment) {
   const entry = await recordRepayment(await getDb(), debtId, input);
-  // TODO(sync-core): requestSync()
+  void requestSync();
   return entry;
 }
 
 /** Undo for a payment: the ordinary entry delete, queued like any other. */
 export async function undoPayment(entryId: string) {
   await removeEntry(await getDb(), entryId);
-  // TODO(sync-core): requestSync()
+  void requestSync();
 }
 
 export async function changeDebt(id: string, changes: DebtChanges) {
   const debt = await editDebt(await getDb(), id, changes);
-  // TODO(sync-core): requestSync()
+  void requestSync();
   return debt;
 }
 
 export async function forgive(id: string) {
   await forgiveDebt(await getDb(), id);
-  // TODO(sync-core): requestSync()
+  void requestSync();
 }
 
 export async function reopen(id: string) {
   await reopenDebt(await getDb(), id);
-  // TODO(sync-core): requestSync()
+  void requestSync();
 }
 
 /** Deletes the debt; its payments stay as ordinary spending unless `removePayments`. */
 export async function removeDebt(id: string, removePayments: boolean) {
   await deleteDebt(await getDb(), id, { removePayments });
-  // TODO(sync-core): requestSync()
+  void requestSync();
 }
 
 /** The "cleared" moment was shown: saved so no other phone shows it again. */
 export async function celebrate(id: string) {
   await markCelebrated(await getDb(), id);
-  // TODO(sync-core): requestSync()
+  void requestSync();
 }
