@@ -19,6 +19,17 @@ export function appLinkHost(webUrl: string | undefined): string | null {
   }
 }
 
+/**
+ * Push (M9): Android needs Firebase's `google-services.json` in the build for Expo's push service to hand out a token.
+ * It is not a secret, but it is kept out of git: an EAS "file" environment variable `GOOGLE_SERVICES_JSON` gives its
+ * path at build time (locally: `GOOGLE_SERVICES_JSON=./google-services.json`). Without it the build still works; the
+ * phone just gets no push token (lib/push says so calmly). Owner steps: lib/push/CLAUDE.md.
+ */
+export function googleServicesFile(value: string | undefined): string | null {
+  const path = value?.trim();
+  return path ? path : null;
+}
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   const host = appLinkHost(process.env.EXPO_PUBLIC_WEB_URL);
   const intentFilters = host
@@ -31,8 +42,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         },
       ]
     : [];
+  const firebase = googleServicesFile(process.env.GOOGLE_SERVICES_JSON);
   return {
     ...(config as ExpoConfig),
-    android: { ...config.android, intentFilters: [...(config.android?.intentFilters ?? []), ...intentFilters] },
+    android: { ...config.android, ...(firebase ? { googleServicesFile: firebase } : {}), intentFilters: [...(config.android?.intentFilters ?? []), ...intentFilters] },
   };
 };
