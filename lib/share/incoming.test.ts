@@ -86,6 +86,7 @@ describe("a share into PennyPlan", () => {
   it("caps long words like the paste box", () => {
     expect(MAX_SHARE_CHARS).toBe(MAX_CHARS);
     const long = "x".repeat(MAX_SHARE_CHARS + 300);
+    expect(textFromPayloads([{ value: long, mimeType: "text/plain" }])).toHaveLength(MAX_SHARE_CHARS);
     const { deps } = setup([{ value: long, mimeType: "text/plain" }]);
     redirectSystemPath({ path: SHARE_URL, initial: true }, deps);
     const step = hubStep("app", deps) as unknown as { href: { params: { text: string } } };
