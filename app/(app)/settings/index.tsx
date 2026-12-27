@@ -7,6 +7,7 @@ import { BellRing, Info, LifeBuoy, Wallet } from "@/components/settings/icons";
 import { LanguageSheet } from "@/components/settings/language-sheet";
 import { SectionTitle, SettingsPage, useSettingsLang } from "@/components/settings/parts";
 import { initials, remindersOn } from "@/components/settings/settings-logic";
+import { WidgetAmountsRow } from "@/components/settings/widget-amounts-row";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Languages, ShieldCheck } from "@/components/ui/icons";
@@ -87,6 +88,7 @@ export default function Settings() {
       <SectionTitle text={t.sectionApp} />
       <Card variant="list">
         <ListRow icon={ShieldCheck} title={t.rowPrivacy} subtitle={t.rowPrivacyHint} onPress={() => router.push("/settings/privacy")} testID="settings-privacy" />
+        <WidgetAmountsRow lang={lang} divided />
         {site ? <ListRow divided icon={LifeBuoy} title={n.helpRow} subtitle={n.helpHint} onPress={() => void Linking.openURL(`${site}/faq`)} testID="settings-help" /> : null}
         <View className="min-h-14 flex-row items-center gap-3 border-t border-pp-outline py-2 pl-3.5 pr-2.5" accessible testID="settings-about">
           <View className="h-10 w-10 items-center justify-center rounded-pp-md bg-pp-sunken">
