@@ -24,10 +24,13 @@ function Divider() {
   return <View accessible={false} className="mx-0.5 h-6 w-px self-center bg-pp-outline" />;
 }
 
+/** A horizontal ScrollView in a flex-1 column grows to fill the height (React Native gives it flexGrow 1), which left big gaps above and below the chips. */
+const NO_GROW = { flexGrow: 0 } as const;
+
 export function FilterBar({ filters, onChange, onOpenMore, periods, categories, channels, words }: FilterBarProps) {
   const picked = pickedCount(filters);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={words.group} contentContainerClassName="items-center gap-2 px-4 py-1.5" keyboardShouldPersistTaps="handled">
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={NO_GROW} accessibilityLabel={words.group} contentContainerClassName="items-center gap-2 px-4 py-1.5" keyboardShouldPersistTaps="handled">
       <Chip label={picked > 0 ? words.filtersCount(picked) : words.filters} accessibilityLabel={words.moreFilters} icon={ListFilter} outlined onPress={onOpenMore} testID="filters-open" />
       {periods.map(([key, label]) => (
         <Chip key={key} label={label} selected={filters.period === key} onPress={() => onChange({ ...filters, period: filters.period === key ? "ALL" : key })} testID={`chip-period-${key}`} />

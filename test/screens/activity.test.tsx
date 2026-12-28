@@ -133,6 +133,13 @@ describe("Activity: what it shows", () => {
     expect(screen.getByText(words.allNewestFirst)).toBeTruthy();
   });
 
+  it("the filter chips take only their own height, not the space above and below (no stretched gaps)", async () => {
+    await seed();
+    await render(wrap(<Activity />));
+    await screen.findByText("Rice");
+    expect(screen.getByLabelText(words.filtersGroup)).toHaveStyle({ flexGrow: 0 });
+  });
+
   it("an entry still on the phone shows the calm waiting mark, a sent one does not", async () => {
     const { rice, bus } = await seed();
     await render(wrap(<Activity />));
