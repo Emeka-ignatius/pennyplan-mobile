@@ -50,6 +50,8 @@ export interface WaitingItem {
   attempts: number;
   /** the server's code when it refused it; the screen picks its own words */
   errorCode: string | null;
+  /** the server's detail lines when it refused it, ONLY so the screen can pick the right words of its own (never shown) */
+  errorDetails: string[];
 }
 
 export async function waitingItems(db: PennyPlanDb): Promise<WaitingItem[]> {
@@ -62,11 +64,14 @@ export async function waitingItems(db: PennyPlanDb): Promise<WaitingItem[]> {
   );
   return rows.map((r) => {
     let errorCode: string | null = null;
+    let errorDetails: string[] = [];
     try {
-      errorCode = r.error ? ((JSON.parse(r.error) as { code?: string }).code ?? null) : null;
+      const error = r.error ? (JSON.parse(r.error) as { code?: string; details?: unknown }) : null;
+      errorCode = error?.code ?? null;
+      errorDetails = Array.isArray(error?.details) ? error.details.map(String) : typeof error?.details === "string" ? [error.details] : [];
     } catch {
       errorCode = null;
     }
-    return { queue: r.queue, seq: r.seq, id: r.id, status: r.status, createdAt: r.created_at, attempts: r.attempts, errorCode };
+    return { queue: r.queue, seq: r.seq, id: r.id, status: r.status, createdAt: r.created_at, attempts: r.attempts, errorCode, errorDetails };
   });
 }

@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { ScrollView, View } from "react-native";
 
 import { dayKey } from "@/components/add/add-logic";
@@ -17,6 +17,7 @@ import { keys } from "@/lib/query/keys";
 import { useAccountNames, useCategoryNames } from "@/lib/queries/lookups";
 import { useBudgets, useHabits, useSafeToSpend } from "@/lib/queries/home-derived";
 import { useMe } from "@/lib/queries/me";
+import { refusedPersonal, useOnThisPhone } from "@/lib/queries/on-this-phone";
 import { useKeptShare } from "@/lib/share/use-kept-share";
 import { useWidgetSnapshot } from "@/lib/widget/use-widget-snapshot";
 
@@ -25,6 +26,7 @@ import { useLang, useOnline, useTodayOnPhone } from "./hooks";
 import { OfflineBanner } from "./offline-banner";
 import { PennyBar } from "./penny-bar";
 import { SafeToSpendCard } from "./safe-to-spend-card";
+import { NeedsALook } from "./needs-a-look";
 import { lastSave, notYetCounted, useSavedStore } from "./saved-store";
 import { StreakCard } from "./streak-card";
 import { TodayList } from "./today-list";
@@ -52,6 +54,8 @@ export function HomeScreen() {
   const { nameOf: accountName } = useAccountNames();
   const [now, setNow] = useState(() => new Date());
   const today = useTodayOnPhone(dayKey(now));
+  const onPhone = useOnThisPhone();
+  const refused = useMemo(() => refusedPersonal(onPhone.data), [onPhone.data]);
   useSavedStore();
 
   /** The Penny Bar's Paste: the clipboard is read only now, on the tap. Words open Paste alert, to be checked before saving. */
@@ -101,6 +105,8 @@ export function HomeScreen() {
   useWidgetSnapshot({ safe: safe.data, updatedAt: safe.dataUpdatedAt, notCountedKobo: notCounted, lang });
   useKeptShare();
   const openEntry = useCallback((id: string) => router.push({ pathname: "/activity", params: { entry: id } }), []);
+  // "Fix it" opens the entry straight on its edit sheet (Activity's `?fix=1`).
+  const fixEntry = useCallback((id: string) => router.push({ pathname: "/activity", params: { entry: id, fix: "1" } }), []);
 
   const pennyBarRef = useRef<ComponentRef<typeof View>>(null);
 
@@ -123,7 +129,10 @@ export function HomeScreen() {
           <PennyBar onOpen={() => router.push("/add")} onSpeak={() => router.push({ pathname: "/add", params: { tab: "speak" } })} onPaste={() => void pasteFromClipboard()} lang={lang} />
         </View>
 
-        <TodayList entries={entries} loading={today.isPending} nameOf={nameOf} accountName={accountName} justAddedId={justSaved} onSeeAll={() => router.navigate("/activity")} onOpenEntry={openEntry} lang={lang} now={now} />
+        {/* As on the web: entries the server could not take, after the Penny Bar and before today's list. */}
+        <NeedsALook items={refused} onFix={fixEntry} lang={lang} />
+
+        <TodayList entries={entries} loading={today.isPending} nameOf={nameOf} accountName={accountName} justAddedId={justSaved} onSeeAll={() => router.navigate("/activity")} onOpenEntry={openEntry} refusedIds={onPhone.data.refusedIds} lang={lang} now={now} />
 
         {habits.data ? <StreakCard days={habits.data.streak.current} checkedInToday={habits.data.checkedInToday} lang={lang} /> : null}
 

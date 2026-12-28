@@ -16,6 +16,8 @@ export interface UiCopy {
   keypadThreeZeros: string;
   /** a row still on the phone */
   entryWaiting: string;
+  /** a row the server could not take: it needs a look (lib/messages-native/phone-copy.ts has the rest) */
+  entryNeedsLook: string;
   /** skeleton, read by a screen reader */
   loading: string;
   /** entry row, read by a screen reader */
@@ -30,6 +32,7 @@ const EN: UiCopy = {
   keypadThousand: "Times a thousand",
   keypadThreeZeros: "Three zeros",
   entryWaiting: "Waiting to sync",
+  entryNeedsLook: "Needs a look before it can send",
   loading: "Loading",
   spokenSpent: (amount, title) => `Spent ${amount}, ${title}`,
   spokenReceived: (amount, title) => `Received ${amount}, ${title}`,
@@ -42,6 +45,7 @@ const PCM: UiCopy = {
   keypadThousand: "Times one thousand",
   keypadThreeZeros: "Three zero",
   entryWaiting: "E dey wait to send",
+  entryNeedsLook: "Check am before e fit send",
   loading: "E dey load",
   spokenSpent: (amount, title) => `You spend ${amount}, ${title}`,
   spokenReceived: (amount, title) => `You collect ${amount}, ${title}`,

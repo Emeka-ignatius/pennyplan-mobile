@@ -1,4 +1,5 @@
 import { meta, type PennyPlanDb } from "./db";
+import type { Queryable } from "./sql";
 
 /**
  * The category and channel (account) names the phone remembers, so a row still says "Food" and "OPay" with no signal. The web keeps
@@ -99,4 +100,14 @@ export async function loadLastAccount(db: PennyPlanDb): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * The kind of entry a category is for, as the phone remembers it, or undefined when the phone does not know (no list yet, or a
+ * category it has not heard of). Read only; pass a transaction's handle when inside one. `createEntry` and `editEntry` use it so
+ * an expense is never saved with an income category, a pair the server always refuses.
+ */
+export async function savedCategoryKind(q: Queryable, categoryId: string): Promise<SavedCategory["kind"] | undefined> {
+  const list = parseList(await meta.get(q, CATEGORIES_KEY), isCategory, toCategory);
+  return list?.find((c) => c.id === categoryId)?.kind;
 }

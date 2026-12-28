@@ -25,12 +25,14 @@ export interface TodayListProps {
   justAddedId?: string | null;
   onSeeAll: () => void;
   onOpenEntry?: (id: string) => void;
+  /** entries the server could not take (their own mark) */
+  refusedIds?: ReadonlySet<string>;
   lang?: Lang;
   now?: Date;
 }
 
 /** "Today · ₦6,300" and today's newest entries, straight from the diary on the phone (works with no signal). */
-export const TodayList = memo(function TodayList({ entries, loading, nameOf, accountName, justAddedId, onSeeAll, onOpenEntry, lang = "EN", now }: TodayListProps) {
+export const TodayList = memo(function TodayList({ entries, loading, nameOf, accountName, justAddedId, onSeeAll, onOpenEntry, refusedIds, lang = "EN", now }: TodayListProps) {
   const copy = homeCopy(lang);
   const words = homeNativeCopy(lang);
   const list = entries ?? [];
@@ -73,6 +75,7 @@ export const TodayList = memo(function TodayList({ entries, loading, nameOf, acc
                 type={e.type}
                 categoryId={e.categoryId}
                 pending={!e.synced}
+                refused={refusedIds?.has(e.id) ?? false}
                 justAdded={e.id === justAddedId}
                 divided={i > 0}
                 onPress={onOpenEntry}

@@ -4,7 +4,7 @@ import { ScrollView, View } from "react-native";
 import { CategoryTile } from "@/components/pp/category-tile";
 import { ChannelBadge } from "@/components/pp/channel-badge";
 import { Button } from "@/components/ui/button";
-import { CircleCheckBig, CloudOff, Pencil, Trash2 } from "@/components/ui/icons";
+import { CircleCheckBig, CloudOff, Pencil, Trash2, TriangleAlert } from "@/components/ui/icons";
 import { SHEET_DELETE_VARIANT } from "@/components/ui/pending-decisions";
 import { Sheet } from "@/components/ui/sheet";
 import { Text } from "@/components/ui/text";
@@ -12,6 +12,7 @@ import { isDrawTwin } from "@/lib/business/business-fields";
 import { homeCopy } from "@/lib/messages/copy";
 import type { Lang } from "@/lib/messages/messages";
 import { activityCopy } from "@/lib/messages-native/activity-copy";
+import { phoneCopy } from "@/lib/messages-native/phone-copy";
 import type { LocalEntry } from "@/lib/offline-sync/db";
 import { formatNaira } from "@/lib/money";
 import { colour } from "@/theme/colors";
@@ -24,6 +25,9 @@ import { whenLabel } from "./format";
  * toast, never "Are you sure?"; Edit is the one orange action.
  *
  * The personal side of a business withdrawal is shown but has no Edit or Delete (it follows the withdrawal).
+ *
+ * An entry the server could not take says so (amber "Check this", never red), with the reason in our own words, and its
+ * orange action reads "Fix it" (it opens the same edit sheet).
  */
 export interface EntryDetailSheetProps {
   open: boolean;
@@ -35,6 +39,8 @@ export interface EntryDetailSheetProps {
   onEdit: () => void;
   onDelete: () => void;
   deleting?: boolean;
+  /** why the server could not take this entry, already in our own words (`refusedReason`), or null */
+  needsLook?: string | null;
   lang?: Lang;
 }
 
@@ -49,9 +55,10 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function EntryDetailSheet({ open, entry, title, categoryName, channelName, onClose, onEdit, onDelete, deleting = false, lang = "EN" }: EntryDetailSheetProps) {
+export function EntryDetailSheet({ open, entry, title, categoryName, channelName, onClose, onEdit, onDelete, deleting = false, needsLook = null, lang = "EN" }: EntryDetailSheetProps) {
   const copy = homeCopy(lang);
   const words = activityCopy(lang);
+  const fix = phoneCopy(lang);
   const income = entry?.type === "INCOME";
   const amount = entry ? formatNaira(entry.amountKobo) : "";
   const twin = entry ? isDrawTwin(entry) : false;
@@ -96,12 +103,27 @@ export function EntryDetailSheet({ open, entry, title, categoryName, channelName
               <Text variant="label-lg">{words.sources[entry.source] ?? words.sources.MANUAL}</Text>
             </Row>
             <Row label={words.rowSync}>
-              {entry.synced ? <CircleCheckBig size={18} strokeWidth={1.75} color={colour("income")} /> : <CloudOff size={18} strokeWidth={1.75} color={colour("ink-subtle")} />}
+              {needsLook ? (
+                <TriangleAlert size={18} strokeWidth={1.75} color={colour("warning")} />
+              ) : entry.synced ? (
+                <CircleCheckBig size={18} strokeWidth={1.75} color={colour("income")} />
+              ) : (
+                <CloudOff size={18} strokeWidth={1.75} color={colour("ink-subtle")} />
+              )}
               <Text variant="label-lg" numberOfLines={2} className="shrink" testID="detail-sync">
-                {entry.synced ? words.syncDone : words.syncWaiting}
+                {needsLook ? fix.syncNeedsLook : entry.synced ? words.syncDone : words.syncWaiting}
               </Text>
             </Row>
           </View>
+
+          {needsLook ? (
+            <View className="mt-2 flex-row gap-2 rounded-pp-md border border-pp-warning bg-pp-warning-container p-3" testID="detail-needs-look">
+              <TriangleAlert size={18} strokeWidth={1.75} color={colour("warning")} />
+              <Text variant="body-sm" className="flex-1 text-pp-ink">
+                {`${needsLook} ${fix.keptIntro}`}
+              </Text>
+            </View>
+          ) : null}
 
           <Text variant="body-sm" className="mt-2 text-pp-ink-subtle">
             {twin ? words.twinNote : entry.debtId ? `${words.debtNote} ${words.trustLine}` : words.trustLine}
@@ -113,7 +135,7 @@ export function EntryDetailSheet({ open, entry, title, categoryName, channelName
                 <Button label={copy.delete} variant={SHEET_DELETE_VARIANT} icon={Trash2} onPress={onDelete} busy={deleting} disabled={deleting} className="h-control border border-pp-outline" testID="detail-delete" />
               </View>
               <View className="flex-1">
-                <Button label={copy.edit} icon={Pencil} onPress={onEdit} disabled={deleting} testID="detail-edit" />
+                <Button label={needsLook ? fix.fixIt : copy.edit} icon={Pencil} onPress={onEdit} disabled={deleting} testID="detail-edit" />
               </View>
             </View>
           )}

@@ -18,6 +18,8 @@ import { CategoryChips, ChannelChips } from "./parts";
 
 export interface Pick {
   type: EntryType;
+  /** the person (or a link) chose Spent or Received; the sheet's starting "Spent" is not a choice, so a reading may decide */
+  typeTouched?: boolean;
   categoryId: string | null;
   accountId: string | null;
   when: When;

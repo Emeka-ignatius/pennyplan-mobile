@@ -114,25 +114,56 @@ export const blankDraft = (type: EntryType = "EXPENSE"): AddDraft => ({
 /** Where a reading came from, as the entry records it: a bank alert, a voice note, a receipt, or typed. */
 export const sourceOf = (channel: CaptureResponse["channel"]): AddDraft["source"] => (channel === "ALERT" || channel === "VOICE" || channel === "RECEIPT" ? channel : "MANUAL");
 
-/** The API's reading of words as a card. `picked` holds what the person already chose on the sheet, which always wins. */
-export function draftFromCapture(capture: CaptureResponse, heard: string, picked: Partial<Pick<AddDraft, "categoryId" | "accountId" | "type">> = {}, now: Date = new Date()): AddDraft {
+/** What kind of entry a category is for, when the phone knows it (the categories list may not have arrived yet). */
+export type KindOf = (categoryId: string) => EntryType | undefined;
+
+/**
+ * The API's reading of words as a card. `picked` holds what the person already chose on the sheet, which always wins: a
+ * chosen type, or a chosen category (which brings its own type). With neither, the reading decides, so a bank alert that
+ * says money came IN is money in. Only send `type` in `picked` when the person (or a link) chose it: the sheet's starting
+ * "Spent" is not a choice. A category never ends up on the other kind of entry (`fitCategory`).
+ */
+export function draftFromCapture(
+  capture: CaptureResponse,
+  heard: string,
+  picked: Partial<Pick<AddDraft, "categoryId" | "accountId" | "type">> = {},
+  now: Date = new Date(),
+  kindOf: KindOf = () => undefined,
+): AddDraft {
   const d = capture.draft;
-  return {
-    type: picked.type ?? d.type,
-    amountKobo: d.canSave ? d.amountKobo : null,
-    categoryId: picked.categoryId ?? d.category?.id ?? null,
-    accountId: picked.accountId ?? d.accountId,
-    accountGuessed: false,
-    when: whenFromIso(d.occurredAt, now),
-    note: d.note ?? "",
-    counterparty: d.counterparty,
-    confidence: d.confidence,
-    captureId: capture.id,
-    reasons: d.reasons,
-    offline: false,
-    heard,
-    source: sourceOf(capture.channel),
-  };
+  const type = picked.type ?? (picked.categoryId ? kindOf(picked.categoryId) : undefined) ?? d.type;
+  // The reader's category belongs to the reader's type; it is kept only while the entry is still that kind.
+  const readCategory = d.category?.id ?? null;
+  const categoryId = picked.categoryId ?? (readCategory && (kindOf(readCategory) ?? d.type) === type ? readCategory : null);
+  return fitCategory(
+    {
+      type,
+      amountKobo: d.canSave ? d.amountKobo : null,
+      categoryId,
+      accountId: picked.accountId ?? d.accountId,
+      accountGuessed: false,
+      when: whenFromIso(d.occurredAt, now),
+      note: d.note ?? "",
+      counterparty: d.counterparty,
+      confidence: d.confidence,
+      captureId: capture.id,
+      reasons: d.reasons,
+      offline: false,
+      heard,
+      source: sourceOf(capture.channel),
+    },
+    kindOf,
+  );
+}
+
+/**
+ * The last check before a card is saved: a category known to be for the other kind of entry is dropped (the entry is kept,
+ * with no category), so an expense can never be saved with an income category. The diary checks again (`createEntry`).
+ */
+export function fitCategory<T extends { type: EntryType; categoryId: string | null }>(draft: T, kindOf: KindOf): T {
+  if (!draft.categoryId) return draft;
+  const kind = kindOf(draft.categoryId);
+  return kind && kind !== draft.type ? { ...draft, categoryId: null } : draft;
 }
 
 /** With no signal the words cannot be read properly: a card with the amount found and the words as the note. */

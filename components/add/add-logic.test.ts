@@ -1,6 +1,6 @@
 import type { CaptureResponse } from "@/lib/queries/capture";
 
-import { blankDraft, draftFromCapture, draftOnPhone, isoFromWhen, needsCard, pressOnWords, readOnPhone, savedName, suggestedCategories, whenFromIso, withLastAccount, withType } from "./add-logic";
+import { blankDraft, draftFromCapture, draftOnPhone, fitCategory, isoFromWhen, needsCard, pressOnWords, readOnPhone, savedName, suggestedCategories, whenFromIso, withLastAccount, withType } from "./add-logic";
 
 const capture = (draft: Partial<CaptureResponse["draft"]> = {}, extra: Partial<CaptureResponse> = {}): CaptureResponse => ({
   id: "cap-1",
@@ -80,6 +80,34 @@ describe("the API's reading as a card", () => {
 
   it("no amount found leaves the amount empty for the card to ask", () => {
     expect(draftFromCapture(capture({ canSave: false, amountKobo: null }), "rice").amountKobo).toBeNull();
+  });
+
+  // 16 Dec 2026, on the owner's phone: an expense with "Gifts received" was saved from a credit alert and refused by the server.
+  describe("never pairs a type with a category of the other kind", () => {
+    const GIFTS = { id: "cat_gifts_received", key: "gifts_received", name: "Gifts received", matched: null };
+    const kinds: Record<string, "EXPENSE" | "INCOME"> = { cat_food: "EXPENSE", cat_transport: "EXPENSE", cat_gifts_received: "INCOME" };
+    const kindOf = (id: string) => kinds[id];
+    const credit = capture({ type: "INCOME", category: GIFTS, note: "From Opay" }, { channel: "ALERT" });
+
+    it("with nothing chosen, the reading decides: money in stays money in, with its category", () => {
+      expect(draftFromCapture(credit, "alert", {}, new Date(), kindOf)).toMatchObject({ type: "INCOME", categoryId: "cat_gifts_received" });
+    });
+    it("a type the person chose wins, and the reading's category of the other kind is dropped", () => {
+      expect(draftFromCapture(credit, "alert", { type: "EXPENSE" }, new Date(), kindOf)).toMatchObject({ type: "EXPENSE", categoryId: null });
+      // even before the categories list has arrived: the reader's category is of the reader's type
+      expect(draftFromCapture(credit, "alert", { type: "EXPENSE" })).toMatchObject({ type: "EXPENSE", categoryId: null });
+    });
+    it("a category the person chose brings its own type", () => {
+      expect(draftFromCapture(credit, "alert", { categoryId: "cat_transport" }, new Date(), kindOf)).toMatchObject({ type: "EXPENSE", categoryId: "cat_transport" });
+    });
+    it("a chosen category of the other kind than a chosen type is dropped", () => {
+      expect(draftFromCapture(credit, "alert", { type: "INCOME", categoryId: "cat_food" }, new Date(), kindOf)).toMatchObject({ type: "INCOME", categoryId: null });
+    });
+    it("fitCategory: the last check before saving", () => {
+      expect(fitCategory({ type: "EXPENSE" as const, categoryId: "cat_gifts_received" }, kindOf).categoryId).toBeNull();
+      expect(fitCategory({ type: "INCOME" as const, categoryId: "cat_gifts_received" }, kindOf).categoryId).toBe("cat_gifts_received");
+      expect(fitCategory({ type: "EXPENSE" as const, categoryId: "cat_unknown" }, kindOf).categoryId).toBe("cat_unknown"); // unknown: the diary checks again
+    });
   });
 });
 
