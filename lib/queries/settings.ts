@@ -1,10 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type QueryClient } from "@tanstack/react-query";
 
 import type { components } from "@/lib/api/schema";
+import { FROM_MY_BUSINESS_CATEGORY_ID } from "@/lib/business/business-fields";
 import { api, unwrap } from "@/lib/query/api";
 import { keys } from "@/lib/query/keys";
 
-import { accountsQuery } from "./lookups";
+import { accountsQuery, categoriesQuery } from "./lookups";
+import { saveMe, type Me } from "./onboarding";
 
 /**
  * The Settings screens' API doors, each wrapped once (mirroring the web's lib/queries/notifications.ts, consents.ts,
@@ -25,6 +27,9 @@ export type MoneyPlaceType = MoneyPlace["type"];
 export type MoneyPlaceInput = components["schemas"]["CreateAccountRequest"];
 export type WhatsAppLink = components["schemas"]["WhatsAppLinkResponse"];
 export type NotificationTest = components["schemas"]["NotificationTestResponse"];
+export type ManagedCategory = components["schemas"]["CategoryResponse"];
+export type CategoryKind = ManagedCategory["kind"];
+export type NewCategory = components["schemas"]["CreateCategoryRequest"];
 
 // ---------------------------------------------------------------------------------------------- reminders
 
@@ -93,10 +98,55 @@ export const whatsappLinkQuery = {
   queryFn: () => unwrap(api.GET("/v1/whatsapp/link")),
   retry: 1,
   staleTime: 60_000,
+  // While a code is waiting, read again every few seconds (as the web does), so the page turns to "linked" the moment the message arrives.
+  refetchInterval: (query: { state: { data?: WhatsAppLink } }) => (query.state.data?.pending ? 3000 : false),
 };
 
-/** GET /v1/whatsapp/link: whether WhatsApp is set up on the server, and whether this person's number is linked. */
+/** GET /v1/whatsapp/link: whether WhatsApp is set up on the server, whether this person agreed, a linked number (masked), or a waiting code. */
 export const useWhatsAppLink = () => useQuery(whatsappLinkQuery);
+
+/** POST /v1/whatsapp/link: a fresh code to send from the number to link (the answer carries the wa.me link with the message written). */
+export const startWhatsAppLink = () => unwrap(api.POST("/v1/whatsapp/link"));
+
+/** DELETE /v1/whatsapp/link: forget the linked number (safe to repeat). */
+export const unlinkWhatsApp = () => unwrap(api.DELETE("/v1/whatsapp/link"));
 
 /** PATCH /v1/me { language }: only English and Pidgin are offered in the app (spec 13.3). */
 export const updateLanguage = (language: "EN" | "PCM") => unwrap(api.PATCH("/v1/me", { body: { language } }));
+
+// ---------------------------------------------------------------------------------------------- profile
+
+/** The name, through the one PATCH /v1/me wrapper (`saveMe`, lib/queries/onboarding.ts). */
+export const updateName = (name: string): Promise<Me> => saveMe({ name });
+
+// ---------------------------------------------------------------------------------------------- categories
+
+/** Every category a person can see in Settings: the built-in ones and their own. "From my business" (a business withdrawal's personal side) is not one they manage. */
+const managedCategories = (rows: ManagedCategory[]) => rows.filter((c) => c.id !== FROM_MY_BUSINESS_CATEGORY_ID);
+
+/** A view of the ONE GET /v1/categories query (`categoriesQuery` in lib/queries/lookups.ts, `keys.categories`), never a second fetch. */
+export const managedCategoriesQuery = { ...categoriesQuery, select: managedCategories, retry: 1 };
+
+/** GET /v1/categories with which are built in (`isDefault`), for the Categories screen and the hub's "2 of your own". */
+export const useManagedCategories = () => useQuery(managedCategoriesQuery);
+
+/** How many categories are the person's own (the hub row's line). */
+export const ownCount = (rows: readonly Pick<ManagedCategory, "isDefault">[]): number => rows.filter((c) => !c.isDefault).length;
+
+/** POST /v1/categories: one of their own, optionally under another of the same kind. */
+export const createCategory = (body: NewCategory) => unwrap(api.POST("/v1/categories", { body }));
+
+/** PATCH /v1/categories/{id}: rename one of their own (built-in ones cannot be changed). */
+export const renameCategory = (id: string, name: string) => unwrap(api.PATCH("/v1/categories/{id}", { params: { path: { id } }, body: { name } }));
+
+/** DELETE /v1/categories/{id}: hides it; entries already logged keep it. There is no way to bring it back, so the screen asks first. */
+export const removeCategory = (id: string) => unwrap(api.DELETE("/v1/categories/{id}", { params: { path: { id } } }));
+
+/**
+ * After any category change: read GET /v1/categories again through lookups.ts's `categoriesQuery` (the only writer of the
+ * names saved on the phone), so quick add, Activity and budgets see the new names, then re-read that saved copy.
+ */
+export async function refreshCategories(queryClient: QueryClient): Promise<void> {
+  await queryClient.invalidateQueries({ queryKey: keys.categories });
+  await queryClient.invalidateQueries({ queryKey: keys.savedLookups });
+}

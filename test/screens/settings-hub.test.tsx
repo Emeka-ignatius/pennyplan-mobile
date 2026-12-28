@@ -1,5 +1,5 @@
 // P5-Settings: who you are, your money, the app, and "Sign out" through lib/auth's own useSignOut.
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 
 import { settingsCopyEnglish as t } from "@/lib/messages/settings-copy";
 import { settingsNativeCopyEnglish as n } from "@/lib/messages-native/settings-copy";
@@ -115,5 +115,64 @@ describe("Settings", () => {
     await view.rerender(wrap(<Settings />));
     expect(screen.getByTestId("settings-help")).toBeTruthy();
     expect(screen.getByText(n.helpHint)).toBeTruthy();
+  });
+
+  it("the profile row opens Profile", async () => {
+    api = fakeApi(ROUTES);
+    await render(wrap(<Settings />));
+    await fireEvent.press(await screen.findByTestId("settings-profile"));
+    expect(mockPush).toHaveBeenCalledWith("/settings/profile");
+  });
+
+  it("Categories sits under 'Where your money lives' and counts the person's own ('From my business' and built-ins are not)", async () => {
+    const cat = (id: string, isDefault: boolean) => ({ id, name: id, kind: "EXPENSE", parentId: null, icon: null, isDefault, sortOrder: 1 });
+    api = fakeApi({ ...ROUTES, "GET /v1/categories": () => json(200, [cat("cat_food", true), cat("cat_from_my_business", true), cat("c1", false), cat("c2", false)]) });
+    await render(wrap(<Settings />));
+    const row = await screen.findByTestId("settings-categories");
+    expect(await within(row).findByText(n.categoriesOwn(2))).toBeTruthy();
+    expect(screen.getByText(t.rowCategories)).toBeTruthy();
+    await fireEvent.press(row);
+    expect(mockPush).toHaveBeenCalledWith("/settings/categories");
+  });
+
+  it("with none of their own, the Categories row keeps the web's line", async () => {
+    api = fakeApi({ ...ROUTES, "GET /v1/categories": () => json(200, [{ id: "cat_food", name: "Food", kind: "EXPENSE", parentId: null, icon: null, isDefault: true, sortOrder: 1 }]) });
+    await render(wrap(<Settings />));
+    expect(await screen.findByText(t.rowCategoriesHint)).toBeTruthy();
+  });
+
+  it("offline, the Categories row has no count line and still opens", async () => {
+    api = fakeApi({ ...ROUTES, "GET /v1/categories": () => "offline" });
+    await render(wrap(<Settings />));
+    await waitFor(() => expect(api.sent("GET", "/v1/categories").length).toBeGreaterThan(0));
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(screen.getByTestId("settings-categories").props.accessibilityLabel).toBe(t.rowCategories);
+    await fireEvent.press(screen.getByTestId("settings-categories"));
+    expect(mockPush).toHaveBeenCalledWith("/settings/categories");
+  });
+
+  const link = (data: Record<string, unknown>) => ({ ...ROUTES, "GET /v1/whatsapp/link": () => json(200, { available: true, consent: true, linked: false, phoneMasked: null, pending: null, ...data }) });
+
+  it("WhatsApp is not listed until it is set up on the server (as the web: no row that leads to 'not switched on')", async () => {
+    api = fakeApi(link({ available: false, consent: false }));
+    await render(wrap(<Settings />));
+    await screen.findByText("Ada Okafor");
+    await waitFor(() => expect(api.sent("GET", "/v1/whatsapp/link")).toHaveLength(1));
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(screen.queryByTestId("settings-whatsapp")).toBeNull();
+  });
+
+  it("WhatsApp, once set up, sits after Reminders and says 'Log by sending a message'", async () => {
+    api = fakeApi(link({}));
+    await render(wrap(<Settings />));
+    expect(await screen.findByText(t.rowWhatsAppHint(false))).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("settings-whatsapp"));
+    expect(mockPush).toHaveBeenCalledWith("/settings/whatsapp");
+  });
+
+  it("WhatsApp with a linked number says so", async () => {
+    api = fakeApi(link({ linked: true, phoneMasked: "+234 ••• 5678" }));
+    await render(wrap(<Settings />));
+    expect(await screen.findByText(t.rowWhatsAppHint(true))).toBeTruthy();
   });
 });
