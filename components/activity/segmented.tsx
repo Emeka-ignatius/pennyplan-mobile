@@ -1,4 +1,4 @@
-import { Pressable, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/ui/text";
 
@@ -6,6 +6,10 @@ import { Text } from "@/components/ui/text";
  * A segmented switch (DESIGN.md: "Week · Month", the filters sheet's "All · Spent · Received"): a sunken track with the
  * chosen part on white. One part is always chosen. Each part is 40 px inside a 4 px track, so the target is 48 px.
  * Kept in components/activity so Insights and the business screens can use it; a candidate for components/ui.
+ *
+ * The white "chosen" card is its own View, shown or not. Never toggle `shadow-*` in the Pressable's className: NativeWind
+ * re-creates a component whose shadow class appears after the first draw, and that crashed every screen using this
+ * switch on a real phone ("Couldn't find a LinkingContext context") when a person tapped "This month".
  */
 export interface SegmentedProps<T extends string> {
   label: string;
@@ -28,9 +32,10 @@ export function Segmented<T extends string>({ label, value, options, onChange, t
             accessibilityState={{ checked: on }}
             hitSlop={{ top: 4, bottom: 4 }}
             onPress={() => onChange(key)}
-            className={`h-10 flex-1 items-center justify-center rounded-pp-sm ${on ? "bg-pp-surface shadow-pp-2" : "active:bg-pp-outline"}`}
+            className="h-10 flex-1 items-center justify-center rounded-pp-sm active:bg-pp-outline"
             testID={testID ? `${testID}-${key}` : undefined}
           >
+            {on ? <View pointerEvents="none" style={StyleSheet.absoluteFill} className="rounded-pp-sm bg-pp-surface shadow-pp-2" testID={testID ? `${testID}-${key}-chosen` : undefined} /> : null}
             <Text variant="label-md" className={on ? "text-pp-ink" : "text-pp-ink-muted"} numberOfLines={1}>
               {words}
             </Text>
