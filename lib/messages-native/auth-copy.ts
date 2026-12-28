@@ -25,6 +25,10 @@ export interface AuthCopy {
   finishingOffline: string;
   // "Please sign in" (title and body come from lib/messages `friendlyError` signIn)
   expiredUseEmail: (email: string) => string;
+  // P5-SessionExpired's body and its card of entries waiting on the phone
+  expiredBody: string;
+  expiredWaitingTitle: (n: number) => string;
+  expiredMore: (n: number) => string;
   // update required / available
   updateTitle: string;
   updateBody: string;
@@ -55,6 +59,9 @@ const EN: AuthCopy = {
   finishingBody: "You're signed in. We need a connection for a moment to open your diary.",
   finishingOffline: "No connection right now. Connect, then tap Try again.",
   expiredUseEmail: (email) => `Use ${email} so they stay in your diary.`,
+  expiredBody: "You were signed out on this phone. Your entries waiting on this phone are kept.",
+  expiredWaitingTitle: (n) => `${n} waiting to send · saved on this phone`,
+  expiredMore: (n) => `and ${n} more. They send once you sign in.`,
   updateTitle: "A new version of PennyPlan is ready",
   updateBody: "This version can no longer send your entries. Update to keep logging and syncing.",
   updateKept: "Entries on this phone are kept. They send after you update.",
@@ -78,6 +85,9 @@ const PCM: AuthCopy = {
   signOutUnsentBody: (n) => `${n} ${plural(n, "change", "changes")} never reach your account yet. ${plural(n, "E", "Dem")} dey safe for this phone and go send when you sign in again.`,
   signOutConfirm: "Sign out",
   signOutStay: "Stay inside",
+  expiredBody: "You don comot for this phone. The entries wey dey wait for this phone still dey safe.",
+  expiredWaitingTitle: (n) => `${n} dey wait to send · e dey this phone`,
+  expiredMore: (n) => `and ${n} more. Dem go send once you sign in.`,
   linkServerTrouble: "We no fit send the link now. Na from our side, no be your network. Try again after some minutes, or use Google.",
   loading: "E dey load",
   placeholder: (area) => `${area} dey come.`,

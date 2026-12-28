@@ -222,6 +222,11 @@ export async function recentEntries(db: PennyPlanDb, limit = 50, scope: EntrySco
   return entries.where(db.sql, `WHERE deleted = 0 AND ${scopeSql(scope)} ORDER BY occurred_at DESC, id DESC LIMIT ?`, [limit]);
 }
 
+/** Entries not yet on the server (waiting or refused), newest first, personal and business both: the session-expired screen lists a few. Read only. */
+export async function waitingEntries(db: PennyPlanDb, limit = 2): Promise<LocalEntry[]> {
+  return entries.where(db.sql, "WHERE deleted = 0 AND synced = 0 ORDER BY occurred_at DESC, id DESC LIMIT ?", [limit]);
+}
+
 export interface OutboxCounts {
   pending: number;
   rejected: number;
