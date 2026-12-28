@@ -3,6 +3,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 
+import { refusedReason } from "@/components/phone/refused";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Mic } from "@/components/ui/icons";
@@ -16,6 +17,7 @@ import type { LocalEntry } from "@/lib/offline-sync/db";
 import type { EntryChanges } from "@/lib/offline-sync/outbox";
 import { formatNaira } from "@/lib/money";
 import { ACTIVITY_PAGE, saveEntryChange, useAccountNames, useActivityEntries, useCategoryNames, useLocalEntry } from "@/lib/queries/activity";
+import { useOnThisPhone } from "@/lib/queries/on-this-phone";
 import { keys } from "@/lib/query/keys";
 import { colour } from "@/theme/colors";
 
@@ -39,7 +41,8 @@ import { useLang } from "./use-lang";
  * and after every change made here (`invalidateQueries(keys.derived)`).
  *
  * Address: `/activity?period=WEEK&type=EXPENSE&category=cat_food` opens it filtered (links from Insights);
- * `?entry=<id>` opens one entry's sheet.
+ * `?entry=<id>` opens one entry's sheet; `?entry=<id>&fix=1` opens it straight on its edit sheet (Home's "Fix it" for an entry the
+ * server could not take). Such an entry has its own mark in the list and its reason on both sheets.
  */
 type OpenSheet = { kind: "detail" | "edit"; id: string } | null;
 
@@ -51,7 +54,7 @@ export function ActivityScreen() {
   const words = activityCopy(lang);
   const toast = useToast();
   const queryClient = useQueryClient();
-  const params = useLocalSearchParams<{ period?: string; type?: string; category?: string; q?: string; from?: string; to?: string; entry?: string }>();
+  const params = useLocalSearchParams<{ period?: string; type?: string; category?: string; q?: string; from?: string; to?: string; entry?: string; fix?: string }>();
   const phone = usePhone();
 
   const [limit, setLimit] = useState(ACTIVITY_PAGE);
@@ -61,10 +64,14 @@ export function ActivityScreen() {
   const deleteWithUndo = useDeleteWithUndo(lang);
 
   const [filters, setFilters] = useState<Filters>(() => filtersFromParams(params));
-  const [sheet, setSheet] = useState<OpenSheet>(() => (params.entry ? { kind: "detail", id: params.entry } : null));
+  const sheetFor = (entry: string | undefined, fix: string | undefined): OpenSheet => (entry ? { kind: fix === "1" ? "edit" : "detail", id: entry } : null);
+  const [sheet, setSheet] = useState<OpenSheet>(() => sheetFor(params.entry, params.fix));
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const opened = useLocalEntry(sheet?.id ?? null);
+  const onPhone = useOnThisPhone();
+  const refusal = sheet ? onPhone.data.items.find((i) => i.queue === "entry" && i.id === sheet.id && i.status === "rejected") : undefined;
+  const needsLook = refusal ? refusedReason(refusal, lang) : null;
 
   // A link from Insights while Activity is already open brings its filters with it (worked out while drawing, not in an effect).
   const linkKey = [params.period, params.type, params.category, params.q, params.from, params.to].join("|");
@@ -73,10 +80,11 @@ export function ActivityScreen() {
     setSeenLink(linkKey);
     if (linkKey !== "|||||") setFilters(filtersFromParams(params));
   }
-  const [seenEntry, setSeenEntry] = useState(params.entry);
-  if (params.entry !== seenEntry) {
-    setSeenEntry(params.entry);
-    if (params.entry) setSheet({ kind: "detail", id: params.entry });
+  const entryKey = `${params.entry ?? ""}|${params.fix ?? ""}`;
+  const [seenEntry, setSeenEntry] = useState(entryKey);
+  if (entryKey !== seenEntry) {
+    setSeenEntry(entryKey);
+    if (params.entry) setSheet(sheetFor(params.entry, params.fix));
   }
   // An entry opened from a link that is no longer on the phone (deleted here or elsewhere) closes and says so, calmly.
   const [goneNotices, setGoneNotices] = useState(0);
@@ -112,7 +120,7 @@ export function ActivityScreen() {
   const channelOf = (e: LocalEntry) => channels.nameOf(e.accountId);
   const openEntry = (id: string) => setSheet({ kind: "detail", id });
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: keys.derived });
+  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: keys.derived }), queryClient.invalidateQueries({ queryKey: keys.onThisPhone })]);
 
   async function saveEdit(id: string, changes: EntryChanges) {
     await saveEntryChange(id, changes); // throws: the edit sheet keeps what was typed
@@ -243,6 +251,7 @@ export function ActivityScreen() {
         entryTitle={titleOf}
         channelName={channelOf}
         onOpen={openEntry}
+        refusedIds={onPhone.data.refusedIds}
         lang={lang}
         empty={
           <View className="mx-4 mt-2 gap-3 rounded-pp-lg border border-dashed border-pp-outline-strong p-6" testID="activity-no-match">
@@ -287,6 +296,7 @@ export function ActivityScreen() {
         onEdit={() => sheet && setSheet({ kind: "edit", id: sheet.id })}
         onDelete={() => void removeOpened()}
         deleting={deleting}
+        needsLook={needsLook}
         lang={lang}
       />
       <EditEntrySheet
@@ -296,6 +306,7 @@ export function ActivityScreen() {
         channels={channels.list}
         onClose={() => setSheet((s) => (s ? { kind: "detail", id: s.id } : null))}
         onSave={saveEdit}
+        needsLook={needsLook}
         lang={lang}
       />
     </View>

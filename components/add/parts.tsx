@@ -13,7 +13,20 @@ export const ADD_WAYS = ["type", "speak", "receipt", "paste"] as const;
 export type AddWay = (typeof ADD_WAYS)[number];
 
 /** Spent / Received, the two 48 px buttons at the top of the sheet (expense first, DESIGN.md). */
-export const TypeToggle = memo(function TypeToggle({ value, onChange, labels, groupLabel }: { value: EntryType; onChange: (t: EntryType) => void; labels: { spent: string; received: string }; groupLabel: string }) {
+export const TypeToggle = memo(function TypeToggle({
+  value,
+  onChange,
+  labels,
+  groupLabel,
+  testIDPrefix = "add-type",
+}: {
+  value: EntryType;
+  onChange: (t: EntryType) => void;
+  labels: { spent: string; received: string };
+  groupLabel: string;
+  /** the edit sheet uses its own ("edit-type") */
+  testIDPrefix?: string;
+}) {
   const option = (t: EntryType, label: string) => {
     const on = value === t;
     return (
@@ -23,7 +36,7 @@ export const TypeToggle = memo(function TypeToggle({ value, onChange, labels, gr
         accessibilityRole="radio"
         accessibilityState={{ selected: on }}
         accessibilityLabel={label}
-        testID={`add-type-${t === "EXPENSE" ? "spent" : "received"}`}
+        testID={`${testIDPrefix}-${t === "EXPENSE" ? "spent" : "received"}`}
         className={`h-touch flex-1 items-center justify-center rounded-pp-md ${on ? "bg-pp-navy" : "border border-pp-outline-strong bg-pp-surface active:bg-pp-sunken"}`}
       >
         <Text variant="label-lg" className={on ? "text-pp-on-navy" : "text-pp-ink"}>

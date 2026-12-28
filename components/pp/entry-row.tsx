@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { Pressable, View } from "react-native";
 
-import { CloudOff } from "@/components/ui/icons";
+import { CloudOff, TriangleAlert } from "@/components/ui/icons";
 import { Text } from "@/components/ui/text";
 import type { Lang } from "@/lib/messages/messages";
 import { uiCopy } from "@/lib/messages-native/ui-copy";
@@ -14,7 +14,8 @@ import { ChannelBadge } from "./channel-badge";
 /**
  * DESIGN.md entry row (64 px): category tile, title (body-md 600), a quiet sub-line (channel badge + time), the amount on
  * the right (amount-md, tabular). Expenses are ink with no minus sign, never red; income is green with "+". An entry
- * still on the phone shows a small calm cloud-off mark (never red: offline is normal).
+ * still on the phone shows a small calm cloud-off mark (never red: offline is normal). An entry the server could not take
+ * shows the amber "Check this" mark instead (DESIGN.md `TriangleAlert`, warning), so it reads as "needs a look", not "waiting".
  *
  * Memoised: pass stable props (and a stable `onPress`, e.g. from useCallback taking the id) so long lists don't redraw.
  * The caller decides the title and formats the time; the amount always goes through `lib/money.ts`.
@@ -33,6 +34,8 @@ export interface EntryRowProps {
   categoryId?: string | null;
   /** still on the phone, waiting to sync */
   pending?: boolean;
+  /** the server could not take it: it needs a look (wins over `pending`) */
+  refused?: boolean;
   /** hide the category tile (a business entry has no personal category) */
   showTile?: boolean;
   /** draw the 4 px orange edge of a row that was just added (Saved artboard) */
@@ -52,6 +55,7 @@ export const EntryRow = memo(function EntryRow({
   type,
   categoryId,
   pending = false,
+  refused = false,
   showTile = true,
   justAdded = false,
   divided = false,
@@ -61,7 +65,7 @@ export const EntryRow = memo(function EntryRow({
   const words = uiCopy(lang);
   const amount = formatNaira(amountKobo);
   const income = type === "INCOME";
-  const spoken = [(income ? words.spokenReceived : words.spokenSpent)(amount, title), detail, channel, time, pending ? words.entryWaiting : null].filter(Boolean).join(", ");
+  const spoken = [(income ? words.spokenReceived : words.spokenSpent)(amount, title), detail, channel, time, refused ? words.entryNeedsLook : pending ? words.entryWaiting : null].filter(Boolean).join(", ");
   return (
     <Pressable
       accessibilityRole={onPress ? "button" : undefined}
@@ -81,7 +85,11 @@ export const EntryRow = memo(function EntryRow({
           <Text variant="body-sm" className="shrink text-pp-ink-subtle" numberOfLines={1}>
             {detail ? `${detail} · ${time}` : time}
           </Text>
-          {pending ? (
+          {refused ? (
+            <View testID="entry-refused">
+              <TriangleAlert size={14} strokeWidth={2} color={colour("warning")} />
+            </View>
+          ) : pending ? (
             <View testID="entry-pending">
               <CloudOff size={14} strokeWidth={1.75} color={colour("ink-subtle")} />
             </View>

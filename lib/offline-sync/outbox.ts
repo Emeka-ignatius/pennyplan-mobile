@@ -4,6 +4,8 @@ import { businessProblems, isDrawTwin, TYPE_FOR_KIND } from "@/lib/business/busi
 import { DEBT_REPAYMENT_CATEGORY_ID } from "@/lib/debts/constants";
 
 import { debtOutbox, entries, outbox, type LocalEntry, type OutboxItem, type PennyPlanDb, type ServerEntry, type SyncPayload } from "./db";
+import { savedCategoryKind } from "./lookups";
+import type { Queryable } from "./sql";
 
 /** The API's limits, checked here too so a bad entry is caught before it ever reaches the queue. */
 export const MAX_AMOUNT_KOBO = 2_000_000_000;
@@ -79,6 +81,17 @@ export const toPayload = (e: LocalEntry): SyncPayload => ({
   deleted: e.deleted,
 });
 
+/**
+ * A category known to be for the other kind of entry is dropped (the entry is kept, with no category): the server refuses an
+ * expense with an income category, and a refused entry is worse than an uncategorised one. A category the phone does not know
+ * is kept; the server is the last word. Native only (28 Dec 2026, after the owner's refused "From Opay" entry).
+ */
+async function fitCategory(q: Queryable, e: LocalEntry): Promise<LocalEntry> {
+  if (!e.categoryId) return e;
+  const kind = await savedCategoryKind(q, e.categoryId);
+  return kind && kind !== e.type ? { ...e, categoryId: null } : e;
+}
+
 export const queued = (e: LocalEntry): OutboxItem => ({ entryId: e.id, payload: toPayload(e), createdAt: nowIso(), status: "pending", attempts: 0 });
 
 /**
@@ -92,7 +105,7 @@ export async function createEntry(db: PennyPlanDb, input: NewEntry): Promise<Loc
   if (input.businessKind || input.businessCategory) assertBusinessValid({ type: input.type, businessKind, businessCategory: input.businessCategory });
   // A business entry has no personal category and no debt, as on the server.
   const debtId = businessKind ? null : (input.debtId ?? null);
-  const entry: LocalEntry = {
+  const made: LocalEntry = {
     id: newId(),
     type: input.type,
     amountKobo: input.amountKobo,
@@ -110,11 +123,12 @@ export async function createEntry(db: PennyPlanDb, input: NewEntry): Promise<Loc
     deleted: false,
     synced: false,
   };
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
+    const entry = await fitCategory(tx, made);
     await entries.add(tx, entry);
     await outbox.add(tx, queued(entry));
+    return entry;
   });
-  return entry;
 }
 
 export type EntryChanges = Partial<Pick<NewEntry, "type" | "amountKobo" | "occurredAt" | "categoryId" | "accountId" | "note" | "counterparty" | "debtId" | "businessKind" | "businessCategory">>;
@@ -126,7 +140,7 @@ export async function editEntry(db: PennyPlanDb, id: string, changes: EntryChang
     if (!existing || existing.deleted) throw new EntryInputError("That entry no longer exists.");
     // The personal side of a business withdrawal is the business's to change: edit the withdrawal and it follows.
     if (isDrawTwin(existing)) throw new EntryInputError("This entry follows a withdrawal from your business. Change the withdrawal instead.");
-    const next: LocalEntry = {
+    let next: LocalEntry = {
       ...existing,
       // Same as the server: a new kind alone brings its type; null moves the entry back to personal and keeps the type it has.
       ...(changes.businessKind && changes.type === undefined && { type: TYPE_FOR_KIND[changes.businessKind] }),
@@ -152,6 +166,8 @@ export async function editEntry(db: PennyPlanDb, id: string, changes: EntryChang
     }
     // Same rule as the server: while an entry repays a debt it keeps the debt repayment category, whatever was asked for.
     if (next.debtId && next.type === "EXPENSE") next.categoryId = DEBT_REPAYMENT_CATEGORY_ID;
+    // Switching Spent/Received drops a category of the other kind (how a refused "wrong kind" entry is fixed).
+    next = await fitCategory(tx, next);
     assertValid(next);
     await entries.put(tx, next);
     await outbox.dropRejected(tx, id); // the corrected version replaces the one the server refused

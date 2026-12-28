@@ -59,6 +59,15 @@ describe("reading the diary", () => {
     ]);
   });
 
+  it("keeps the refused reason's details for the screen to pick its own words, and copes with none or a damaged copy", async () => {
+    const e = await createEntry(db, { type: "EXPENSE", amountKobo: 1 });
+    const error = { code: "BAD_REQUEST", message: "Validation failed", details: ["categoryId: this is an income category, but the entry is an expense"] };
+    await syncOutbox(db, async (entries) => ({ status: 200, results: entries.map((x) => ({ id: x.id, status: "rejected" as const, error })) }));
+    expect((await waitingItems(db))[0]).toMatchObject({ id: e.id, status: "rejected", errorCode: "BAD_REQUEST", errorDetails: error.details });
+    await db.sql.run(`UPDATE outbox SET error = ?`, ["{not json"]);
+    expect((await waitingItems(db))[0]).toMatchObject({ errorCode: null, errorDetails: [] });
+  });
+
   it("gives one debt with its worked-out figures and its repayments", async () => {
     const d = await createDebt(db, { personName: "Tunde", initialKobo: 1_000 });
     const p = await recordRepayment(db, d.id, { amountKobo: 400 });

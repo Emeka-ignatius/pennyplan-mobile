@@ -31,6 +31,8 @@ export interface EntryListProps {
   lang?: Lang;
   /** hide category tiles (business entries have no personal category) */
   showTile?: boolean;
+  /** entries the server could not take (their own mark, not the calm waiting one) */
+  refusedIds?: ReadonlySet<string>;
 }
 
 interface Section {
@@ -54,7 +56,7 @@ const DayHeading = memo(function DayHeading({ title, income }: { title: string; 
   );
 });
 
-export function EntryList({ groups, dayTitle, dayIn, entryTitle, channelName, onOpen, header, footer, empty, lang = "EN", showTile = true }: EntryListProps) {
+export function EntryList({ groups, dayTitle, dayIn, entryTitle, channelName, onOpen, header, footer, empty, lang = "EN", showTile = true, refusedIds }: EntryListProps) {
   const sections = useMemo<Section[]>(() => groups.map((g) => ({ key: g.key, group: g, data: g.rows })), [groups]);
   const open = useCallback((id: string) => onOpen(id), [onOpen]);
 
@@ -62,6 +64,7 @@ export function EntryList({ groups, dayTitle, dayIn, entryTitle, channelName, on
     <SectionList
       sections={sections}
       keyExtractor={(e) => e.id}
+      extraData={refusedIds}
       stickySectionHeadersEnabled
       keyboardShouldPersistTaps="handled"
       initialNumToRender={12}
@@ -86,6 +89,7 @@ export function EntryList({ groups, dayTitle, dayIn, entryTitle, channelName, on
               type={item.type}
               categoryId={item.categoryId}
               pending={!item.synced}
+              refused={refusedIds?.has(item.id) ?? false}
               showTile={showTile}
               divided={!first}
               onPress={open}

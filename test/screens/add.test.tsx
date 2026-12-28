@@ -10,7 +10,9 @@ import { homeNativeCopyEnglish } from "@/lib/messages-native/home-copy";
 import type { PennyPlanDb } from "@/lib/offline-sync/db";
 import { openTestDiary, peek } from "@/test/diary";
 
-import { capture, fakeApi, goodDay, settleScreens, wrap } from "./home-harness";
+import { capture, CATEGORIES, fakeApi, goodDay, settleScreens, wrap } from "./home-harness";
+
+const GIFTS = { id: "cat_gifts_received", name: "Gifts received", kind: "INCOME", parentId: null, icon: null, isDefault: true, sortOrder: 5 };
 
 const mockApi = fakeApi();
 const mockDiary: { db: PennyPlanDb | null } = { db: null };
@@ -229,6 +231,47 @@ describe("quick add: Paste alert", () => {
     await press("confirm-save");
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
     expect(await onlyEntry()).toMatchObject({ amountKobo: 450000, synced: false });
+  });
+
+  // The owner's phone, 16 Dec: a credit alert ("From Opay") was read as money in with "Gifts received", but the sheet's
+  // untouched "Spent" won the type, so an expense with an income category was saved and the server refused it.
+  it("money in from an alert is saved as money in with its category, even though the sheet started on Spent", async () => {
+    mockApi.routes["GET /v1/categories"] = () => ({ status: 200, body: [...CATEGORIES, GIFTS] });
+    mockApi.routes["POST /v1/capture/text"] = () => ({
+      status: 201,
+      body: capture(
+        { type: "INCOME", amountKobo: 3_000_000, category: { id: "cat_gifts_received", key: "gifts_received", name: "Gifts received", matched: null }, note: "From Opay", counterparty: "Opay", confidence: 0.72, level: "medium", reasons: ["Money in from a person could be a gift, sales or pay. Please check the category."] },
+        { channel: "ALERT" },
+      ),
+    });
+    await render(wrap(<Add />));
+    await press("add-how-paste");
+    await fireEvent.changeText(screen.getByTestId("add-paste-text"), "Credit Amt NGN30,000.00 From Opay");
+    await press("add-read");
+    expect(await screen.findByTestId("confirm-card")).toBeTruthy();
+    expect(screen.getByTestId("confirm-amount").props.children).toBe("+₦30,000");
+    await press("confirm-save");
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(await onlyEntry()).toMatchObject({ type: "INCOME", amountKobo: 3_000_000, categoryId: "cat_gifts_received", source: "ALERT" });
+  });
+
+  it("the person chose Spent on purpose: an income category from the reading is dropped, never saved with an expense", async () => {
+    mockApi.routes["GET /v1/categories"] = () => ({ status: 200, body: [...CATEGORIES, GIFTS] });
+    mockApi.routes["POST /v1/capture/text"] = () => ({
+      status: 201,
+      body: capture({ type: "INCOME", amountKobo: 3_000_000, category: { id: "cat_gifts_received", key: "gifts_received", name: "Gifts received", matched: null }, note: "From Opay" }, { channel: "ALERT" }),
+    });
+    await render(wrap(<Add />));
+    expect(await screen.findByTestId("add-cat-cat_food")).toBeTruthy(); // the categories have arrived
+    await press("add-type-received");
+    await press("add-type-spent");
+    await press("add-how-paste");
+    await fireEvent.changeText(screen.getByTestId("add-paste-text"), "Credit Amt NGN30,000.00 From Opay");
+    await press("add-read");
+    expect(await screen.findByTestId("confirm-card")).toBeTruthy();
+    await press("confirm-save");
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(await onlyEntry()).toMatchObject({ type: "EXPENSE", categoryId: null });
   });
 
   it("a message with no amount: the card asks for it and Save waits", async () => {

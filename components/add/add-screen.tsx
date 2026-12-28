@@ -15,7 +15,7 @@ import { lastAccountQuery, useAccountList, useCategories } from "@/lib/queries/a
 import { readText, type CaptureResponse } from "@/lib/queries/capture";
 
 import { useAiConsent } from "./ai-consent";
-import { draftFromCapture, draftOnPhone, needsCard, readOnPhone, savedName, suggestedCategories, withLastAccount, withType, type AddDraft, type EntryType } from "./add-logic";
+import { draftFromCapture, draftOnPhone, fitCategory, needsCard, readOnPhone, savedName, suggestedCategories, withLastAccount, withType, type AddDraft, type EntryType } from "./add-logic";
 import { ConfirmCard } from "./confirm-card";
 import { HowTabs, SheetNote, TypeToggle, type AddWay } from "./parts";
 import { PasteTab } from "./paste-tab";
@@ -39,7 +39,7 @@ interface QuickAdd {
   cardFrom: AddWay | null;
 }
 
-const blank = (): QuickAdd => ({ how: "type", text: "", pasteText: "", pick: { type: "EXPENSE", categoryId: null, accountId: null, when: "today", whenTouched: false }, card: null, cardFrom: null });
+const blank = (): QuickAdd => ({ how: "type", text: "", pasteText: "", pick: { type: "EXPENSE", typeTouched: false, categoryId: null, accountId: null, when: "today", whenTouched: false }, card: null, cardFrom: null });
 
 /**
  * Waits for `promise` at most `ms`. `stop()` ends the wait at once (the sheet was closed): the timer is cleared and the wait rejects,
@@ -114,7 +114,7 @@ export function AddScreen() {
       let next = s;
       if (params.type === "income" || params.type === "expense") {
         const type: EntryType = params.type === "income" ? "INCOME" : "EXPENSE";
-        next = { ...next, pick: { ...next.pick, type, categoryId: next.pick.categoryId && kindOf(next.pick.categoryId) === type ? next.pick.categoryId : null } };
+        next = { ...next, pick: { ...next.pick, type, typeTouched: true, categoryId: next.pick.categoryId && kindOf(next.pick.categoryId) === type ? next.pick.categoryId : null } };
       }
       // tab = type | speak | receipt | paste
       if (params.tab === "type" || params.tab === "speak" || params.tab === "receipt" || params.tab === "paste") next = { ...next, how: params.tab, card: null };
@@ -138,15 +138,15 @@ export function AddScreen() {
     setProblem(null);
     setState((s) => ({
       ...s,
-      pick: { ...s.pick, type, categoryId: s.pick.categoryId && kindOf(s.pick.categoryId) === type ? s.pick.categoryId : null },
+      pick: { ...s.pick, type, typeTouched: true, categoryId: s.pick.categoryId && kindOf(s.pick.categoryId) === type ? s.pick.categoryId : null },
       card: s.card ? withType(s.card, type, kindOf) : null,
     }));
   };
 
-  /** The person's own choices on the sheet: they always win over a reading. */
+  /** The person's own choices on the sheet: they always win over a reading. The starting "Spent" is not a choice (the 16 Dec bug). */
   const picked = (): Partial<AddDraft> => {
     const p = state.pick;
-    return { type: p.type, ...(p.categoryId ? { categoryId: p.categoryId } : {}), ...(p.accountId ? { accountId: p.accountId } : {}), ...(p.whenTouched ? { when: p.when } : {}) };
+    return { ...(p.typeTouched ? { type: p.type } : {}), ...(p.categoryId ? { categoryId: p.categoryId } : {}), ...(p.accountId ? { accountId: p.accountId } : {}), ...(p.whenTouched ? { when: p.when } : {}) };
   };
 
   /** A voice note or a receipt was read: always checked on the Confirm Card (nothing is saved before Save). */
@@ -155,7 +155,7 @@ export function AddScreen() {
     setProblem(null);
     const from: AddWay = capture.channel === "RECEIPT" ? "receipt" : "speak";
     const heard = from === "speak" ? (capture.transcript ?? "").trim() : "";
-    let draft = draftFromCapture(capture, heard, picked());
+    let draft = draftFromCapture(capture, heard, picked(), new Date(), kindOf);
     if (state.pick.whenTouched) draft = { ...draft, when: state.pick.when };
     patch({ card: withLastAccount(draft, lastAccountId, accounts), cardFrom: from });
   };
@@ -168,8 +168,10 @@ export function AddScreen() {
   const capturing = speak.phase !== "idle" || receipt.phase !== "idle";
   const busy = reading || saving || capturing;
 
-  async function save(draft: AddDraft) {
+  async function save(card: AddDraft) {
     if (saving) return;
+    // Never an expense with an income category (or the other way round), whatever path the card came by.
+    const draft = fitCategory(card, kindOf);
     if (draft.amountKobo === null) return setProblem(copy.noAmount);
     setProblem(null);
     setSaving(true);
@@ -217,7 +219,7 @@ export function AddScreen() {
       return patch({ card: draft, cardFrom: from });
     }
 
-    const read = draftFromCapture(capture, text, picked());
+    const read = draftFromCapture(capture, text, picked(), new Date(), kindOf);
     const p = state.pick;
     let draft: AddDraft = { ...read, when: p.whenTouched ? p.when : read.when, amountKobo: read.amountKobo ?? (from === "type" ? onPhone.amountKobo : null) };
     draft = withLastAccount(draft, lastAccountId, accounts);
@@ -235,7 +237,7 @@ export function AddScreen() {
     patch({
       how: "type",
       text: [base, digits].filter(Boolean).join(" "),
-      pick: { type: card.type, categoryId: card.categoryId, accountId: card.accountGuessed ? null : card.accountId, when: card.when, whenTouched: true },
+      pick: { type: card.type, typeTouched: true, categoryId: card.categoryId, accountId: card.accountGuessed ? null : card.accountId, when: card.when, whenTouched: true },
       card: null,
       cardFrom: null,
     });

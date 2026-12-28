@@ -10,16 +10,18 @@ import { initials, remindersOn } from "@/components/settings/settings-logic";
 import { WidgetAmountsRow } from "@/components/settings/widget-amounts-row";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ChevronRight, Languages, ShieldCheck } from "@/components/ui/icons";
+import { ChevronRight, Languages, ShieldCheck, Smartphone } from "@/components/ui/icons";
 import { ListRow } from "@/components/ui/list-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
 import { webUrl } from "@/lib/auth/config";
 import { useSignOut } from "@/lib/auth/use-sign-out";
+import { homeCopy } from "@/lib/messages/copy";
 import { settingsCopy } from "@/lib/messages/settings-copy";
 import { settingsNativeCopy } from "@/lib/messages-native/settings-copy";
 import { currentAppVersion } from "@/lib/queries/app-version";
 import { useMe } from "@/lib/queries/me";
+import { useOnThisPhone } from "@/lib/queries/on-this-phone";
 import { ownCount, useManagedCategories, useMoneyPlaces, useNotificationPrefs, useWhatsAppLink } from "@/lib/queries/settings";
 import { colour } from "@/theme/colors";
 
@@ -39,6 +41,8 @@ export default function Settings() {
   const whatsapp = useWhatsAppLink();
   const { signOut, busy } = useSignOut(lang);
   const [languageOpen, setLanguageOpen] = useState(false);
+  const onPhone = useOnThisPhone();
+  const refusedCount = onPhone.data.items.filter((i) => i.status === "rejected").length;
 
   const name = me.data?.name ?? null;
   const contact = me.data?.email ?? me.data?.phone ?? null;
@@ -100,7 +104,8 @@ export default function Settings() {
 
       <SectionTitle text={t.sectionApp} />
       <Card variant="list">
-        <ListRow icon={ShieldCheck} title={t.rowPrivacy} subtitle={t.rowPrivacyHint} onPress={() => router.push("/settings/privacy")} testID="settings-privacy" />
+        <ListRow icon={Smartphone} title={t.rowPhone} subtitle={refusedCount > 0 ? homeCopy(lang).needLook(refusedCount) : t.rowPhoneHint} onPress={() => router.push("/settings/phone")} testID="settings-phone" />
+        <ListRow divided icon={ShieldCheck} title={t.rowPrivacy} subtitle={t.rowPrivacyHint} onPress={() => router.push("/settings/privacy")} testID="settings-privacy" />
         <WidgetAmountsRow lang={lang} divided />
         {site ? <ListRow divided icon={LifeBuoy} title={n.helpRow} subtitle={n.helpHint} onPress={() => void Linking.openURL(`${site}/faq`)} testID="settings-help" /> : null}
         <View className="min-h-14 flex-row items-center gap-3 border-t border-pp-outline py-2 pl-3.5 pr-2.5" accessible testID="settings-about">

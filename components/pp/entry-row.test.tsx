@@ -27,4 +27,11 @@ describe("EntryRow", () => {
     await fireEvent.press(row);
     expect(onPress).toHaveBeenCalledWith("e4");
   });
+
+  it("an entry the server could not take has its own amber mark, not the calm waiting one, and says it needs a look", async () => {
+    await render(<EntryRow id="e5" title="Gifts received" time="16 Dec" amountKobo={3_000_000} type="EXPENSE" pending refused onPress={jest.fn()} />);
+    expect(screen.getByTestId("entry-refused")).toBeTruthy();
+    expect(screen.queryByTestId("entry-pending")).toBeNull();
+    expect(screen.getByRole("button", { name: "Spent ₦30,000, Gifts received, 16 Dec, Needs a look before it can send" })).toBeTruthy();
+  });
 });
