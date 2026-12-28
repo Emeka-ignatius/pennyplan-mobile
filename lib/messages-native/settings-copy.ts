@@ -27,6 +27,12 @@ export interface SettingsNativeCopy {
   deleteGoes: string;
   deleteMoneySafe: string;
   deleteCopyFirst: string;
+  /** the hub's Categories row when the person has some of their own (P5-Settings "2 of your own") */
+  categoriesOwn: (count: number) => string;
+  categoriesTapHint: string;
+  /** DESIGN.md "Dialog": disconnecting WhatsApp asks first */
+  whatsappUnlinkTitle: string;
+  whatsappUnlinkBody: string;
 }
 
 const EN: SettingsNativeCopy = {
@@ -44,6 +50,10 @@ const EN: SettingsNativeCopy = {
   deleteGoes: "Your entries, budgets and debts go. This cannot be undone.",
   deleteMoneySafe: "Your bank and wallet money is not touched. PennyPlan never holds it.",
   deleteCopyFirst: "Want a copy first? Download my entries",
+  categoriesOwn: (count) => `${count} of your own`,
+  categoriesTapHint: "Tap one of yours to change its name or remove it.",
+  whatsappUnlinkTitle: "Unlink this number?",
+  whatsappUnlinkBody: "Messages from it will stop being logged. You can link it again any time.",
 };
 
 const PCM: SettingsNativeCopy = {
@@ -61,6 +71,10 @@ const PCM: SettingsNativeCopy = {
   deleteGoes: "All your entries, budgets and debts go comot. You no fit bring dem back.",
   deleteMoneySafe: "Nobody go touch your bank or wallet money. PennyPlan no dey hold am.",
   deleteCopyFirst: "You want copy first? Download my entries",
+  categoriesOwn: (count) => `${count} wey be your own`,
+  categoriesTapHint: "Tap one of your own to change im name or remove am.",
+  whatsappUnlinkTitle: "Unlink this number?",
+  whatsappUnlinkBody: "We no go log message from am again. You fit link am back any time.",
 };
 
 export const settingsNativeCopyEnglish: SettingsNativeCopy = EN;
