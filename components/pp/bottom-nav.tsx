@@ -2,7 +2,7 @@ import { memo } from "react";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { ArrowLeftRight, ChartLine, ChartPie, FileText, LayoutDashboard, Plus, ReceiptText, SlidersHorizontal, type LucideIcon } from "@/components/ui/icons";
+import { ArrowLeftRight, ChartNoAxesCombined, FileText, LayoutDashboard, NotebookText, Plus, SlidersHorizontal, SquareChartGantt, type LucideIcon } from "@/components/ui/icons";
 import { BUSINESS_ONLY_NAV } from "@/components/ui/pending-decisions";
 import { Text } from "@/components/ui/text";
 import { businessCopy } from "@/lib/messages/business-copy";
@@ -18,22 +18,26 @@ import { colour, tint } from "@/theme/colors";
  * - `business` (a person with both): Home · Activity · ＋ · Report · Personal ("Personal" is the way back, never active)
  * - `business-only` (SPEC 13.1 item 3, pending): Home · Activity · ＋ · Report · Settings
  *
+ * Icons (owner's pick, Dec 2026): Home `LayoutDashboard`, Activity `NotebookText` (a money diary), Insights
+ * `ChartNoAxesCombined`, Budgets `SquareChartGantt` (progress bars: a plan, never a pot of money). All closed shapes, so
+ * the active 15 % tint fills them cleanly.
+ *
  * The screen owns navigation: `onNavigate(key)` and `onAdd()`. Words come from `lib/messages`.
  */
 export type NavVariant = "personal" | "business" | "business-only";
 export type NavKey = "home" | "activity" | "insights" | "budgets" | "report" | "personal" | "settings";
 
-interface Item {
+export interface Item {
   key: NavKey;
   icon: LucideIcon;
   label: (lang: Lang) => string;
 }
 
-const ITEM: Record<NavKey, Item> = {
+export const NAV_ITEM: Record<NavKey, Item> = {
   home: { key: "home", icon: LayoutDashboard, label: (l) => homeCopy(l).navHome },
-  activity: { key: "activity", icon: ReceiptText, label: (l) => homeCopy(l).navActivity },
-  insights: { key: "insights", icon: ChartLine, label: (l) => homeCopy(l).navInsights },
-  budgets: { key: "budgets", icon: ChartPie, label: (l) => homeCopy(l).navBudgets },
+  activity: { key: "activity", icon: NotebookText, label: (l) => homeCopy(l).navActivity },
+  insights: { key: "insights", icon: ChartNoAxesCombined, label: (l) => homeCopy(l).navInsights },
+  budgets: { key: "budgets", icon: SquareChartGantt, label: (l) => homeCopy(l).navBudgets },
   report: { key: "report", icon: FileText, label: (l) => homeCopy(l).navReport },
   personal: { key: "personal", icon: ArrowLeftRight, label: (l) => homeCopy(l).navPersonal },
   settings: { key: "settings", icon: SlidersHorizontal, label: (l) => homeCopy(l).navSettings },
@@ -80,7 +84,7 @@ const NavItem = memo(function NavItem({ item, active, onPress, lang }: { item: I
 export const BottomNav = memo(function BottomNav({ variant = "personal", active, onNavigate, onAdd, lang = "EN" }: BottomNavProps) {
   const insets = useSafeAreaInsets();
   const copy = homeCopy(lang);
-  const [a, b, c, d] = NAV_ITEMS[variant].map((k) => ITEM[k]);
+  const [a, b, c, d] = NAV_ITEMS[variant].map((k) => NAV_ITEM[k]);
   // "Personal" in the business bar is the way back, never "you are here".
   const isActive = (k: NavKey) => k === active && k !== "personal";
   const addLabel = variant === "personal" ? copy.addTitle : businessCopy.addToBusiness;

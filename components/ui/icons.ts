@@ -36,9 +36,10 @@ export { default as CirclePlus } from "lucide-react-native/icons/circle-plus";
 
 // App
 export { default as LayoutDashboard } from "lucide-react-native/icons/layout-dashboard";
-export { default as ReceiptText } from "lucide-react-native/icons/receipt-text";
+export { default as NotebookText } from "lucide-react-native/icons/notebook-text";
 export { default as ChartLine } from "lucide-react-native/icons/chart-line";
-export { default as ChartPie } from "lucide-react-native/icons/chart-pie";
+export { default as ChartNoAxesCombined } from "lucide-react-native/icons/chart-no-axes-combined";
+export { default as SquareChartGantt } from "lucide-react-native/icons/square-chart-gantt";
 export { default as SlidersHorizontal } from "lucide-react-native/icons/sliders-horizontal";
 export { default as Plus } from "lucide-react-native/icons/plus";
 export { default as WifiOff } from "lucide-react-native/icons/wifi-off";
