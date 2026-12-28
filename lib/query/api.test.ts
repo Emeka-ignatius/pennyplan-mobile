@@ -60,6 +60,10 @@ describe("what every call sends", () => {
     expect(seen[0].headers.get(SIGNUP_SOURCE_HEADER)).toBe("android-app");
     // Never a cookie: Expo's fetch sends stored cookies unless told "omit", and a cookie makes Better Auth demand an Origin (403).
     expect(seen[0].credentials).toBe("omit");
+    // Never from a cache, said as a header: React Native turns `cache: "no-store"` into `_=<time>` on a GET address, which
+    // the API's strict query checks refuse (Insights, Dec 2026).
+    expect(seen[0].headers.get("cache-control")).toBe("no-store");
+    expect(seen[0].cache).not.toBe("no-store");
   });
 
   it("works when fetch answers with a Response that is not the global class (Expo's fetch on a real phone)", async () => {

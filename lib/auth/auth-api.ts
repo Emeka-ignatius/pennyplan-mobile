@@ -34,7 +34,8 @@ export function readAuthToken(response: Pick<Response, "headers">): string | nul
 }
 
 async function send(path: string, init: { method: "GET" | "POST"; body?: unknown; token?: string }): Promise<Response | null> {
-  const headers: Record<string, string> = { [SIGNUP_SOURCE_HEADER]: SIGNUP_SOURCE, accept: "application/json" };
+  // Never from a cache, as a header: `cache: "no-store"` makes React Native add `_=<time>` to a GET address (lib/api/index.ts).
+  const headers: Record<string, string> = { [SIGNUP_SOURCE_HEADER]: SIGNUP_SOURCE, accept: "application/json", "Cache-Control": "no-store" };
   if (init.body !== undefined) headers["content-type"] = "application/json";
   if (init.token) headers.authorization = `Bearer ${init.token}`;
   try {
@@ -42,7 +43,6 @@ async function send(path: string, init: { method: "GET" | "POST"; body?: unknown
       method: init.method,
       headers,
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
-      cache: "no-store",
       credentials: "omit", // never a cookie: see lib/api/index.ts
     });
   } catch {

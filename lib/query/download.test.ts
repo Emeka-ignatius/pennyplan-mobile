@@ -10,12 +10,12 @@ import { downloadFile, saveToPhone, type DownloadedFile } from "./download";
 /* eslint-enable import/first */
 
 const original = globalThis.fetch;
-let seen: { url: string; headers: Record<string, string>; credentials?: RequestCredentials }[];
+let seen: { url: string; headers: Record<string, string>; credentials?: RequestCredentials; cache?: RequestCache }[];
 
 const respond = (response: () => Response | Promise<Response>) => {
   seen = [];
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
-    seen.push({ url, headers: init?.headers as Record<string, string>, credentials: init?.credentials });
+    seen.push({ url, headers: init?.headers as Record<string, string>, credentials: init?.credentials, cache: init?.cache });
     return response();
   }) as typeof fetch;
 };
@@ -34,7 +34,8 @@ describe("downloadFile", () => {
     respond(() => new Response("date,amount\n2026-12-01,300", { status: 200, headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="pennyplan-entries.csv"' } }));
     const file = await downloadFile("/v1/me/export?format=csv");
     expect(seen[0].url).toBe("https://api.test/v1/me/export?format=csv");
-    expect(seen[0].headers).toMatchObject({ Authorization: "Bearer tok.sig", "x-signup-source": "android-app" });
+    expect(seen[0].headers).toMatchObject({ Authorization: "Bearer tok.sig", "x-signup-source": "android-app", "Cache-Control": "no-store" });
+    expect(seen[0].cache).toBeUndefined(); // never the option: React Native adds `_=<time>` to a GET address for it
     expect(seen[0].credentials).toBe("omit");
     expect(file.filename).toBe("pennyplan-entries.csv");
     expect(file.mimeType).toBe("text/csv");

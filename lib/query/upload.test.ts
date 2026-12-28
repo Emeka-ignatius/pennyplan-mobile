@@ -37,6 +37,8 @@ describe("apiUpload", () => {
     expect(init.headers["x-signup-source"]).toBe("android-app");
     expect(init.headers.Authorization).toBe("Bearer tok-1");
     expect(init.credentials).toBe("omit"); // never a cookie
+    expect(init.cache).toBeUndefined(); // never the option: React Native adds `_=<time>` for it; the header says it
+    expect((init.headers as Record<string, string>)["Cache-Control"]).toBe("no-store");
     // fetch must write the multipart boundary itself
     expect(Object.keys(init.headers).map((h) => h.toLowerCase())).not.toContain("content-type");
   });

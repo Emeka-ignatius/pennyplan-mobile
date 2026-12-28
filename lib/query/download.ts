@@ -16,10 +16,10 @@ export interface DownloadedFile {
 }
 
 export async function downloadFile(path: `/v1/${string}`): Promise<DownloadedFile> {
-  const headers: Record<string, string> = { [SIGNUP_SOURCE_HEADER]: SIGNUP_SOURCE, ...(await authHeaders()) };
+  const headers: Record<string, string> = { [SIGNUP_SOURCE_HEADER]: SIGNUP_SOURCE, "Cache-Control": "no-store", ...(await authHeaders()) };
   let response: Response;
   try {
-    response = await globalThis.fetch(`${apiBaseUrl()}${path}`, { headers, cache: "no-store", credentials: "omit" });
+    response = await globalThis.fetch(`${apiBaseUrl()}${path}`, { headers, credentials: "omit" });
   } catch {
     throw new ApiProblem({ status: 0, offline: true });
   }

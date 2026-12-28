@@ -22,10 +22,10 @@ import { ApiProblem, authHeaders, SIGNUP_SOURCE, SIGNUP_SOURCE_HEADER } from "./
 export async function apiUpload<T>(path: `/v1/${string}`, form: FormData): Promise<T> {
   const auth = await authHeaders();
   // No Content-Type: fetch writes the multipart boundary itself.
-  const headers: Record<string, string> = { Accept: "application/json", [SIGNUP_SOURCE_HEADER]: SIGNUP_SOURCE, ...auth };
+  const headers: Record<string, string> = { Accept: "application/json", [SIGNUP_SOURCE_HEADER]: SIGNUP_SOURCE, "Cache-Control": "no-store", ...auth };
   let response: Response;
   try {
-    response = await globalThis.fetch(`${apiBaseUrl()}${path}`, { method: "POST", body: form, headers, cache: "no-store", credentials: "omit" });
+    response = await globalThis.fetch(`${apiBaseUrl()}${path}`, { method: "POST", body: form, headers, credentials: "omit" });
   } catch {
     throw new ApiProblem({ status: 0, offline: true });
   }

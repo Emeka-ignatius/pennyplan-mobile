@@ -78,6 +78,9 @@ describe("the sign-in doors", () => {
     await endServerSession(SIGNED);
     expect(seen).toHaveLength(4);
     for (const call of seen) expect(call.init.credentials).toBe("omit");
+    // Never the `cache` option (React Native adds `_=<time>` to a GET address for it); the header says it instead.
+    for (const call of seen) expect(call.init.cache).toBeUndefined();
+    for (const call of seen) expect((call.init.headers as Record<string, string>)["Cache-Control"]).toBe("no-store");
   });
 
   it("signs out on the server with the Bearer header", async () => {

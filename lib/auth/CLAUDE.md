@@ -48,6 +48,7 @@ Maintained (releases through Oct 2026), autolinks in a dev build with no config 
 ## Change notes
 - **26 Dec 2026 (sync-core):** `phone.ts` gained `requestSync()` and `subscribeSyncChanges()`, and now keeps the claimed diary (`runningDb`, cleared by `stopPhoneSync`) and the `SyncTriggers` handle (was a plain stop function) so a request reaches the same triggers. Why: a local write never started a send, and nothing refreshed derived numbers after a send. No change to the token, the session, sign-in, sign-out order or the claim. `app/_layout.tsx` subscribes once (one `useEffect`, before the early return).
 - **27 Dec 2026 (device fix):** every request now sends `credentials: "omit"`. Why: on the phone, a cookie kept from an earlier sign-in rode along on the next sign-in, and Better Auth refused it (403, missing Origin), so Google and the email link both failed after any sign-out. The token, its storage and the Bearer header are unchanged.
+- **28 Dec 2026 (device fix):** `auth-api.ts` sends `Cache-Control: no-store` as a header instead of the `cache` option, which React Native turns into `_=<time>` on a GET address (see `lib/api/CLAUDE.md`). The token, its storage and the Bearer header are unchanged.
 
 ## Related
 Root `CLAUDE.md` ("Routes"); `lib/offline-sync/CLAUDE.md`; API `src/modules/auth/CLAUDE.md`; spec `SPEC_MOBILE_APP_Latest.md` 3.1, 3.2, 4.1, 13.2.
