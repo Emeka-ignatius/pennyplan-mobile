@@ -4,10 +4,10 @@ import { Text } from "@/components/ui/text";
 
 /**
  * A segmented switch (DESIGN.md: "Week · Month", the filters sheet's "All · Spent · Received"): a sunken track with the
- * chosen part on white. One part is always chosen. Each part is 40 px inside a 4 px track, so the target is 48 px.
+ * chosen part on white (navy with a 1px `selected-border` in dark). One part is always chosen. Each part is 40 px inside a 4 px track, so the target is 48 px.
  * Kept in components/activity so Insights and the business screens can use it; a candidate for components/ui.
  *
- * The white "chosen" card is its own View, shown or not. Never toggle `shadow-*` in the Pressable's className: NativeWind
+ * The white "chosen" card is its own View, shown or not. Never toggle `shadow-*` (or the selected border) in the Pressable's className: NativeWind
  * re-creates a component whose shadow class appears after the first draw, and that crashed every screen using this
  * switch on a real phone ("Couldn't find a LinkingContext context") when a person tapped "This month".
  */
@@ -35,8 +35,8 @@ export function Segmented<T extends string>({ label, value, options, onChange, t
             className="h-10 flex-1 items-center justify-center rounded-pp-sm active:bg-pp-outline"
             testID={testID ? `${testID}-${key}` : undefined}
           >
-            {on ? <View pointerEvents="none" style={StyleSheet.absoluteFill} className="rounded-pp-sm bg-pp-surface shadow-pp-2 dark:border dark:border-pp-ink-muted" testID={testID ? `${testID}-${key}-chosen` : undefined} /> : null}
-            <Text variant="label-md" className={on ? "text-pp-ink" : "text-pp-ink-muted"} numberOfLines={1}>
+            {on ? <View pointerEvents="none" style={StyleSheet.absoluteFill} className="rounded-pp-sm border border-pp-selected-border bg-pp-surface shadow-pp-2 dark:bg-pp-navy" testID={testID ? `${testID}-${key}-chosen` : undefined} /> : null}
+            <Text variant="label-md" className={on ? "text-pp-ink dark:text-pp-on-navy" : "text-pp-ink-muted"} numberOfLines={1}>
               {words}
             </Text>
           </Pressable>

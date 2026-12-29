@@ -56,7 +56,7 @@ export function syncMark(sync: SyncState, pending: number, lang: Lang, refused =
   }
 }
 
-/** The PennyPlan mark: three orange coins and a small navy one, with the "pennyplan" word. Decorative here. */
+/** The PennyPlan mark: three orange coins and a small ink one (navy in light, #F1F5F9 in dark: Main-Dark), with the "pennyplan" word. Decorative here. */
 export function Logo({ onDark = false }: { onDark?: boolean }) {
   return (
     <View className="flex-row items-center gap-2" accessible={false} importantForAccessibility="no-hide-descendants">
@@ -64,7 +64,7 @@ export function Logo({ onDark = false }: { onDark?: boolean }) {
         <View className="h-2.5 w-2.5 rounded-full bg-pp-brand" />
         <View className="h-2.5 w-2.5 rounded-full bg-pp-brand" />
         <View className="h-2.5 w-2.5 rounded-full bg-pp-brand" />
-        <View className={`m-0.5 h-1.5 w-1.5 rounded-full ${onDark ? "bg-pp-on-hero" : "bg-pp-navy"}`} />
+        <View className={`m-0.5 h-1.5 w-1.5 rounded-full ${onDark ? "bg-pp-on-hero" : "bg-pp-ink"}`} />
       </View>
       <Text variant="title-md" weight="regular" className={onDark ? "text-pp-on-hero" : "text-pp-ink"}>
         penny

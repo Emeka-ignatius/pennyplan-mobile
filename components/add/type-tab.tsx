@@ -61,7 +61,7 @@ export function TypeTab({ text, onText, pick, onPick, lastAccountId, recent, all
 
   return (
     <View>
-      <View className={`mt-2.5 min-h-14 flex-row items-center gap-2.5 rounded-pp-lg bg-pp-surface py-0.5 pl-3 pr-0.5 ${focused ? "border-2 border-pp-brand" : "border border-pp-input-outline"}`}>
+      <View className={`mt-2.5 min-h-14 flex-row items-center gap-2.5 rounded-pp-lg bg-pp-surface py-0.5 pl-3 pr-0.5 ${focused ? "border-2 border-pp-brand" : "border border-pp-input-border"}`}>
         <Sparkle size={22} strokeWidth={1.75} color={colour("brand")} fill={colour("brand")} fillOpacity={0.2} />
         <TextInput
           value={text}

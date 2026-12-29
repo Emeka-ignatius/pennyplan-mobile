@@ -3,7 +3,7 @@ import { useContext } from "react";
 
 import { SchemeOverride } from "./scope";
 import { colour as colourIn, tint as tintIn, type Scheme, type TokenColour } from "./colors";
-import { chartBar, tileAlpha } from "./tokens";
+import { tileAlpha } from "./tokens";
 
 /** What `usePalette()` gives a component: token colours in the theme on screen. */
 export interface Palette {
@@ -14,13 +14,13 @@ export interface Palette {
   tint: (name: TokenColour, alpha: number) => string;
   /** How strongly a category tile is tinted (DESIGN.md 12%; the dark artboards 18%). */
   tileAlpha: number;
-  /** A bar chart's bars that are not highlighted (DESIGN.md charts; tokens.js `chartBar`). */
+  /** A bar chart's bars that are not highlighted: the `chart-bar` token (DESIGN.md charts). */
   otherBar: string;
 }
 
 const palettes: Record<Scheme, Palette> = {
-  light: { scheme: "light", colour: (n) => colourIn(n, "light"), tint: (n, a) => tintIn(n, a, "light"), tileAlpha: tileAlpha.light, otherBar: tintIn(chartBar.light.token as TokenColour, chartBar.light.alpha, "light") },
-  dark: { scheme: "dark", colour: (n) => colourIn(n, "dark"), tint: (n, a) => tintIn(n, a, "dark"), tileAlpha: tileAlpha.dark, otherBar: tintIn(chartBar.dark.token as TokenColour, chartBar.dark.alpha, "dark") },
+  light: { scheme: "light", colour: (n) => colourIn(n, "light"), tint: (n, a) => tintIn(n, a, "light"), tileAlpha: tileAlpha.light, otherBar: colourIn("chart-bar", "light") },
+  dark: { scheme: "dark", colour: (n) => colourIn(n, "dark"), tint: (n, a) => tintIn(n, a, "dark"), tileAlpha: tileAlpha.dark, otherBar: colourIn("chart-bar", "dark") },
 };
 
 /**

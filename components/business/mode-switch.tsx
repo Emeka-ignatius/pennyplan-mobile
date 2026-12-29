@@ -20,7 +20,7 @@ export const ModeSwitch = memo(function ModeSwitch({ current, onPersonal, onBusi
         accessibilityLabel={label}
         accessibilityState={{ selected: on }}
         onPress={on ? undefined : onPress}
-        className={`h-touch min-w-[84px] items-center justify-center rounded-pp-md px-3.5 ${on ? "bg-pp-hero dark:border dark:border-pp-ink-muted" : "active:bg-pp-outline"}`}
+        className={`h-touch min-w-[84px] items-center justify-center rounded-pp-md px-3.5 ${on ? "border border-pp-selected-border bg-pp-hero dark:bg-pp-navy" : "border border-transparent active:bg-pp-outline"}`}
         testID={`mode-${key}`}
       >
         <Text variant="label-md" className={on ? "text-pp-on-hero" : "text-pp-ink-muted"} numberOfLines={1}>

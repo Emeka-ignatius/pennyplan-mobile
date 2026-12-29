@@ -36,7 +36,7 @@ export const Chip = memo(function Chip({ label, selected = false, icon: Icon, ou
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ selected }}
-      className={`h-chip flex-row items-center gap-1.5 rounded-full px-3 ${selected ? "bg-pp-navy dark:border dark:border-pp-ink-muted" : "bg-pp-sunken active:bg-pp-outline"} ${outlined ? "border border-pp-outline" : ""} ${className ?? ""}`}
+      className={`h-chip flex-row items-center gap-1.5 rounded-full px-3 ${selected ? `bg-pp-navy border ${outlined ? "border-pp-outline dark:border-pp-selected-border" : "border-pp-selected-border"}` : `bg-pp-sunken active:bg-pp-outline border ${outlined ? "border-pp-outline" : "border-transparent dark:border-pp-outline"}`} ${className ?? ""}`}
     >
       {Icon ? <Icon size={16} strokeWidth={1.75} color={colour(selected ? "on-navy" : "ink")} /> : null}
       <Text variant="label-md" className={selected ? "text-pp-on-navy" : "text-pp-ink"} numberOfLines={1}>

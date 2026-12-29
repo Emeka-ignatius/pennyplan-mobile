@@ -36,7 +36,7 @@ export function AppearanceRow({ lang, divided, kv }: { lang: Lang; divided?: boo
               accessibilityState={{ checked: on }}
               hitSlop={{ top: 4, bottom: 4 }}
               onPress={() => choose(key)}
-              className={`h-10 flex-1 items-center justify-center rounded-pp-sm ${on ? "bg-pp-navy dark:border dark:border-pp-ink-muted" : "active:bg-pp-outline"}`}
+              className={`h-10 flex-1 items-center justify-center rounded-pp-sm ${on ? "border border-pp-selected-border bg-pp-navy" : "border border-transparent active:bg-pp-outline"}`}
               testID={`appearance-${key}`}
             >
               <Text variant="label-md" className={on ? "text-pp-on-navy" : "text-pp-ink-muted"} numberOfLines={1}>

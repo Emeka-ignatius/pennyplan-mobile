@@ -32,7 +32,8 @@ const LOOK: Record<ButtonVariant, Look> = {
   primary: { box: "h-control px-5 bg-pp-brand active:bg-pp-brand-pressed", text: "text-pp-on-brand", textVariant: "label-lg", spinner: "on-brand" },
   secondary: { box: "h-control px-5 bg-pp-navy active:bg-pp-hero", text: "text-pp-on-navy", textVariant: "label-lg", spinner: "on-navy" },
   tonal: { box: "h-touch px-4 bg-pp-brand-container active:bg-pp-sunken", text: "text-pp-on-brand-container", textVariant: "label-lg", spinner: "on-brand-container" },
-  ghost: { box: "h-touch px-3 bg-pp-surface active:bg-pp-sunken", text: "text-pp-navy", textVariant: "label-md", spinner: "navy" },
+  // ink, not navy: the same #0F172A in light, and readable in dark (navy turns Deep Blue there).
+  ghost: { box: "h-touch px-3 bg-pp-surface active:bg-pp-sunken", text: "text-pp-ink", textVariant: "label-md", spinner: "ink" },
   "destructive-ghost": { box: "h-touch px-3 bg-pp-surface active:bg-pp-error-container", text: "text-pp-error", textVariant: "label-md", spinner: "error" },
   destructive: { box: "h-control px-5 bg-pp-error active:bg-pp-error", text: "text-pp-on-brand", textVariant: "label-lg", spinner: "on-brand" },
   "stage-primary": { box: `h-control px-5 ${STAGE_PRIMARY_BG} active:opacity-90`, text: STAGE_PRIMARY_TEXT, textVariant: "label-lg", spinner: "navy" },

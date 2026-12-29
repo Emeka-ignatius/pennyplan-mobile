@@ -23,7 +23,7 @@ function TimeBars({ seconds }: { seconds: number }) {
   return (
     <View accessible={false} importantForAccessibility="no-hide-descendants" className="h-12 flex-row items-center justify-center gap-1" testID="speak-bars">
       {BARS.map((h, i) => (
-        <View key={i} className={`w-1 rounded-full ${i < filled ? "bg-pp-brand" : "bg-pp-outline-strong"}`} style={{ height: i < filled ? h : 6 }} />
+        <View key={i} className={`w-1 rounded-full ${i < filled ? "bg-pp-brand" : "bg-pp-outline-strong dark:bg-pp-handle"}`} style={{ height: i < filled ? h : 6 }} />
       ))}
     </View>
   );

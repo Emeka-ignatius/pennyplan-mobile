@@ -26,7 +26,9 @@ const colors = {
   outline: "#E2E8F0",
   "outline-strong": "#CBD5E1",
   handle: "#CBD5E1", // the grab handle on sheets
-  "input-outline": "#CBD5E1", // text box borders (owner, 29 Dec: its own token so dark can lift it); light = outline-strong
+  "input-border": "#CBD5E1", // text boxes, search, amount fields (not cards or dividers); focused = 2px brand
+  "selected-border": "#00000000", // light: none; dark: the 1px border on every selected option (2px on large tiles)
+  "chart-bar": "#0F172A4D", // the plain (not highlighted) bars of a bar chart: navy at 30%
   navy: "#0F172A",
   "on-navy": "#FFFFFF",
   hero: "#1A2B3D",
@@ -72,7 +74,9 @@ const darkColors = {
   outline: "#1E2A3D",
   "outline-strong": "#1E2A3D",
   handle: "#334155",
-  "input-outline": "#64748B", // owner decision 29 Dec: 3.59:1 on surface (the drawn #1E2A3D was 1.18:1)
+  "input-border": "#64748B", // owner decision 29 Dec: 3.59:1 on surface (the drawn #1E2A3D was 1.18:1)
+  "selected-border": "#94A3B8", // 6.66:1 on surface, 5.62:1 on navy
+  "chart-bar": "#F1F5F959", // owner decision 29 Dec: #F1F5F9 at 35%, 3.03:1 on surface
   navy: "#1A2B3D", // navy chips and buttons lift to the hero blue; a selected one adds a 1px ink-muted border
   "on-navy": "#F1F5F9",
   hero: "#1A2B3D", // unchanged; the hero card gains a 1px outline in dark
@@ -104,16 +108,10 @@ const darkColors = {
 
 
 /**
- * Tokens the owner decided on 29 Dec that the web's globals.css does not have yet (a web agent is adding them, the name
- * may change). `pnpm shared:check` notes these instead of failing; remove a name here once the web has it.
+ * Tokens the web's globals.css does not have yet. `pnpm shared:check` notes these instead of failing; remove a name here
+ * once the web has it.
  */
-const PENDING_WEB = ["input-outline"];
-
-/**
- * Bar charts (Insights, business home's week): the bars that are not highlighted. DESIGN.md: navy at 30%; in dark
- * #F1F5F9 (ink) at 35% (owner decision 29 Dec, up from the drawn 25%).
- */
-const chartBar = { light: { token: "navy", alpha: 0.3 }, dark: { token: "ink", alpha: 0.35 } };
+const PENDING_WEB = [];
 
 /**
  * DESIGN.md: category tiles are the category colour at 12%; in dark 18% of the lighter dark category colour (the web's
@@ -172,4 +170,4 @@ const boxShadow = {
   "pp-3": "0 -8px 32px rgba(15,23,42,0.16)",
 };
 
-module.exports = { colors, darkColors, PENDING_WEB, chartBar, tileAlpha, fontSize, borderRadius, spacing, boxShadow };
+module.exports = { colors, darkColors, PENDING_WEB, tileAlpha, fontSize, borderRadius, spacing, boxShadow };

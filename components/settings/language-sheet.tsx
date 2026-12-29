@@ -62,10 +62,10 @@ export function LanguageSheet({ open, onClose, lang }: { open: boolean; onClose:
               accessibilityRole="radio"
               accessibilityLabel={label}
               accessibilityState={{ selected, disabled: saving !== null, busy: saving === code }}
-              className={`min-h-control flex-row items-center justify-between rounded-pp-md border px-4 ${selected ? "border-pp-brand bg-pp-brand-container" : "border-pp-outline bg-pp-surface active:bg-pp-sunken"} ${saving !== null && saving !== code ? "opacity-40" : ""}`}
+              className={`min-h-control flex-row items-center justify-between rounded-pp-md border px-4 ${selected ? "border-pp-brand bg-pp-brand-container dark:border-pp-selected-border dark:bg-pp-navy" : "border-pp-outline bg-pp-surface active:bg-pp-sunken"} ${saving !== null && saving !== code ? "opacity-40" : ""}`}
               testID={`language-${code}`}
             >
-              <Text variant="label-lg" className={selected ? "text-pp-on-brand-container" : "text-pp-ink"}>
+              <Text variant="label-lg" className={selected ? "text-pp-on-brand-container dark:text-pp-on-navy" : "text-pp-ink"}>
                 {label}
               </Text>
               {saving === code ? (

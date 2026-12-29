@@ -41,7 +41,7 @@ export function PasteTab({ text, onText, disabled, lang }: { text: string; onTex
       <Text variant="label-md" className="text-pp-ink">
         {words.pastedLabel}
       </Text>
-      <View className="mt-2 rounded-pp-lg border border-pp-input-outline bg-pp-surface px-3.5 py-2.5">
+      <View className="mt-2 rounded-pp-lg border border-pp-input-border bg-pp-surface px-3.5 py-2.5">
         <TextInput
           value={text}
           onChangeText={(t) => onText(t.slice(0, MAX_CHARS))}

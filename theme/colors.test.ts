@@ -1,5 +1,5 @@
 import { TOKEN_COLOUR_NAMES, colour, tint } from "./colors";
-import { chartBar, colors, darkColors, tileAlpha } from "./tokens";
+import { colors, darkColors, PENDING_WEB, tileAlpha } from "./tokens";
 
 describe("token colours for icons", () => {
   it("names exactly the colours in tokens.js", () => {
@@ -30,9 +30,15 @@ describe("dark", () => {
     expect(colour("ink", "light")).toBe(colors.ink);
   });
 
-  it("DESIGN.md dark tiles at 18%, chart bars ink at 35% (owner 29 Dec)", () => {
+  it("DESIGN.md dark tiles at 18%", () => {
     expect(tileAlpha).toEqual({ light: 0.12, dark: 0.18 });
-    expect(chartBar.dark).toEqual({ token: "ink", alpha: 0.35 });
-    expect(chartBar.light).toEqual({ token: "navy", alpha: 0.3 });
+  });
+
+  it("the owner's 29 Dec contrast tokens match the web's globals.css (web 1d14544), names and values", () => {
+    expect([colors["input-border"], darkColors["input-border"]]).toEqual(["#CBD5E1", "#64748B"]);
+    expect([colors["selected-border"], darkColors["selected-border"]]).toEqual(["#00000000", "#94A3B8"]);
+    expect([colors["chart-bar"], darkColors["chart-bar"]]).toEqual(["#0F172A4D", "#F1F5F959"]);
+    expect(colors["input-outline"]).toBeUndefined();
+    expect(PENDING_WEB).toEqual([]);
   });
 });

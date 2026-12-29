@@ -19,9 +19,9 @@ afterEach(async () => {
 describe("usePalette", () => {
   it("gives the light colours in light and redraws with the dark ones when the theme changes", async () => {
     await render(<Probe id="p" />);
-    expect(read("p")).toEqual(["light", "#0F172A", "rgba(194,65,12,0.12)", "rgba(15,23,42,0.3)"]);
+    expect(read("p")).toEqual(["light", "#0F172A", "rgba(194,65,12,0.12)", "#0F172A4D"]);
     await act(() => colorScheme.set("dark"));
-    expect(read("p")).toEqual(["dark", "#F1F5F9", "rgba(251,146,60,0.18)", "rgba(241,245,249,0.35)"]);
+    expect(read("p")).toEqual(["dark", "#F1F5F9", "rgba(251,146,60,0.18)", "#F1F5F959"]);
   });
 
   it("inside a LightScope it stays light in dark (the first-run stage)", async () => {
@@ -35,7 +35,7 @@ describe("usePalette", () => {
       </>,
     );
     expect(read("outside")[0]).toBe("dark");
-    expect(read("inside")).toEqual(["light", "#0F172A", "rgba(194,65,12,0.12)", "rgba(15,23,42,0.3)"]);
+    expect(read("inside")).toEqual(["light", "#0F172A", "rgba(194,65,12,0.12)", "#0F172A4D"]);
   });
 
   it("keeps the same functions between renders of one theme (no needless redraws below)", async () => {

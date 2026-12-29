@@ -6,13 +6,15 @@ import { Text, View } from "react-native";
 import { act, colorScheme, registerCSS, render, screen, setupAllComponents } from "react-native-css-interop/test";
 import { cssToReactNativeRuntime } from "react-native-css-interop/css-to-rn";
 
+import { Segmented } from "@/components/activity/segmented";
+
 import { LightScope } from "./scope";
 import { colors, darkColors } from "./tokens";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const config = require("../tailwind.config.js");
 
-const CLASSES = "bg-pp-surface text-pp-ink border-pp-outline bg-pp-scrim bg-pp-canvas shadow-pp-2 shadow-pp-3 bg-pp-handle border-pp-input-outline dark:border-pp-ink-muted";
+const CLASSES = "bg-pp-surface text-pp-ink border-pp-outline bg-pp-scrim bg-pp-canvas shadow-pp-2 shadow-pp-3 bg-pp-handle border-pp-input-border border-pp-selected-border bg-pp-chart-bar dark:bg-pp-navy dark:border-pp-ink-muted border rounded-pp-sm dark:text-pp-on-navy";
 
 async function css(classes = CLASSES) {
   const result = await postcss([tailwind({ ...config, content: [{ raw: classes, extension: "html" }] })]).process("@tailwind base;@tailwind utilities;", { from: undefined });
@@ -52,10 +54,32 @@ describe("pp-* classes follow the theme", () => {
   });
 
   it("input borders lift in dark (owner, 29 Dec) and a dark: variant applies only in dark", async () => {
-    await render(<View testID="box" className="border-pp-input-outline" />);
+    await render(<View testID="box" className="border-pp-input-border" />);
     expect(styleOf("box")).toMatchObject({ borderColor: "#CBD5E1" });
     await act(() => colorScheme.set("dark"));
     expect(styleOf("box")).toMatchObject({ borderColor: "#64748B" });
+  });
+
+  it("web tokens (1d14544): selected-border is see-through in light and #94A3B8 in dark; chart-bar is navy 30% / #F1F5F9 35%", async () => {
+    await render(
+      <View>
+        <View testID="chosen" className="border border-pp-selected-border bg-pp-surface dark:bg-pp-navy" />
+        <View testID="bar" className="bg-pp-chart-bar" />
+      </View>,
+    );
+    expect(styleOf("chosen")).toMatchObject({ borderColor: "#00000000", backgroundColor: colors.surface });
+    expect(styleOf("bar")).toMatchObject({ backgroundColor: "#0F172A4D" });
+    await act(() => colorScheme.set("dark"));
+    expect(styleOf("chosen")).toMatchObject({ borderColor: "#94A3B8", backgroundColor: darkColors.navy });
+    expect(styleOf("bar")).toMatchObject({ backgroundColor: "#F1F5F959" });
+  });
+
+  it("Segmented (owner, 29 Dec): the chosen card, its own View, is navy with the selected border in dark; the Pressable never changes class", async () => {
+    await render(<Segmented label="Period" value="week" options={[["week", "Week"], ["month", "Month"]] as const} onChange={() => {}} testID="seg" />);
+    expect(styleOf("seg-week-chosen")).toMatchObject({ backgroundColor: colors.surface, borderColor: "#00000000" });
+    await act(() => colorScheme.set("dark"));
+    expect(styleOf("seg-week-chosen")).toMatchObject({ backgroundColor: darkColors.navy, borderColor: "#94A3B8", borderWidth: 1 });
+    expect(screen.queryByTestId("seg-month-chosen")).toBeNull();
   });
 
   it("DESIGN.md: shadows in light, none in dark", async () => {

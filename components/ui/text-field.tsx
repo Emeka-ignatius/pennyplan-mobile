@@ -25,7 +25,7 @@ export interface TextFieldProps extends Omit<TextInputProps, "style" | "placehol
 const LOOK = {
   light: {
     label: "text-pp-ink",
-    idle: "bg-pp-surface border border-pp-input-outline",
+    idle: "bg-pp-surface border border-pp-input-border",
     focused: "bg-pp-surface border-2 border-pp-brand",
     problem: "bg-pp-error-container border border-pp-error",
     input: "ink" as const,
