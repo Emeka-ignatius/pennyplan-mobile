@@ -1,4 +1,4 @@
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 
 /**
  * Words for sharing text into PennyPlan from another app (M8, P5-ShareTarget): a bank alert or any message, shared

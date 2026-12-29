@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Platform } from "react-native";
 
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 import { widgetCopy } from "@/lib/messages-native/widget-copy";
 import { phoneKv, type PhoneKv } from "@/lib/widget/kv";
 import { readHideAmounts, writeHideAmounts } from "@/lib/widget/snapshot";

@@ -5,7 +5,7 @@ import { Platform } from "react-native";
 
 import { getPhone } from "@/lib/auth/phone";
 import { getUserId } from "@/lib/auth/session";
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 import { pushCopy } from "@/lib/messages-native/push-copy";
 import { currentAppVersion } from "@/lib/queries/app-version";
 import { registerPushDevice, unregisterPushDevice } from "@/lib/queries/push";

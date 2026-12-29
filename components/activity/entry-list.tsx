@@ -3,7 +3,7 @@ import { SectionList, View } from "react-native";
 
 import { EntryRow } from "@/components/pp/entry-row";
 import { Text } from "@/components/ui/text";
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 import type { LocalEntry } from "@/lib/offline-sync/db";
 import { formatNaira } from "@/lib/money";
 

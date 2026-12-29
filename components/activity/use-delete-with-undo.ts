@@ -2,8 +2,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 
 import { useToast } from "@/components/ui/toast";
-import { homeCopy } from "@/lib/messages/copy";
-import type { Lang } from "@/lib/messages/messages";
+import { homeCopy } from "@/lib/lang/words";
+import type { Lang } from "@/lib/lang/messages";
 import { activityCopy } from "@/lib/messages-native/activity-copy";
 import { formatNaira } from "@/lib/money";
 import { deleteEntry, undoDelete } from "@/lib/queries/activity";

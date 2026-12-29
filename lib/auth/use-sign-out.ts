@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { Alert } from "react-native";
 
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 import { authCopy } from "@/lib/messages-native/auth-copy";
 import { getDb } from "@/lib/offline-sync/runtime";
 

@@ -3,7 +3,7 @@ import { Pressable, View } from "react-native";
 
 import { ChevronRight, HandCoins } from "@/components/ui/icons";
 import { Text } from "@/components/ui/text";
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 import { budgetsCopy } from "@/lib/messages-native/budgets-copy";
 import { debtWords } from "@/lib/messages-native/debts-copy";
 import { formatNaira } from "@/lib/money";

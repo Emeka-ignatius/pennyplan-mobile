@@ -2,6 +2,7 @@ import { useQuery, type QueryClient } from "@tanstack/react-query";
 
 import type { components } from "@/lib/api/schema";
 import { FROM_MY_BUSINESS_CATEGORY_ID } from "@/lib/business/business-fields";
+import type { Lang } from "@/lib/lang";
 import { api, unwrap } from "@/lib/query/api";
 import { keys } from "@/lib/query/keys";
 
@@ -111,8 +112,8 @@ export const startWhatsAppLink = () => unwrap(api.POST("/v1/whatsapp/link"));
 /** DELETE /v1/whatsapp/link: forget the linked number (safe to repeat). */
 export const unlinkWhatsApp = () => unwrap(api.DELETE("/v1/whatsapp/link"));
 
-/** PATCH /v1/me { language }: only English and Pidgin are offered in the app (spec 13.3). */
-export const updateLanguage = (language: "EN" | "PCM") => unwrap(api.PATCH("/v1/me", { body: { language } }));
+/** PATCH /v1/me { language }: the API's own value (EN, PCM, YO, IG, HA), the same the web sends; nothing to map. */
+export const updateLanguage = (language: Lang) => unwrap(api.PATCH("/v1/me", { body: { language } }));
 
 // ---------------------------------------------------------------------------------------------- profile
 

@@ -1,4 +1,4 @@
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 
 /**
  * Words for the home-screen widget (M8, P5-Widget) and its Settings switch that the web's copy doesn't have. The

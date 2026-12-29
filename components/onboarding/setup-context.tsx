@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 import { langOf, onboardingText, type OnboardingText } from "@/lib/messages-native/onboarding-copy";
 import type { Me, MeChanges } from "@/lib/queries/onboarding";
 
@@ -33,7 +33,7 @@ interface SetupContextValue extends SetupState {
   set: (patch: Partial<SetupState>) => void;
   /** fill in from what the account already holds (a returning person has a name), once */
   seed: (me: Me) => void;
-  /** the words, in the language chosen on screen 1 (English or Pidgin) */
+  /** the words, in the language chosen on screen 1 */
   lang: Lang;
   copy: OnboardingText;
 }

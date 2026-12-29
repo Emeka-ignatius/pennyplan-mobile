@@ -11,7 +11,7 @@ import { SkeletonRows } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
 import { useToast } from "@/components/ui/toast";
 import { usePhone } from "@/lib/auth/phone";
-import { homeCopy } from "@/lib/messages/copy";
+import { homeCopy } from "@/lib/lang/words";
 import { activityCopy } from "@/lib/messages-native/activity-copy";
 import type { LocalEntry } from "@/lib/offline-sync/db";
 import type { EntryChanges } from "@/lib/offline-sync/outbox";

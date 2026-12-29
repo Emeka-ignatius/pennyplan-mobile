@@ -1,4 +1,4 @@
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 
 /**
  * Words the app's base components need that `lib/messages` (a checksum-locked copy of the web) doesn't have yet.

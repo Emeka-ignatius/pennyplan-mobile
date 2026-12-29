@@ -10,8 +10,8 @@ import { Card } from "@/components/ui/card";
 import { SkeletonRows } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
 import { useToast } from "@/components/ui/toast";
-import { homeCopy } from "@/lib/messages/copy";
-import { friendlyError, type Lang } from "@/lib/messages/messages";
+import { homeCopy } from "@/lib/lang/words";
+import { friendlyError, type Lang } from "@/lib/lang/messages";
 import { settingsNativeCopy } from "@/lib/messages-native/settings-copy";
 import { useMe } from "@/lib/queries/me";
 import { usePalette } from "@/theme/palette";
@@ -19,7 +19,7 @@ import { usePalette } from "@/theme/palette";
 import { ChevronLeft } from "./icons";
 import { appLang } from "./settings-logic";
 
-/** The person's language for these screens (English or Pidgin), from GET /v1/me. English until it answers. */
+/** The person's language for these screens (every language the web offers), from GET /v1/me. English until it answers. */
 export const useSettingsLang = (): Lang => appLang(useMe().data?.language);
 
 /** A problem from a write, as one plain toast: what happened, then what to do (friendlyError). */

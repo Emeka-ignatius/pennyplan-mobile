@@ -11,7 +11,7 @@ import { TimeField } from "@/components/ui/date-field";
 import { Text } from "@/components/ui/text";
 import { useToast } from "@/components/ui/toast";
 import { useSession } from "@/lib/auth/session";
-import { settingsCopy } from "@/lib/messages/settings-copy";
+import { settingsCopy } from "@/lib/lang/words";
 import { pushCopy } from "@/lib/messages-native/push-copy";
 import { settingsNativeCopy } from "@/lib/messages-native/settings-copy";
 import { usePhonePush } from "@/lib/push/use-phone-push";

@@ -1,4 +1,4 @@
-import type { Lang } from "@/lib/messages/messages";
+import { langOf, type Lang } from "@/lib/lang";
 import type { Channel, MoneyPlaceType, NotificationTest, NotificationType, Pref, QuietHours } from "@/lib/queries/settings";
 
 /**
@@ -15,8 +15,8 @@ export function initials(name: string | null | undefined, email: string | null |
   return (email ?? "?").trim()[0]?.toUpperCase() ?? "?";
 }
 
-/** The app offers English and Pidgin only (spec 13.3); a person set to another language reads English here. */
-export const appLang = (language: string | null | undefined): Lang => (language === "PCM" ? "PCM" : "EN");
+/** The person's language: every language the web's picker offers (lib/lang); anything else reads English. */
+export const appLang = (language: string | null | undefined): Lang => langOf(language);
 
 // ---------------------------------------------------------------------------------------------- reminders
 

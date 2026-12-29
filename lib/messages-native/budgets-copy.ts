@@ -1,4 +1,4 @@
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 
 /**
  * Words the Budgets screen (P4-Budgets, -BudgetNew, -BudgetsEmpty) needs that `lib/messages` doesn't have yet. Every line

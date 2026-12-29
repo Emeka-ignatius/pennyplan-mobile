@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 
 import type { MeResponse } from "@/lib/auth/types";
+import { langOf } from "@/lib/lang";
 import { saveProfile } from "@/lib/offline-sync/owner";
 import { getDb } from "@/lib/offline-sync/runtime";
 
@@ -31,7 +32,7 @@ export function useSignedInWork(session: SessionState, me: MeResponse | undefine
     if (!me || !claimed || me.id !== getUserId()) return;
     void setProfile(me.id, me.email);
     void getDb()
-      .then((db) => saveProfile(db, { id: me.id, name: me.name, lang: me.language === "PCM" ? "PCM" : "EN" }))
+      .then((db) => saveProfile(db, { id: me.id, name: me.name, lang: langOf(me.language) }))
       .catch(() => undefined);
   }, [me, claimed]);
 }

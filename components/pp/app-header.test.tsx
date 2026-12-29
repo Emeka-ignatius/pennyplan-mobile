@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import { syncPressFor } from "@/components/shell/sync-press";
 import { CircleCheckBig, CloudOff, TriangleAlert, WifiOff } from "@/components/ui/icons";
-import { homeCopy, homeCopyEnglish } from "@/lib/messages/copy";
+import { homeCopy, homeCopyEnglish } from "@/lib/lang/words";
 
 import { AppHeader, syncMark } from "./app-header";
 

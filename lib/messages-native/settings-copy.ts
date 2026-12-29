@@ -1,4 +1,4 @@
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 
 /**
  * Settings words the app needs that the web's `lib/messages/settings-copy.ts` (a checksum-locked copy) doesn't have.

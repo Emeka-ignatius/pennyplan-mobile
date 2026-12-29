@@ -3,8 +3,8 @@ import { Pressable, View } from "react-native";
 import { SunMoon } from "@/components/ui/icons";
 import { ListRowIcon } from "@/components/ui/list-row";
 import { Text } from "@/components/ui/text";
-import type { Lang } from "@/lib/messages/messages";
-import { settingsCopy } from "@/lib/messages/settings-copy";
+import type { Lang } from "@/lib/lang/messages";
+import { settingsCopy } from "@/lib/lang/words";
 import { useAppearance, type AppearanceChoice } from "@/lib/theme/appearance";
 import type { PhoneKv } from "@/lib/widget/kv";
 

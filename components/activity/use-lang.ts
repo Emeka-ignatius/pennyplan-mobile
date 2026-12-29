@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 
-import type { Lang } from "@/lib/messages/messages";
+import { langOf, type Lang } from "@/lib/lang";
 import { meQuery } from "@/lib/queries/me";
 
-/** The person's language for these screens: Pidgin when they chose it, English otherwise (the same rule as the tabs layout). */
+/** The person's language for these screens (every language the web offers; lib/lang). */
 export function useLang(): Lang {
   const me = useQuery(meQuery);
-  return me.data?.language === "PCM" ? "PCM" : "EN";
+  return langOf(me.data?.language);
 }

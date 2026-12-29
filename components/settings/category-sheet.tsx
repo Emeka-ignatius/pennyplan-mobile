@@ -7,9 +7,8 @@ import { Chip } from "@/components/ui/chip";
 import { Sheet, useSheetDraft } from "@/components/ui/sheet";
 import { Text } from "@/components/ui/text";
 import { TextField } from "@/components/ui/text-field";
-import { homeCopy } from "@/lib/messages/copy";
-import { friendlyError, type Lang } from "@/lib/messages/messages";
-import { settingsCopy } from "@/lib/messages/settings-copy";
+import { homeCopy, settingsCopy } from "@/lib/lang/words";
+import { friendlyError, type Lang } from "@/lib/lang/messages";
 import type { CategoryKind, ManagedCategory, NewCategory } from "@/lib/queries/settings";
 
 import { nameTaken } from "./settings-logic";

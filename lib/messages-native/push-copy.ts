@@ -1,4 +1,4 @@
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 
 /**
  * Words for notifications on this phone (M9) that the web's copy doesn't have: the Android channel, the "Log a spend"

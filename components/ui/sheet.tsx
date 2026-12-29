@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { AccessibilityInfo, Animated, Easing, KeyboardAvoidingView, Modal, PanResponder, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 import { uiCopy } from "@/lib/messages-native/ui-copy";
 import { usePalette } from "@/theme/palette";
 

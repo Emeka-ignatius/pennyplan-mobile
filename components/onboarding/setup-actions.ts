@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { friendlyError, type Lang } from "@/lib/messages/messages";
+import { friendlyError, type Lang } from "@/lib/lang/messages";
 import { createAccount, listAccounts, saveMe, type Me, type MeChanges } from "@/lib/queries/onboarding";
 import { ApiProblem } from "@/lib/query/api";
 import { keys } from "@/lib/query/keys";

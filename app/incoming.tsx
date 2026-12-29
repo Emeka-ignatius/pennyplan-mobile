@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { SplashView } from "@/components/shell/splash-view";
 import { useToast } from "@/components/ui/toast";
 import { useGate } from "@/lib/auth/gate-context";
+import { langOf } from "@/lib/lang";
 import { shareCopy } from "@/lib/messages-native/share-copy";
 import { keys } from "@/lib/query/keys";
 import { hubStep } from "@/lib/share/incoming";
@@ -27,7 +28,7 @@ export default function Incoming() {
     if (step.kind === "wait") return;
     done.current = true;
     const me = queryClient.getQueryData<{ language?: string | null }>(keys.me);
-    if (step.say) toast.show({ message: shareCopy(me?.language === "PCM" ? "PCM" : "EN")[step.say], aboveNav: false });
+    if (step.say) toast.show({ message: shareCopy(langOf(me?.language))[step.say], aboveNav: false });
     // One tick later, like GateRedirect: the root stack may still be swapping its allowed routes. Not cleared on
     // unmount: the step is taken, and going is the only way the words reach quick add.
     setTimeout(() => router.replace(step.href as never), 0);

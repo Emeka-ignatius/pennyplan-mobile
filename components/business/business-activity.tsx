@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { SkeletonRows } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
-import { homeCopy } from "@/lib/messages/copy";
+import { homeCopy } from "@/lib/lang/words";
 import { activityCopy } from "@/lib/messages-native/activity-copy";
 import { businessNativeCopy, businessWords } from "@/lib/messages-native/business-copy";
 import type { LocalEntry } from "@/lib/offline-sync/db";

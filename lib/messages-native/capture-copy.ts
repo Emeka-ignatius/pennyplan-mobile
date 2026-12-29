@@ -1,4 +1,4 @@
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 
 /**
  * Speak, Receipt and the one-tap Paste (P2-AddSpeak, P2-AddReceipt, the Penny Bar): words the web's `lib/messages`

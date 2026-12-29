@@ -12,10 +12,9 @@ describe("the person", () => {
     expect(initials(null, null)).toBe("?");
   });
 
-  it("only English and Pidgin are offered; anything else reads English", () => {
-    expect(appLang("PCM")).toBe("PCM");
-    expect(appLang("EN")).toBe("EN");
-    expect(appLang("YO")).toBe("EN");
+  it("every language the web offers is kept; anything else reads English", () => {
+    for (const code of ["EN", "PCM", "YO", "IG", "HA"]) expect(appLang(code)).toBe(code);
+    expect(appLang("FR")).toBe("EN");
     expect(appLang(undefined)).toBe("EN");
   });
 });

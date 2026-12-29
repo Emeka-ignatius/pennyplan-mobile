@@ -3,13 +3,13 @@ import { Platform } from "react-native";
 import { requestWidgetUpdate } from "react-native-android-widget";
 
 import type { SessionState } from "@/lib/auth/session";
-import { homeCopyEnglish } from "@/lib/messages/copy";
+import { homeCopy, homeCopyEnglish } from "@/lib/lang/words";
 import { widgetCopy, widgetCopyEnglish } from "@/lib/messages-native/widget-copy";
 
 import appJson from "../../app.json";
 import { memoryKv } from "./kv";
 import { figureMustGo, resetWidgetSessionWatchForTests, watchWidgetSession } from "./session-watch";
-import { HIDE_KEY, LANG_KEY, readSnapshot, SNAPSHOT_KEY, snapshotFrom, writeSnapshot, type WidgetInput, type WidgetSnapshot } from "./snapshot";
+import { HIDE_KEY, LANG_KEY, readSnapshot, readWidgetLang, SNAPSHOT_KEY, snapshotFrom, writeSnapshot, writeWidgetLang, type WidgetInput, type WidgetSnapshot } from "./snapshot";
 import { makeWidgetTaskHandler } from "./task-handler";
 import { refreshWidgets } from "./update";
 import { useWidgetSnapshot } from "./use-widget-snapshot";
@@ -98,6 +98,26 @@ describe("the 4×2 widget (safe to spend today)", () => {
   it("speaks the last language the app knew", () => {
     const w = describeWidget(SAFE_TO_SPEND_WIDGET, input({ lang: "PCM" }));
     expect(w.texts).toContain(widgetCopy("PCM").logSpend);
+  });
+
+  it("in Yoruba: the web's reviewed Yoruba lines, English for the rest (the widget's own words, drafts), never a key or a blank", () => {
+    const w = describeWidget(SAFE_TO_SPEND_WIDGET, input({ lang: "YO" }));
+    expect(w.texts[0]).toBe(homeCopy("YO").safeOverline.toUpperCase());
+    expect(homeCopy("YO").safeOverline).not.toBe(homeCopyEnglish.safeOverline); // reviewed in Yoruba
+    expect(w.texts).toContain(widgetCopyEnglish.logSpend); // mobile-only: no Yoruba, so English
+    expect(w.texts).toContain(widgetCopyEnglish.updated("9:40 am"));
+    expect(w.texts.every((t) => t.trim() !== "" && !/^home\./.test(t) && !/[{}]/.test(t))).toBe(true);
+    const noBudget = describeWidget(SAFE_TO_SPEND_WIDGET, input({ lang: "YO", snapshot: snap({ basis: "recent_income" }) }));
+    expect(noBudget.texts).toContain(homeCopyEnglish.setLimit); // Yoruba line is a draft: English
+    expect(describeWidget(LOG_SPEND_WIDGET, input({ lang: "HA" })).texts).toEqual(["Log a spend"]);
+  });
+
+  it("keeps any language the web offers (a Yoruba reader's widget stays Yoruba); anything else is English", () => {
+    const kv = memoryKv();
+    expect(writeWidgetLang("YO", kv)).toBe(true);
+    expect(readWidgetLang(kv)).toBe("YO");
+    kv.set(LANG_KEY, "FR");
+    expect(readWidgetLang(kv)).toBe("EN");
   });
 });
 

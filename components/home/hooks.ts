@@ -1,17 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
-import type { Lang } from "@/lib/messages/messages";
+import { langOf, type Lang } from "@/lib/lang";
 import { outboxCounts, recentEntries } from "@/lib/offline-sync/outbox";
 import { entriesOnDay } from "@/lib/offline-sync/read";
 import { getDb, subscribeNetwork } from "@/lib/offline-sync/runtime";
 import { keys } from "@/lib/query/keys";
 import { useMe } from "@/lib/queries/me";
 
-/** The person's language for the words on screen: Pidgin when they chose it, English otherwise. */
+/** The person's language for the words on screen (every language the web offers; lib/lang). English until GET /v1/me answers. */
 export function useLang(): Lang {
   const me = useMe();
-  return me.data?.language === "PCM" ? "PCM" : "EN";
+  return langOf(me.data?.language);
 }
 
 /**

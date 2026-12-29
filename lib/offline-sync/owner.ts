@@ -1,3 +1,5 @@
+import { isLanguageCode, type LanguageCode } from "@/lib/i18n/languages";
+
 import { DIARY_TABLES, meta, PennyPlanDb } from "./db";
 import { exclusive } from "./lock";
 import type { Queryable, SqlValue } from "./sql";
@@ -175,11 +177,11 @@ export const hasParked = (db: PennyPlanDb, userId: string) => db.driver.exists(p
 export interface SavedProfile {
   ownerId: string | null;
   name: string | null;
-  lang: "EN" | "PCM";
+  lang: LanguageCode;
 }
 
 /** Remembered so the diary can open with no signal, in the right language, for the right person. */
-export async function saveProfile(db: PennyPlanDb, profile: { id: string; name: string | null; lang: "EN" | "PCM" }): Promise<void> {
+export async function saveProfile(db: PennyPlanDb, profile: { id: string; name: string | null; lang: LanguageCode }): Promise<void> {
   await db.transaction(async (tx) => {
     if ((await bindIn(tx, profile.id)) !== "ok") return; // never overwrite another person's details
     await meta.put(tx, "profileName", profile.name ?? "");
@@ -189,5 +191,5 @@ export async function saveProfile(db: PennyPlanDb, profile: { id: string; name: 
 
 export async function savedProfile(db: PennyPlanDb): Promise<SavedProfile> {
   const [owner, name, lang] = await Promise.all([meta.get(db.sql, OWNER_KEY), meta.get(db.sql, "profileName"), meta.get(db.sql, "profileLang")]);
-  return { ownerId: owner ?? null, name: name || null, lang: lang === "PCM" ? "PCM" : "EN" };
+  return { ownerId: owner ?? null, name: name || null, lang: isLanguageCode(lang) ? lang : "EN" };
 }

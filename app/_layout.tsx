@@ -17,6 +17,7 @@ import { GateContext } from "@/lib/auth/gate-context";
 import { subscribeSyncChanges, usePhone } from "@/lib/auth/phone";
 import { loadSession, useSession } from "@/lib/auth/session";
 import { useSignedInWork } from "@/lib/auth/use-signed-in-work";
+import { langOf } from "@/lib/lang";
 import { authCopyEnglish } from "@/lib/messages-native/auth-copy";
 import { checkNotificationOpen, noteFirstPath } from "@/lib/shell/intro";
 import { watchNetwork } from "@/lib/offline-sync/runtime";
@@ -90,7 +91,7 @@ function Shell() {
   const pathname = usePathname();
   // What opened the app: only "/" (the launcher) plays the splash intro; a link starts elsewhere and never waits for it.
   noteFirstPath(pathname);
-  usePushWork({ gate, userId: signedIn ? session.userId : null, lang: me.data?.language === "PCM" ? "PCM" : "EN", pathname });
+  usePushWork({ gate, userId: signedIn ? session.userId : null, lang: langOf(me.data?.language), pathname });
 
   return (
     <GateContext.Provider value={gate}>

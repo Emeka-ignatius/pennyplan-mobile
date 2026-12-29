@@ -9,8 +9,8 @@ import { DateField } from "@/components/ui/date-field";
 import { todayKey } from "@/components/ui/date-time";
 import { Sheet } from "@/components/ui/sheet";
 import { Text } from "@/components/ui/text";
-import { homeCopy } from "@/lib/messages/copy";
-import type { Lang } from "@/lib/messages/messages";
+import { homeCopy } from "@/lib/lang/words";
+import type { Lang } from "@/lib/lang/messages";
 import { activityCopy } from "@/lib/messages-native/activity-copy";
 
 import { NO_FILTERS, toggle, type Filters, type Period, type TypeFilter } from "./filters";

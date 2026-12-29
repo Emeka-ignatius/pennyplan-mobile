@@ -1,4 +1,4 @@
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 
 /**
  * Words the Activity screens (list, search, filters, entry detail, edit, delete + Undo) need that `lib/messages` doesn't

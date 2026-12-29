@@ -4,7 +4,7 @@
 import { QueryClient } from "@tanstack/react-query";
 
 import { __resetSavedStore, savedHere } from "@/components/home/saved-store";
-import { homeCopyEnglish } from "@/lib/messages/copy";
+import { homeCopyEnglish } from "@/lib/lang/words";
 import { homeNativeCopyEnglish } from "@/lib/messages-native/home-copy";
 import type { PennyPlanDb } from "@/lib/offline-sync/db";
 import { syncOutbox } from "@/lib/offline-sync/sync";

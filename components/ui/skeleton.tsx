@@ -1,6 +1,6 @@
 import { View } from "react-native";
 
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 import { uiCopy } from "@/lib/messages-native/ui-copy";
 
 /**

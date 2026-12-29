@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { useToast } from "@/components/ui/toast";
 import { usePhone } from "@/lib/auth/phone";
-import { friendlyError, type ErrorLike } from "@/lib/messages/messages";
+import { friendlyError, type ErrorLike } from "@/lib/lang/messages";
 import { businessNativeCopy, businessWords } from "@/lib/messages-native/business-copy";
 import { updateBusiness } from "@/lib/queries/business";
 

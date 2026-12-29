@@ -14,13 +14,14 @@ import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { TextField } from "@/components/ui/text-field";
 import { needsOnboarding } from "@/lib/auth/gate";
+import { pickerLanguages } from "@/lib/lang";
 import { langOf, onboardingText } from "@/lib/messages-native/onboarding-copy";
 import { uiCopy } from "@/lib/messages-native/ui-copy";
 import { useMe } from "@/lib/queries/me";
 import { useBusinessState } from "@/lib/queries/onboarding";
 
-/** Only English and Pidgin are offered in the app (CLAUDE.md "Words", spec 13.3); YO, IG and HA wait for native review. */
-const LANGUAGES = ["EN", "PCM"] as const;
+/** The languages the web offers, in its order (lib/i18n/languages.ts; owner decision 29 Dec 2026), each shown in its own name. */
+const LANGUAGES = pickerLanguages().map((l) => l.code);
 const USES: UseFor[] = ["PERSONAL", "BUSINESS", "BOTH"];
 
 /**
@@ -120,9 +121,10 @@ export default function AboutYou() {
       />
 
       <SetupHeading hint={copy.languageHint}>{copy.languageTitle}</SetupHeading>
-      <View className="mt-3 flex-row gap-2" accessibilityRole="radiogroup" accessibilityLabel={copy.languageTitle}>
+      <View className="mt-3 flex-row flex-wrap gap-2" accessibilityRole="radiogroup" accessibilityLabel={copy.languageTitle}>
         {LANGUAGES.map((code) => (
-          <View key={code} className="flex-1">
+          // three to a row, as the web's setup does on a small screen with the use question below
+          <View key={code} className="w-[31.5%]">
             <ChoiceTile title={copy.languages[code].name} hint={copy.languages[code].sample} selected={setup.language === code} onPress={() => setup.set({ language: code })} role="radio" testID={`setup-language-${code}`} />
           </View>
         ))}

@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button";
 import { ShieldCheck } from "@/components/ui/icons";
 import { Text } from "@/components/ui/text";
 import { finishSignIn } from "@/lib/auth/sign-in";
-import { homeCopyEnglish } from "@/lib/messages/copy";
-import { friendlyError } from "@/lib/messages/messages";
+import { homeCopyEnglish } from "@/lib/lang/words";
+import { friendlyError } from "@/lib/lang/messages";
 import { authCopyEnglish as native } from "@/lib/messages-native/auth-copy";
 import { paletteFor } from "@/theme/palette";
 

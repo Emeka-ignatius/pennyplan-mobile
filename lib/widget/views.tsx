@@ -5,8 +5,8 @@
 import { Appearance } from "react-native";
 import { FlexWidget, SvgWidget, TextWidget } from "react-native-android-widget";
 
-import { homeCopy } from "@/lib/messages/copy";
-import type { Lang } from "@/lib/messages/messages";
+import { homeCopy } from "@/lib/lang/words";
+import type { Lang } from "@/lib/lang/messages";
 import { widgetCopy } from "@/lib/messages-native/widget-copy";
 import { wholeNaira } from "@/components/budgets/budget-logic";
 import { formatNaira } from "@/lib/money";

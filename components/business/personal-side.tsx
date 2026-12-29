@@ -2,7 +2,7 @@ import { router, usePathname } from "expo-router";
 import { useEffect, type ReactNode } from "react";
 
 import { deviceTourStore, type TourStore } from "@/components/onboarding/use-home-tour";
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 import { useMe } from "@/lib/queries/me";
 
 import { BusinessAnnouncement } from "./business-announcement";

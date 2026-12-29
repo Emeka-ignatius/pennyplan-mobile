@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CloudOff, type LucideIcon } from "@/components/ui/icons";
 import { Text } from "@/components/ui/text";
-import { homeCopy } from "@/lib/messages/copy";
-import type { Lang } from "@/lib/messages/messages";
+import { homeCopy } from "@/lib/lang/words";
+import type { Lang } from "@/lib/lang/messages";
 import { debtsNativeCopy } from "@/lib/messages-native/debts-copy";
 import { usePalette } from "@/theme/palette";
 

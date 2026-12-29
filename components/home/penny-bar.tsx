@@ -3,8 +3,8 @@ import { Pressable, View } from "react-native";
 
 import { ClipboardPaste, Mic, Sparkle } from "@/components/ui/icons";
 import { Text } from "@/components/ui/text";
-import { homeCopy } from "@/lib/messages/copy";
-import type { Lang } from "@/lib/messages/messages";
+import { homeCopy } from "@/lib/lang/words";
+import type { Lang } from "@/lib/lang/messages";
 import { captureCopy } from "@/lib/messages-native/capture-copy";
 import { usePalette } from "@/theme/palette";
 

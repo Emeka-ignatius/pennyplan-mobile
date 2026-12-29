@@ -5,7 +5,7 @@ import { Delete } from "@/components/ui/icons";
 import { KEYPAD_ROWS } from "@/components/ui/pending-decisions";
 import { Text } from "@/components/ui/text";
 import { digitsToKobo, koboToDigits, pressKey, type KeypadKey } from "@/lib/keypad";
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 import { uiCopy } from "@/lib/messages-native/ui-copy";
 import { formatNaira } from "@/lib/money";
 import { usePalette } from "@/theme/palette";

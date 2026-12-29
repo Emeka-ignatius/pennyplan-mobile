@@ -1,4 +1,4 @@
-import type { HomeCopy } from "@/lib/messages/copy";
+import type { HomeCopy } from "@/lib/lang/words";
 import type { DebtsCopy } from "@/lib/messages/debts-copy";
 import type { DebtsNativeCopy } from "@/lib/messages-native/debts-copy";
 import { DebtInputError } from "@/lib/offline-sync/debts";

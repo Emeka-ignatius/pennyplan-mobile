@@ -37,13 +37,14 @@ npx expo export --platform android   # proves the bundle compiles
 
 ## Experience (hard rules, the same as the web)
 Every detail is part of the product: error wording, button states, empty screens.
-- **Words:** every user-facing word comes from `lib/messages` (`messages.ts` for problems, `copy.ts` and the `*-copy.ts` files for everything else). Never write user-facing text inline. Tests ban jargon (kobo, token, API, status codes) and blame (invalid, wrong, failed, error). Say what happened, then what to do. Reassure when true: "saved on your phone" is a good state. Only English and Pidgin are offered; Yoruba, Igbo and Hausa need native review before the app shows them (spec 13.3).
+- **Words:** every user-facing word comes from `lib/messages` (`messages.ts` for problems, `copy.ts` and the `*-copy.ts` files for everything else). Never write user-facing text inline. Tests ban jargon (kobo, token, API, status codes) and blame (invalid, wrong, failed, error). Say what happened, then what to do. Reassure when true: "saved on your phone" is a good state.
+- **Languages (owner decision 29 Dec 2026, replaces spec 13.3's "English and Pidgin only"):** the app offers exactly what the web's picker offers (`lib/i18n/languages.ts`, copied: today English, plus Pidgin, Igbo, Yoruba and Hausa as `beta`), in the same order, with the web's beta note, and the web's rule **per line**: a line shows in the language only when the web's language file has it `reviewed` (or `community` and not critical) and not stale; a `draft`, stale or missing line shows English. Never a key or a blank. The one door is `lib/lang`: `Lang` (= the API's `language` value, sent as is), `langOf()` for what `/v1/me` or the phone stored, and `lib/lang/words.ts` (`homeCopy(lang)`, `settingsCopy(lang)`, `onboardingWords`… = the web's copy through its language files). Screens import `friendlyError`/`Lang` from `@/lib/lang/messages` and `homeCopy`/`settingsCopy` from `@/lib/lang/words`, never `lib/messages/messages`, `copy` or `settings-copy` directly (their `Lang` is English/Pidgin only). Mobile-only words (`lib/messages-native`) exist in English and Pidgin; every other language reads them in English. **Never write or machine-translate a Yoruba, Igbo or Hausa line into the app**: the owner reviews every line on the web, and it reaches the app through `pnpm shared:pull`.
 - **Money:** integer **kobo**, never a float. People type and read naira; never show kobo. Convert and format with `lib/money.ts` only.
 - **Never lose what a person typed.** A failed read or save keeps the box filled. Closing a sheet keeps the draft. Undo beats "Are you sure?".
 - **Buttons:** at least 48 px tall (a 36 px chip gets `hitSlop` to a 48 px target), a visible busy state ("Saving…") and disabled while busy, labelled by what they do.
 - **Offline is normal, not an alarm.** Logging works with no signal; show calm status, not red errors. Sign-in expiry keeps the outbox and offers one clear "Sign in" button.
 - **Low-end phones are the target:** a 2 GB-RAM Android on 3G. Check the install size and cold start before adding a dependency; prefer small libraries; no animation that blocks interaction. Test on a real cheap phone, not only the emulator.
-- **Pidgin lines** (`PCM`) are a first pass and need a native speaker's review before launch.
+- **Pidgin lines** in `lib/messages-native` (`PCM`) are a first pass and need a native speaker's review before launch. Where the web's Pidgin file has no line for a business, statement or debts key, the mobile first pass is laid under it (`underWebLines`): a reviewed web line always wins.
 
 ## Design system
 - `../penny-plan/DESIGN.md` is the **single source of truth** for all UI: colours, type, spacing, components, sheets vs pages, copy and states. Read it before building or changing any component or screen.
@@ -91,6 +92,7 @@ lib/
   query/             shared api instance, unwrap, ApiProblem, keys, QueryClient
   queries/           one wrapper per endpoint (me.ts is the example)
   messages/ i18n/    copied words (never edit)
+  lang/              the person's language: Lang, langOf, the picker list, the web's copy in a language (words.ts)
   money.ts debts/ business/ tour/   copied logic (never edit)
   offline-sync/      SQLite outbox (strict, M6)
 theme/tokens.js      design tokens for NativeWind

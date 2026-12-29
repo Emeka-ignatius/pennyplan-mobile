@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ChartLine, CircleCheckBig, ShieldCheck, Store, type LucideIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/sheet";
 import { Text } from "@/components/ui/text";
+import { langOf } from "@/lib/lang";
 import { businessWords } from "@/lib/messages-native/business-copy";
 import { useMe } from "@/lib/queries/me";
 import { useBusinessState } from "@/lib/queries/onboarding";
@@ -44,7 +45,7 @@ export function BusinessAnnouncement({ store = deviceTourStore, delayMs = ANNOUN
   const { colour } = usePalette();
   const me = useMe();
   const business = useBusinessState();
-  const lang = me.data?.language === "PCM" ? "PCM" : "EN";
+  const lang = langOf(me.data?.language);
   const b = businessWords(lang);
   const userId = me.data?.id;
   const [open, setOpen] = useState(false);

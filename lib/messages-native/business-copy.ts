@@ -1,13 +1,15 @@
-import { businessCopy } from "@/lib/messages/business-copy";
-import type { Lang } from "@/lib/messages/messages";
-import { statementCopy } from "@/lib/messages/statement-copy";
+import type { Lang } from "@/lib/lang";
+import { businessArea, statementArea, underWebLines, webBusinessWords, webStatementWords } from "@/lib/lang/words";
+import type { businessCopy } from "@/lib/messages/business-copy";
+import type { statementCopy } from "@/lib/messages/statement-copy";
 
 /**
  * Words for Business mode on the phone (B1-*, B2-* artboards).
  *
- * 1. `businessWords(lang)`: the web's own business lines (`lib/messages/business-copy.ts`, English only there; the web's language
- *    system has no Pidgin for business yet). For Pidgin, the lines these screens show get a first pass here; any line not given
- *    stays English.
+ * 1. `businessWords(lang)`: the web's own business lines (`lib/messages/business-copy.ts`), in the person's language by the web's
+ *    language system (lib/lang/words.ts: reviewed lines only, English otherwise). The web has no Pidgin for business yet, so for
+ *    Pidgin the lines these screens show get a first pass here, laid under the web's (a reviewed web line always wins); any line
+ *    not given stays English. Yoruba, Igbo and Hausa get only the web's reviewed lines.
  * 2. `statementWords(lang)`: the same for the web's statement lines (`lib/messages/statement-copy.ts`), used by the report.
  * 3. `businessNativeCopy(lang)`: lines the artboards need that the web copy doesn't have.
  *
@@ -178,11 +180,11 @@ const PCM_STATEMENT: Partial<StatementCopy> = {
   tooBig: "Entries too plenty for one statement. Pick shorter period.",
 };
 
-const BUSINESS_PCM: BusinessCopy = { ...businessCopy, ...PCM_BUSINESS };
-const STATEMENT_PCM: StatementCopy = { ...statementCopy, ...PCM_STATEMENT };
+let businessPcm: BusinessCopy | null = null;
+let statementPcm: StatementCopy | null = null;
 
-export const businessWords = (lang: Lang): BusinessCopy => (lang === "PCM" ? BUSINESS_PCM : businessCopy);
-export const statementWords = (lang: Lang): StatementCopy => (lang === "PCM" ? STATEMENT_PCM : statementCopy);
+export const businessWords = (lang: Lang): BusinessCopy => (lang === "PCM" ? (businessPcm ??= underWebLines(businessArea, "PCM", PCM_BUSINESS)) : webBusinessWords(lang));
+export const statementWords = (lang: Lang): StatementCopy => (lang === "PCM" ? (statementPcm ??= underWebLines(statementArea, "PCM", PCM_STATEMENT)) : webStatementWords(lang));
 /** The keys given a Pidgin line (for the review list and the test that every one exists in English). */
 export const pidginBusinessKeys = Object.keys(PCM_BUSINESS) as (keyof BusinessCopy)[];
 
