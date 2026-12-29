@@ -5,6 +5,7 @@ import { claimPhone } from "@/lib/offline-sync/cycle";
 import type { PennyPlanDb } from "@/lib/offline-sync/db";
 import { clearLocalData } from "@/lib/offline-sync/owner";
 import { outboxCounts, unsyncedCount } from "@/lib/offline-sync/outbox";
+import { waitingItems } from "@/lib/offline-sync/read";
 import { startOfflineSync } from "@/lib/offline-sync/runtime";
 import type { SyncOutcome } from "@/lib/offline-sync/sync";
 import type { SyncTriggers } from "@/lib/offline-sync/triggers";
@@ -19,7 +20,7 @@ import { getUserId, markExpired } from "./session";
  * A `needs-signin` outcome ends the session (the outbox is kept) and "Please sign in" takes over; signing in again
  * starts the sync again (the signed-in layout calls `startPhone`).
  *
- * The sync status (for the header's sync mark) is kept here too: `usePhone()`.
+ * The sync status (for the header's sync mark) is kept here too: `usePhone()`. Which mark shows: `syncMarkFor`.
  *
  * Screens call `requestSync()` after every change they save in an outbox (new entry, edit, delete, Undo, debt). The root layout
  * listens with `subscribeSyncChanges` and refreshes everything worked out from the diary (`keys.derived`) after a cycle that sent or
@@ -33,9 +34,11 @@ export interface PhoneState {
   otherUnsent: number;
   sync: SyncState;
   pending: number;
+  /** changes the server could not take (entries and debts), kept on the phone until the person fixes them: one per item, as Settings › On this phone lists them */
+  refused: number;
 }
 
-const IDLE: PhoneState = { claim: "idle", userId: null, otherUnsent: 0, sync: "saved", pending: 0 };
+const IDLE: PhoneState = { claim: "idle", userId: null, otherUnsent: 0, sync: "saved", pending: 0, refused: 0 };
 let state: PhoneState = IDLE;
 const listeners = new Set<() => void>();
 let stopSync: SyncTriggers | null = null;
@@ -76,12 +79,37 @@ export function subscribeSyncChanges(listener: () => void): () => void {
   };
 }
 
-async function readPending(db: PennyPlanDb): Promise<number> {
+interface Counts {
+  pending: number;
+  refused: number;
+}
+
+/** What is waiting and what was refused, in both outboxes. A refused item is counted once (as On this phone lists it), however many copies it has. */
+async function readCounts(db: PennyPlanDb): Promise<Counts> {
   try {
-    return (await outboxCounts(db)).pending;
+    const { pending, rejected } = await outboxCounts(db);
+    if (rejected === 0) return { pending, refused: 0 };
+    const refused = new Set((await waitingItems(db)).filter((i) => i.status === "rejected").map((i) => `${i.queue}:${i.id}`)).size;
+    return { pending, refused };
   } catch {
-    return state.pending; // keep the last number
+    return { pending: state.pending, refused: state.refused }; // keep the last numbers
   }
+}
+
+/**
+ * The header's sync mark, in this order:
+ *  1. offline: no signal (or the server busy). Kept as it was: the calm "you're offline" line is what matters most right now,
+ *     and the refused entry is still listed on Home and in Settings.
+ *  2. sending: while a send runs (kept as it was).
+ *  3. check: something the server refused sits on the phone. It beats "waiting" and "all saved" because it never clears by itself:
+ *     the person has to fix it, while waiting changes go on their own at the next signal.
+ *  4. waiting: changes queued, not refused.
+ *  5. saved: nothing queued, nothing refused.
+ */
+export function syncMarkFor(current: "offline" | "sending" | null, { pending, refused }: Counts): SyncState {
+  if (current) return current;
+  if (refused > 0) return "check";
+  return pending > 0 ? "waiting" : "saved";
 }
 
 async function onOutcome(db: PennyPlanDb, outcome: SyncOutcome): Promise<void> {
@@ -99,8 +127,8 @@ async function onOutcome(db: PennyPlanDb, outcome: SyncOutcome): Promise<void> {
       }
     }
   }
-  const pending = await readPending(db);
-  set({ pending, sync: outcome.state === "offline" ? "offline" : pending > 0 ? "waiting" : "saved" });
+  const counts = await readCounts(db);
+  set({ ...counts, sync: syncMarkFor(outcome.state === "offline" ? "offline" : null, counts) });
 }
 
 /**
@@ -115,9 +143,10 @@ export async function requestSync(): Promise<void> {
   const triggers = stopSync;
   const userId = getUserId();
   if (!db || !triggers || !userId || runningFor !== userId || state.claim !== "ok" || state.userId !== userId) return;
-  const pending = await readPending(db);
+  const counts = await readCounts(db);
   if (stopSync !== triggers || getUserId() !== userId) return; // signed out or switched while counting
-  set({ pending, sync: state.sync === "offline" ? "offline" : pending > 0 ? "waiting" : state.sync });
+  // A fix (editing or deleting a refused entry) drops its refused copy, so the mark moves off "check" here, before any send.
+  set({ ...counts, sync: syncMarkFor(state.sync === "offline" || state.sync === "sending" ? state.sync : null, counts) });
   triggers.request();
 }
 

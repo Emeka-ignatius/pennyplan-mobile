@@ -2,6 +2,7 @@ import { memo } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 
+import { wholeNaira } from "@/components/budgets/budget-logic";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -78,7 +79,9 @@ export const SafeToSpendCard = memo(function SafeToSpendCard({ safe, budgets, lo
     );
   }
 
-  const left = safe.leftTodayKobo !== null ? Math.max(0, safe.leftTodayKobo - notCountedKobo) : null;
+  // The daily figure in whole naira, rounded DOWN exactly as Budgets shows "safe to spend today" (`wholeNaira`): never kobo, and
+  // never a little more than there is. What is left for the period stays as it is, like Budgets' "left" line.
+  const left = safe.leftTodayKobo !== null ? wholeNaira(Math.max(0, safe.leftTodayKobo - notCountedKobo)) : null;
   const remaining = safe.remainingInPeriodKobo !== null ? Math.max(0, safe.remainingInPeriodKobo - notCountedKobo) : null;
   const overall = budgets?.find((b) => b.categoryId === null && b.period === safe.period);
   const fraction = overall && overall.amountKobo > 0 ? (overall.remainingKobo - notCountedKobo) / overall.amountKobo : null;
@@ -101,7 +104,7 @@ export const SafeToSpendCard = memo(function SafeToSpendCard({ safe, budgets, lo
       </View>
       {wasKobo !== null && left !== null ? (
         <Text variant="body-sm" tabular className="mt-2.5 text-pp-brand-on-dark" testID="safe-was">
-          {words.wasBefore(formatNaira(wasKobo))}
+          {words.wasBefore(formatNaira(wholeNaira(wasKobo)))}
         </Text>
       ) : null}
       {remaining !== null ? (
