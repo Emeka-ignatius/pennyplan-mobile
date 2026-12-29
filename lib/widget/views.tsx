@@ -2,6 +2,7 @@
 "use no memo";
 // The widget library calls these as plain functions to build Android's description (no hooks, no NativeWind, no memo).
 
+import { Appearance } from "react-native";
 import { FlexWidget, SvgWidget, TextWidget } from "react-native-android-widget";
 
 import { homeCopy } from "@/lib/messages/copy";
@@ -11,7 +12,7 @@ import { wholeNaira } from "@/components/budgets/budget-logic";
 import { formatNaira } from "@/lib/money";
 
 import type { WidgetInput, WidgetSnapshot } from "./snapshot";
-import { WIDGET_RADII, WIDGET_SIZES, WIDGET_TYPE, wc, type WidgetColour } from "./theme";
+import { WIDGET_COLOURS_DARK, WIDGET_RADII, WIDGET_SIZES, WIDGET_TYPE, wc, type WidgetColour, type WidgetScheme } from "./theme";
 
 /**
  * The two home-screen widgets (P5-Widget, spec 4.1 item 10 and 13.1 item 14), drawn from the snapshot only:
@@ -37,15 +38,15 @@ export const LINKS = {
 const openUri = (uri: string) => ({ clickAction: "OPEN_URI", clickActionData: { uri } });
 
 type Variant = keyof typeof WIDGET_TYPE;
-function Words({ text, variant, colour, maxLines = 1, ...click }: { text: string; variant: Variant; colour: WidgetColour; maxLines?: number; clickAction?: string; clickActionData?: Record<string, unknown> }) {
+function Words({ text, variant, colour, scheme, maxLines = 1, ...click }: { text: string; variant: Variant; colour: WidgetColour; scheme: WidgetScheme; maxLines?: number; clickAction?: string; clickActionData?: Record<string, unknown> }) {
   const t = WIDGET_TYPE[variant];
-  return <TextWidget text={text} maxLines={maxLines} truncate="END" style={{ fontSize: t.fontSize, lineHeight: t.lineHeight, letterSpacing: t.letterSpacing, fontWeight: t.fontWeight, color: wc(colour) }} {...click} />;
+  return <TextWidget text={text} maxLines={maxLines} truncate="END" style={{ fontSize: t.fontSize, lineHeight: t.lineHeight, letterSpacing: t.letterSpacing, fontWeight: t.fontWeight, color: wc(colour, scheme) }} {...click} />;
 }
 
 // Lucide's plus and mic (as on the artboard), in a token colour.
-const plusSvg = (colour: WidgetColour) => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${wc(colour)}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"/></svg>`;
-const micSvg = (colour: WidgetColour) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${wc(colour)}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>`;
+const plusSvg = (colour: WidgetColour, scheme: WidgetScheme) => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${wc(colour, scheme)}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"/></svg>`;
+const micSvg = (colour: WidgetColour, scheme: WidgetScheme) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${wc(colour, scheme)}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>`;
 
 /** "9:40 am", on the phone's clock. */
 export function clockTime(ms: number): string {
@@ -83,91 +84,107 @@ function figureView(s: WidgetSnapshot, hide: boolean, lang: Lang, updated: strin
   return { state: "figure", amount, line, setLimit, updated, hidden: false };
 }
 
-function Buttons({ lang }: { lang: Lang }) {
+function Buttons({ lang, scheme }: { lang: Lang; scheme: WidgetScheme }) {
   const w = widgetCopy(lang);
   return (
     <FlexWidget style={{ flexDirection: "row", width: "match_parent", flexGap: 8 }}>
       <FlexWidget
         {...openUri(LINKS.logSpend)}
         accessibilityLabel={w.logSpend}
-        style={{ flex: 1, height: WIDGET_SIZES.touch, borderRadius: WIDGET_RADII["pp-md"], backgroundColor: wc("brand"), flexDirection: "row", alignItems: "center", justifyContent: "center", flexGap: 8 }}
+        style={{ flex: 1, height: WIDGET_SIZES.touch, borderRadius: WIDGET_RADII["pp-md"], backgroundColor: wc("brand", scheme), flexDirection: "row", alignItems: "center", justifyContent: "center", flexGap: 8 }}
       >
-        <SvgWidget svg={plusSvg("on-brand")} style={{ width: 22, height: 22 }} />
-        <Words text={w.logSpend} variant="label-lg" colour="on-brand" />
+        <SvgWidget svg={plusSvg("on-brand", scheme)} style={{ width: 22, height: 22 }} />
+        <Words scheme={scheme} text={w.logSpend} variant="label-lg" colour="on-brand" />
       </FlexWidget>
       <FlexWidget
         {...openUri(LINKS.speak)}
         accessibilityLabel={w.speakSpend}
-        style={{ width: WIDGET_SIZES.touch, height: WIDGET_SIZES.touch, borderRadius: WIDGET_RADII["pp-md"], backgroundColor: wc("brand-container"), alignItems: "center", justifyContent: "center" }}
+        style={{ width: WIDGET_SIZES.touch, height: WIDGET_SIZES.touch, borderRadius: WIDGET_RADII["pp-md"], backgroundColor: wc("brand-container", scheme), alignItems: "center", justifyContent: "center" }}
       >
-        <SvgWidget svg={micSvg("on-brand-container")} style={{ width: 22, height: 22 }} />
+        <SvgWidget svg={micSvg("on-brand-container", scheme)} style={{ width: 22, height: 22 }} />
       </FlexWidget>
     </FlexWidget>
   );
 }
 
-const card = { width: "match_parent", height: "match_parent", backgroundColor: wc("hero"), borderRadius: WIDGET_RADII["pp-xl"], padding: WIDGET_SIZES.gutter, flexDirection: "column" } as const;
+/** The card's 1 dp outline in dark (P5-Widget-Dark); none in light. */
+const outline = (scheme: WidgetScheme) => (scheme === "dark" ? ({ borderWidth: 1, borderColor: WIDGET_COLOURS_DARK.outline } as const) : {});
+
+const card = (scheme: WidgetScheme) =>
+  ({ width: "match_parent", height: "match_parent", backgroundColor: wc("hero", scheme), borderRadius: WIDGET_RADII["pp-xl"], padding: WIDGET_SIZES.gutter, flexDirection: "column", ...outline(scheme) }) as const;
 
 /** The 4×2: safe to spend today. */
-export function SafeToSpendWidget(input: WidgetInput) {
+export function SafeToSpendWidget({ scheme = "light", ...input }: WidgetInput & { scheme?: WidgetScheme }) {
   const w = widgetCopy(input.lang);
   const copy = homeCopy(input.lang);
   const view = safeView(input);
 
   if (view.state === "open") {
     return (
-      <FlexWidget clickAction="OPEN_APP" accessibilityLabel={w.openAction} style={{ ...card, justifyContent: "space-between" }}>
+      <FlexWidget clickAction="OPEN_APP" accessibilityLabel={w.openAction} style={{ ...card(scheme), justifyContent: "space-between" }}>
         <FlexWidget style={{ flexDirection: "column", width: "match_parent" }}>
-          <Words text={w.openTitle} variant="title-md" colour="on-hero" />
-          <Words text={w.openBody} variant="body-sm" colour="brand-on-dark" maxLines={2} />
+          <Words scheme={scheme} text={w.openTitle} variant="title-md" colour="on-hero" />
+          <Words scheme={scheme} text={w.openBody} variant="body-sm" colour="brand-on-dark" maxLines={2} />
         </FlexWidget>
-        <FlexWidget clickAction="OPEN_APP" style={{ width: "match_parent", height: WIDGET_SIZES.touch, borderRadius: WIDGET_RADII["pp-md"], backgroundColor: wc("brand"), alignItems: "center", justifyContent: "center" }}>
-          <Words text={w.openAction} variant="label-lg" colour="on-brand" />
+        <FlexWidget clickAction="OPEN_APP" style={{ width: "match_parent", height: WIDGET_SIZES.touch, borderRadius: WIDGET_RADII["pp-md"], backgroundColor: wc("brand", scheme), alignItems: "center", justifyContent: "center" }}>
+          <Words scheme={scheme} text={w.openAction} variant="label-lg" colour="on-brand" />
         </FlexWidget>
       </FlexWidget>
     );
   }
 
   return (
-    <FlexWidget clickAction="OPEN_APP" style={{ ...card, justifyContent: "space-between" }}>
+    <FlexWidget clickAction="OPEN_APP" style={{ ...card(scheme), justifyContent: "space-between" }}>
       <FlexWidget style={{ flexDirection: "column", width: "match_parent" }}>
         <FlexWidget style={{ flexDirection: "row", width: "match_parent", alignItems: "center", justifyContent: "space-between" }}>
-          <Words text={copy.safeOverline.toUpperCase()} variant="overline" colour="on-hero" />
-          <Words text={view.updated} variant="label-sm" colour="outline-strong" />
+          <Words scheme={scheme} text={copy.safeOverline.toUpperCase()} variant="overline" colour="on-hero" />
+          <Words scheme={scheme} text={view.updated} variant="label-sm" colour="outline-strong" />
         </FlexWidget>
         {view.state === "stale" ? (
-          <Words text={w.staleBody} variant="body-sm" colour="brand-on-dark" maxLines={2} />
+          <Words scheme={scheme} text={w.staleBody} variant="body-sm" colour="brand-on-dark" maxLines={2} />
         ) : (
           <FlexWidget style={{ flexDirection: "column", width: "match_parent" }}>
-            {view.hidden ? <Words text={w.amountHidden} variant="title-md" colour="on-hero" /> : view.amount ? <Words text={view.amount} variant="amount-hero" colour="on-hero" /> : null}
-            {view.line ? <Words text={view.line} variant="body-sm" colour="brand-on-dark" /> : null}
-            {view.setLimit ? <Words text={copy.setLimit} variant="label-lg" colour="brand-on-dark" {...openUri(LINKS.setLimit)} /> : null}
+            {view.hidden ? <Words scheme={scheme} text={w.amountHidden} variant="title-md" colour="on-hero" /> : view.amount ? <Words scheme={scheme} text={view.amount} variant="amount-hero" colour="on-hero" /> : null}
+            {view.line ? <Words scheme={scheme} text={view.line} variant="body-sm" colour="brand-on-dark" /> : null}
+            {view.setLimit ? <Words scheme={scheme} text={copy.setLimit} variant="label-lg" colour="brand-on-dark" {...openUri(LINKS.setLimit)} /> : null}
           </FlexWidget>
         )}
       </FlexWidget>
-      <Buttons lang={input.lang} />
+      <Buttons lang={input.lang} scheme={scheme} />
     </FlexWidget>
   );
 }
 
 /** The 2×1: "Log a spend". */
-export function LogSpendWidget({ lang }: Pick<WidgetInput, "lang">) {
+export function LogSpendWidget({ lang, scheme = "light" }: Pick<WidgetInput, "lang"> & { scheme?: WidgetScheme }) {
   const w = widgetCopy(lang);
   return (
     <FlexWidget
       {...openUri(LINKS.logSpend)}
       accessibilityLabel={w.logSpend}
-      style={{ width: "match_parent", height: "match_parent", backgroundColor: wc("hero"), borderRadius: WIDGET_RADII["pp-xl"], paddingHorizontal: 14, flexDirection: "row", alignItems: "center", flexGap: 10 }}
+      style={{ width: "match_parent", height: "match_parent", backgroundColor: wc("hero", scheme), borderRadius: WIDGET_RADII["pp-xl"], paddingHorizontal: 14, flexDirection: "row", alignItems: "center", flexGap: 10, ...outline(scheme) }}
     >
-      <FlexWidget style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: wc("brand"), alignItems: "center", justifyContent: "center" }}>
-        <SvgWidget svg={plusSvg("on-brand")} style={{ width: 22, height: 22 }} />
+      <FlexWidget style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: wc("brand", scheme), alignItems: "center", justifyContent: "center" }}>
+        <SvgWidget svg={plusSvg("on-brand", scheme)} style={{ width: 22, height: 22 }} />
       </FlexWidget>
-      <Words text={w.logSpend} variant="label-lg" colour="on-hero" maxLines={2} />
+      <Words scheme={scheme} text={w.logSpend} variant="label-lg" colour="on-hero" maxLines={2} />
     </FlexWidget>
   );
 }
 
+/**
+ * The theme to draw in: the one the phone reports now (with the app closed, the phone's own setting). Android does not
+ * redraw a widget when the phone's theme changes; it follows at its next redraw (the app opening, or the timer).
+ */
+export function widgetScheme(): WidgetScheme {
+  try {
+    return Appearance.getColorScheme() === "dark" ? "dark" : "light";
+  } catch {
+    return "light";
+  }
+}
+
 /** The widget named `name`, drawn from `input`. An unknown name draws the 2×1 (it needs no data). */
-export function widgetFor(name: string, input: WidgetInput) {
-  return name === SAFE_TO_SPEND_WIDGET ? <SafeToSpendWidget {...input} /> : <LogSpendWidget lang={input.lang} />;
+export function widgetFor(name: string, input: WidgetInput, scheme: WidgetScheme = widgetScheme()) {
+  return name === SAFE_TO_SPEND_WIDGET ? <SafeToSpendWidget {...input} scheme={scheme} /> : <LogSpendWidget lang={input.lang} scheme={scheme} />;
 }

@@ -8,7 +8,7 @@ import { budgetsCopy } from "@/lib/messages-native/budgets-copy";
 import { debtWords } from "@/lib/messages-native/debts-copy";
 import { formatNaira } from "@/lib/money";
 import { useDebts } from "@/lib/queries/debts";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 import { pageSummary } from "../debts/debt-view";
 
@@ -18,6 +18,7 @@ import { pageSummary } from "../debts/debt-view";
  * people; with none: one calm line.
  */
 export function DebtsRow({ lang }: { lang: Lang }) {
+  const { colour } = usePalette();
   const d = debtWords(lang);
   const words = budgetsCopy(lang);
   const debts = useDebts();

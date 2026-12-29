@@ -6,7 +6,7 @@ import { RefreshCw } from "@/components/ui/icons";
 import { Text } from "@/components/ui/text";
 import { authCopyEnglish as native } from "@/lib/messages-native/auth-copy";
 import { useAppVersion } from "@/lib/queries/app-version";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 /** The app's own store page, if the API's answer is not at hand (it always names the same page). */
 const STORE_FALLBACK = "market://details?id=ng.com.pennyplan.app";
@@ -16,6 +16,7 @@ const STORE_FALLBACK = "market://details?id=ng.com.pennyplan.app";
  * entries wait on the phone and send after the update.
  */
 export default function UpdateRequired() {
+  const { colour } = usePalette();
   const { storeUrl } = useAppVersion();
   return (
     <SystemScreen

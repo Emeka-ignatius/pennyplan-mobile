@@ -28,7 +28,8 @@ import {
   UsersRound,
   type LucideIcon,
 } from "@/components/ui/icons";
-import { colour, tint, type TokenColour } from "@/theme/colors";
+import { type TokenColour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 /**
  * One icon per category, the same map as the web's `components/category-icons.tsx` (DESIGN.md "Iconography"); no icon
@@ -82,7 +83,7 @@ export const CATEGORY_TOKEN: Record<Colour, TokenColour> = {
   income: "income",
 };
 
-/** DESIGN.md: category icon tiles are tinted at 12% of the category colour. */
+/** DESIGN.md: category icon tiles are tinted at 12% of the category colour (18% in dark: `usePalette().tileAlpha`). */
 export const TILE_TINT = 0.12;
 
 export type EntryType = "EXPENSE" | "INCOME";
@@ -105,8 +106,9 @@ export interface CategoryTileProps {
   size?: 40 | 48;
 }
 
-/** The rounded-square tile: the icon in the category colour on a 12% tint. Decorative; the category name is always shown beside it. */
+/** The rounded-square tile: the icon in the category colour on a 12% tint (dark: the dark category colour on 18%). Decorative; the category name is always shown beside it. */
 export const CategoryTile = memo(function CategoryTile({ categoryId, type, size = 40 }: CategoryTileProps) {
+  const { colour, tint, tileAlpha } = usePalette();
   const { icon: Icon, colour: c } = visualFor(categoryId, type);
   const token = CATEGORY_TOKEN[c];
   return (
@@ -114,7 +116,7 @@ export const CategoryTile = memo(function CategoryTile({ categoryId, type, size 
       accessible={false}
       importantForAccessibility="no-hide-descendants"
       className={`items-center justify-center rounded-pp-md ${size === 48 ? "h-12 w-12" : "h-10 w-10"}`}
-      style={{ backgroundColor: tint(token, TILE_TINT) }}
+      style={{ backgroundColor: tint(token, tileAlpha) }}
     >
       <Icon size={22} strokeWidth={1.75} color={colour(token)} />
     </View>

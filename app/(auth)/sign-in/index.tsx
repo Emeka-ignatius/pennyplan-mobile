@@ -20,7 +20,11 @@ import { authCopyEnglish as native } from "@/lib/messages-native/auth-copy";
 import { splashCopyEnglish, type SplashChip } from "@/lib/messages-native/splash-copy";
 import { usePrefersReducedMotion } from "@/lib/shell/reduced-motion";
 import { HERO_BLEED, HERO_GROUP, type HeroCard, heroLayout } from "@/lib/shell/sign-in-hero";
-import { colour, type TokenColour } from "@/theme/colors";
+import { type TokenColour } from "@/theme/colors";
+import { paletteFor } from "@/theme/palette";
+
+/** Drawn the same on light and dark phones (DESIGN.md: the first-run stage), so its colours are always the light ones. */
+const STAGE = paletteFor("light");
 
 type Problem = "needEmail" | "linkNotSent" | "linkServerTrouble" | "linkTooMany" | "googleNotOpened" | "offline" | "browser" | "linkExpired";
 
@@ -43,6 +47,7 @@ const GoogleIcon = (() => <GoogleMark />) as unknown as LucideIcon;
  * through every problem, and when they come back from "Check your email" to use a different address.
  */
 export default function SignIn() {
+  const { colour } = STAGE;
   const queryClient = useQueryClient();
   const { notice } = useLocalSearchParams<{ notice?: string }>();
   const [email, setEmail] = useState("");
@@ -203,6 +208,7 @@ const enter = (reduced: boolean, order: number) =>
 
 /** A faint splash chip in an empty band of the picture (decoration, the splash's language). */
 function FaintChip({ chip, dot, place }: { chip: SplashChip; dot?: TokenColour; place: object }) {
+  const { colour } = STAGE;
   const amount = chip.kind === "amount";
   return (
     <Animated.View entering={FadeIn.duration(300).delay(240).reduceMotion(ReduceMotion.Never)} style={[{ position: "absolute", opacity: 0.4 }, place]}>
@@ -226,6 +232,7 @@ const CARD_WIDTH: Record<HeroCard, number> = { bus: 168, airtime: 168, safe: 212
  * once; nothing loops.
  */
 function Preview() {
+  const { colour } = STAGE;
   const [a, b] = copy.previewSpends;
   const reduced = usePrefersReducedMotion();
   // Until the area is measured, lay out for the smallest one (as drawn).

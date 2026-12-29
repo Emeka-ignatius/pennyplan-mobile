@@ -106,10 +106,10 @@ function PlaceForm({ editing, list, onSave, onRemove, lang }: { editing: MoneyPl
                 onPress={() => setDraft((d) => ({ ...d, type: kind }))}
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
-                className={`min-h-touch items-center justify-center rounded-pp-md border px-4 ${selected ? "border-pp-brand bg-pp-brand-container" : "border-pp-outline bg-pp-surface active:bg-pp-sunken"}`}
+                className={`min-h-touch items-center justify-center rounded-pp-md border px-4 ${selected ? "border-pp-brand bg-pp-brand-container dark:border-pp-selected-border dark:bg-pp-navy" : "border-pp-outline bg-pp-surface active:bg-pp-sunken"}`}
                 testID={`place-kind-${kind}`}
               >
-                <Text variant="label-md" className={selected ? "text-pp-on-brand-container" : "text-pp-ink"}>
+                <Text variant="label-md" className={selected ? "text-pp-on-brand-container dark:text-pp-on-navy" : "text-pp-ink"}>
                   {t.channelKinds[kind]}
                 </Text>
               </Pressable>

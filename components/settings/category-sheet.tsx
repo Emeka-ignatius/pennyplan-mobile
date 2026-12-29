@@ -106,10 +106,10 @@ function CategoryForm({ editing, all, onSave, onRemove, lang }: { editing: Manag
                     onPress={() => setDraft((d) => (d.kind === kind ? d : { ...d, kind, parentId: null }))}
                     accessibilityRole="radio"
                     accessibilityState={{ selected }}
-                    className={`min-h-touch flex-1 items-center justify-center rounded-pp-md border px-4 ${selected ? "border-pp-brand bg-pp-brand-container" : "border-pp-outline bg-pp-surface active:bg-pp-sunken"}`}
+                    className={`min-h-touch flex-1 items-center justify-center rounded-pp-md border px-4 ${selected ? "border-pp-brand bg-pp-brand-container dark:border-pp-selected-border dark:bg-pp-navy" : "border-pp-outline bg-pp-surface active:bg-pp-sunken"}`}
                     testID={`category-kind-${kind}`}
                   >
-                    <Text variant="label-md" className={selected ? "text-pp-on-brand-container" : "text-pp-ink"}>
+                    <Text variant="label-md" className={selected ? "text-pp-on-brand-container dark:text-pp-on-navy" : "text-pp-ink"}>
                       {t.categoryKinds[kind]}
                     </Text>
                   </Pressable>

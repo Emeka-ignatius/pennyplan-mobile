@@ -2,6 +2,13 @@
 const { defineConfig } = require("eslint/config");
 const expoConfig = require("eslint-config-expo/flat");
 
+/** Screens and components take JS colours from usePalette() (theme/palette.ts), which follows light and dark. */
+const THEME_COLOURS = {
+  name: "@/theme/colors",
+  importNames: ["colour", "tint"],
+  message: "Use usePalette() from @/theme/palette: it gives the colour in the theme on screen (light or dark).",
+};
+
 module.exports = defineConfig([
   expoConfig,
   {
@@ -47,9 +54,16 @@ module.exports = defineConfig([
           paths: [
             { name: "react-native", importNames: ["Text"], message: "Use <Text variant> from @/components/ui/text (Inter and the DESIGN.md type scale)." },
             { name: "react-native", importNames: ["TextInput"], message: "Use <TextField> from @/components/ui/text-field." },
+            THEME_COLOURS,
           ],
         },
       ],
     },
+  },
+  {
+    // Light and dark: a colour worked out in JS must follow the theme on screen, so components ask usePalette().
+    files: ["components/**/*.{ts,tsx}"],
+    ignores: ["components/pp/**"],
+    rules: { "no-restricted-imports": ["error", { paths: [THEME_COLOURS] }] },
   },
 ]);

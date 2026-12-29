@@ -22,3 +22,6 @@ STRICT: no
 
 ## Files
 `kv.ts` (the phone's key-value store, never throws) · `snapshot.ts` · `views.tsx` (both widgets, `safeView`, `LINKS`) · `task-handler.ts` · `update.ts` (`refreshWidgets`) · `session-watch.ts` · `use-widget-snapshot.ts` (Home) · `theme.ts`. Tests: `widget.test.tsx`, `theme.test.ts`, `test/screens/home-widget.test.tsx`; the library's own `buildWidgetTree` checks the real description (`__mocks__/react-native-android-widget.ts` fakes only the native calls).
+
+## Dark (P5-Widget-Dark)
+The widgets draw in the theme the phone reports when they are drawn (`widgetScheme()` in `views.tsx`): in dark the Deep Blue card keeps its white words and gains a 1 dp `#1E2A3D` outline, and the buttons take the dark orange and container (`WIDGET_COLOURS_DARK` in `theme.ts`, checked against `theme/tokens.js` `darkColors`). Android does not redraw a widget when the phone changes theme; it follows at the next redraw (the app opening, or the timer).

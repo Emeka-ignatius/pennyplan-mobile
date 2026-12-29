@@ -16,7 +16,7 @@ import type { LocalEntry } from "@/lib/offline-sync/db";
 import { unsyncedCount, waitingEntries } from "@/lib/offline-sync/outbox";
 import { getDb } from "@/lib/offline-sync/runtime";
 import { useAccountNames, useCategoryNames } from "@/lib/queries/lookups";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 /** How many waiting entries the card lists before "and N more" (P5-SessionExpired draws two). */
 export const WAITING_SHOWN = 2;
@@ -27,6 +27,7 @@ export const WAITING_SHOWN = 2;
  * signing in, the sync starts again by itself. The cloud icon is ours (owner, 28 Dec 2026), not the artboard's mascot.
  */
 export default function SessionExpired() {
+  const { colour } = usePalette();
   const session = useSession();
   const email = session.status === "expired" ? session.email : null;
   const [waiting, setWaiting] = useState<{ count: number; shown: LocalEntry[] }>({ count: 0, shown: [] });

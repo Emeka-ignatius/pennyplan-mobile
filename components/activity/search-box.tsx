@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 
 import { Search, X } from "@/components/ui/icons";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 import { FAMILY } from "@/theme/fonts";
 
 /**
@@ -19,9 +19,10 @@ export interface SearchBoxProps {
 }
 
 export function SearchBox({ value, onChange, label, placeholder, clearLabel }: SearchBoxProps) {
+  const { colour } = usePalette();
   const [focused, setFocused] = useState(false);
   return (
-    <View className={`h-touch flex-row items-center gap-2 rounded-pp-md bg-pp-sunken pl-3.5 ${focused ? "border-2 border-pp-navy" : "border border-pp-outline"} ${value ? "pr-0" : "pr-3.5"}`}>
+    <View className={`h-touch flex-row items-center gap-2 rounded-pp-md bg-pp-sunken pl-3.5 ${focused ? "border-2 border-pp-navy dark:border-pp-brand" : "border border-pp-outline dark:border-pp-input-border"} ${value ? "pr-0" : "pr-3.5"}`}>
       <Search size={20} strokeWidth={1.75} color={colour("ink-subtle")} />
       <TextInput
         value={value}

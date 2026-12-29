@@ -8,7 +8,7 @@ import { Text } from "@/components/ui/text";
 import { businessCopy } from "@/lib/messages/business-copy";
 import { homeCopy } from "@/lib/messages/copy";
 import type { Lang } from "@/lib/messages/messages";
-import { colour, tint } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 /**
  * DESIGN.md bottom nav: 64 px + the safe area, five slots, 24 px icons with 12 px labels always shown. The active item is
@@ -61,6 +61,7 @@ export interface BottomNavProps {
 }
 
 const NavItem = memo(function NavItem({ item, active, onPress, lang }: { item: Item; active: boolean; onPress: (k: NavKey) => void; lang: Lang }) {
+  const { colour, tint } = usePalette();
   const Icon = item.icon;
   const label = item.label(lang);
   return (
@@ -82,6 +83,7 @@ const NavItem = memo(function NavItem({ item, active, onPress, lang }: { item: I
 });
 
 export const BottomNav = memo(function BottomNav({ variant = "personal", active, onNavigate, onAdd, lang = "EN" }: BottomNavProps) {
+  const { colour } = usePalette();
   const insets = useSafeAreaInsets();
   const copy = homeCopy(lang);
   const [a, b, c, d] = NAV_ITEMS[variant].map((k) => NAV_ITEM[k]);

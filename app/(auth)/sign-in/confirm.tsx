@@ -12,7 +12,10 @@ import { openEmailLinkOnce } from "@/lib/auth/email-link";
 import type { SignInOutcome } from "@/lib/auth/sign-in";
 import { signInCopy as copy } from "@/lib/messages/sign-in-copy";
 import { authCopyEnglish as native } from "@/lib/messages-native/auth-copy";
-import { colour } from "@/theme/colors";
+import { paletteFor } from "@/theme/palette";
+
+/** Drawn the same on light and dark phones (DESIGN.md: the first-run stage), so its colours are always the light ones. */
+const STAGE = paletteFor("light");
 
 type State = "opening" | "expired" | "incomplete" | "offline" | "too-many" | "unavailable";
 
@@ -23,6 +26,7 @@ type State = "opening" | "expired" | "incomplete" | "offline" | "too-many" | "un
  * moves the person on by itself.
  */
 export default function ConfirmLink() {
+  const { colour } = STAGE;
   const queryClient = useQueryClient();
   const { token } = useLocalSearchParams<{ token?: string }>();
   const [state, setState] = useState<State>(token ? "opening" : "incomplete");

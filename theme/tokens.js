@@ -1,5 +1,5 @@
 /**
- * PennyPlan design tokens for the app, light mode. The ONE place the app's colours, type, radii and spacing live.
+ * PennyPlan design tokens for the app, light and dark. The ONE place the app's colours, type, radii and spacing live.
  *
  * Source of truth: `../penny-plan/DESIGN.md` (front matter). The names follow the web's `tailwind.config.ts` (`pp-*`)
  * so a class reads the same on both: `bg-pp-brand`, `text-pp-ink`, `text-body-md`, `rounded-pp-md`, `h-touch`.
@@ -7,7 +7,10 @@
  * colour here drifts from the web. Never hard-code a hex value, size or radius in a screen; add a token here instead,
  * after proposing it in DESIGN.md.
  *
- * Dark mode is v1.1 (spec 4.3); its values are in DESIGN.md and the web's `.dark` block when it is needed.
+ * Dark mode: `darkColors` holds the dark value of every token the web's `app/globals.css` `.dark` block sets (DESIGN.md
+ * "Dark mode", confirmed from the designer's dark artboards); the rest keep their `colors` value. `pnpm shared:check`
+ * fails if one drifts. Screens never read these directly: classes switch through CSS variables (tailwind.config.js) and
+ * JS code asks `usePalette()` (theme/palette.ts).
  *
  * CommonJS on purpose: `tailwind.config.js` requires it at build time, and TypeScript code imports it as `@/theme/tokens`.
  */
@@ -22,6 +25,10 @@ const colors = {
   "ink-subtle": "#64748B",
   outline: "#E2E8F0",
   "outline-strong": "#CBD5E1",
+  handle: "#CBD5E1", // the grab handle on sheets
+  "input-border": "#CBD5E1", // text boxes, search, amount fields (not cards or dividers); focused = 2px brand
+  "selected-border": "#00000000", // light: none; dark: the 1px border on every selected option (2px on large tiles)
+  "chart-bar": "#0F172A4D", // the plain (not highlighted) bars of a bar chart: navy at 30%
   navy: "#0F172A",
   "on-navy": "#FFFFFF",
   hero: "#1A2B3D",
@@ -52,6 +59,65 @@ const colors = {
   "cat-shopping": "#4338CA",
   "cat-charges": "#475569",
 };
+
+/**
+ * Dark values, by token name. Only tokens that change; every other token keeps its `colors` value in dark.
+ * From the web's `.dark` block (DESIGN.md "Dark mode" plus the web's "derived" proposals), then the artboard-only ones.
+ */
+const darkColors = {
+  canvas: "#0B1220",
+  surface: "#111C2E",
+  sunken: "#070D18",
+  ink: "#F1F5F9",
+  "ink-muted": "#94A3B8",
+  "ink-subtle": "#94A3B8",
+  outline: "#1E2A3D",
+  "outline-strong": "#1E2A3D",
+  handle: "#334155",
+  "input-border": "#64748B", // owner decision 29 Dec: 3.59:1 on surface (the drawn #1E2A3D was 1.18:1)
+  "selected-border": "#94A3B8", // 6.66:1 on surface, 5.62:1 on navy
+  "chart-bar": "#F1F5F959", // owner decision 29 Dec: #F1F5F9 at 35%, 3.03:1 on surface
+  navy: "#1A2B3D", // navy chips and buttons lift to the hero blue; a selected one adds a 1px ink-muted border
+  "on-navy": "#F1F5F9",
+  hero: "#1A2B3D", // unchanged; the hero card gains a 1px outline in dark
+  "on-hero": "#F1F5F9",
+  brand: "#FB923C",
+  "brand-hover": "#FDBA74",
+  "brand-pressed": "#FB923C",
+  "on-brand": "#0F172A",
+  "brand-container": "#7C2D12",
+  "on-brand-container": "#FFEDD5",
+  income: "#4ADE80",
+  "income-container": "#052E16",
+  warning: "#FBBF24",
+  "warning-container": "#422006",
+  error: "#F87171",
+  "error-container": "#450A0A",
+  info: "#60A5FA",
+  "info-container": "#172554",
+  scrim: "#00000099",
+  "cat-food": "#FB923C",
+  "cat-transport": "#60A5FA",
+  "cat-airtime": "#A78BFA",
+  "cat-given": "#F472B6",
+  "cat-bills": "#2DD4BF",
+  "cat-ajo": "#FBBF24",
+  "cat-shopping": "#818CF8",
+  "cat-charges": "#94A3B8",
+};
+
+
+/**
+ * Tokens the web's globals.css does not have yet. `pnpm shared:check` notes these instead of failing; remove a name here
+ * once the web has it.
+ */
+const PENDING_WEB = [];
+
+/**
+ * DESIGN.md: category tiles are the category colour at 12%; in dark 18% of the lighter dark category colour (the web's
+ * `--pp-cat-tile-mix`), so the tint reads on #111C2E.
+ */
+const tileAlpha = { light: 0.12, dark: 0.18 };
 
 /**
  * Type scale (DESIGN.md `typography`). Line heights are in px here (React Native has no unitless line height);
@@ -104,4 +170,4 @@ const boxShadow = {
   "pp-3": "0 -8px 32px rgba(15,23,42,0.16)",
 };
 
-module.exports = { colors, fontSize, borderRadius, spacing, boxShadow };
+module.exports = { colors, darkColors, PENDING_WEB, tileAlpha, fontSize, borderRadius, spacing, boxShadow };

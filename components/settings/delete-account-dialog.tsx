@@ -14,11 +14,13 @@ import { settingsCopy } from "@/lib/messages/settings-copy";
 import { settingsNativeCopy } from "@/lib/messages-native/settings-copy";
 import { getDb } from "@/lib/offline-sync/runtime";
 import { DELETE_PHRASE, phraseMatches } from "@/lib/queries/account";
-import { colour, type TokenColour } from "@/theme/colors";
+import { type TokenColour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 import { deleteAccount } from "./delete-account";
 
 function Line({ icon: Icon, tone, text, testID }: { icon: LucideIcon; tone: TokenColour; text: string; testID?: string }) {
+  const { colour } = usePalette();
   return (
     <View className="flex-row gap-2.5" testID={testID}>
       <View className="pt-0.5">
@@ -38,6 +40,7 @@ function Line({ icon: Icon, tone, text, testID }: { icon: LucideIcon; tone: Toke
  * (no signal) says so in plain words and keeps what was typed; nothing on the phone is cleared.
  */
 export function DeleteAccountDialog({ open, onClose, onDownloadFirst, downloading, lang }: { open: boolean; onClose: () => void; onDownloadFirst: () => void; downloading: boolean; lang: Lang }) {
+  const { colour } = usePalette();
   const t = settingsCopy(lang);
   const n = settingsNativeCopy(lang);
   const phone = usePhone();

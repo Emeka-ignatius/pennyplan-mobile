@@ -12,13 +12,14 @@ import { friendlyError, type Lang } from "@/lib/messages/messages";
 import { settingsCopy } from "@/lib/messages/settings-copy";
 import { keys } from "@/lib/query/keys";
 import { updateLanguage } from "@/lib/queries/settings";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 /**
  * Language (P5-Settings row): English or Pidgin, the only two offered (spec 13.3). Saves at once with PATCH /v1/me and
  * refreshes the person, so every screen switches. While it saves, both choices wait; a problem stays in the sheet.
  */
 export function LanguageSheet({ open, onClose, lang }: { open: boolean; onClose: () => void; lang: Lang }) {
+  const { colour } = usePalette();
   const t = settingsCopy(lang);
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -61,10 +62,10 @@ export function LanguageSheet({ open, onClose, lang }: { open: boolean; onClose:
               accessibilityRole="radio"
               accessibilityLabel={label}
               accessibilityState={{ selected, disabled: saving !== null, busy: saving === code }}
-              className={`min-h-control flex-row items-center justify-between rounded-pp-md border px-4 ${selected ? "border-pp-brand bg-pp-brand-container" : "border-pp-outline bg-pp-surface active:bg-pp-sunken"} ${saving !== null && saving !== code ? "opacity-40" : ""}`}
+              className={`min-h-control flex-row items-center justify-between rounded-pp-md border px-4 ${selected ? "border-pp-brand bg-pp-brand-container dark:border-pp-selected-border dark:bg-pp-navy" : "border-pp-outline bg-pp-surface active:bg-pp-sunken"} ${saving !== null && saving !== code ? "opacity-40" : ""}`}
               testID={`language-${code}`}
             >
-              <Text variant="label-lg" className={selected ? "text-pp-on-brand-container" : "text-pp-ink"}>
+              <Text variant="label-lg" className={selected ? "text-pp-on-brand-container dark:text-pp-on-navy" : "text-pp-ink"}>
                 {label}
               </Text>
               {saving === code ? (

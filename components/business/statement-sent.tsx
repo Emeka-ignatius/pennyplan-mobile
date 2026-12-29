@@ -10,13 +10,14 @@ import { ChevronRight, CircleCheckBig } from "@/components/ui/icons";
 import { Text } from "@/components/ui/text";
 import { openEmailApp } from "@/lib/auth/email-app";
 import { businessNativeCopy, businessWords } from "@/lib/messages-native/business-copy";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 /**
  * "Your statement is on its way" (B2-StatementSent): where the PDF went (the address as the server masked it), the business, the
  * days and the profit in it, and the time. "Open email app" uses the sign-in flow's own opener; Back returns to the report.
  */
 export function StatementSent() {
+  const { colour } = usePalette();
   const lang = useLang();
   const b = businessWords(lang);
   const w = businessNativeCopy(lang);

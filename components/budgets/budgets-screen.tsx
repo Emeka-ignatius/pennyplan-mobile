@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Plus } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
+import { usePalette } from "@/theme/palette";
 import { homeCopy, type HomeCopy } from "@/lib/messages/copy";
 import { friendlyError, type Lang } from "@/lib/messages/messages";
 import { activityCopy } from "@/lib/messages-native/activity-copy";
@@ -168,13 +169,14 @@ function Hero({ budget, lang, onPress }: { budget: Budget; lang: Lang; onPress: 
   const over = budget.status === "over";
   const periodWords = budget.period === "WEEK" ? copy.periodWeek : copy.periodMonth;
   const big = over ? copy.budgetOverBy(formatNaira(-budget.remainingKobo)) : formatNaira(perDay ?? 0);
+  const { tint } = usePalette();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={words.heroAria(periodWords.toLowerCase(), big)} onPress={onPress} className="gap-2 rounded-pp-xl bg-pp-hero p-5 active:opacity-90" testID="budgets-hero">
+    <Pressable accessibilityRole="button" accessibilityLabel={words.heroAria(periodWords.toLowerCase(), big)} onPress={onPress} className="gap-2 rounded-pp-xl bg-pp-hero p-5 active:opacity-90 dark:border dark:border-pp-outline" testID="budgets-hero">
       <View className="flex-row items-center justify-between gap-2">
         <Text variant="overline" className="text-pp-on-hero">
           {copy.safeOverline}
         </Text>
-        <View className="h-6 justify-center rounded-full bg-pp-on-hero/10 px-2.5">
+        <View className="h-6 justify-center rounded-full px-2.5" style={{ backgroundColor: tint("on-hero", 0.1) }}>
           <Text variant="label-sm" className="text-pp-on-hero">
             {periodWords}
           </Text>

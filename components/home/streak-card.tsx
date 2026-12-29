@@ -12,14 +12,14 @@ const MAX_COINS = 5;
 
 /**
  * The Coin Stack streak (DESIGN.md signature element, Main.dc.html): one coin per day logged in a row, the newest on top
- * in light orange. Celebrates showing up, never how little was spent. Still (no animation on an idle screen).
+ * in light orange (in dark every coin is light orange on the dark tip, Main-Dark). Celebrates showing up, never how little was spent. Still (no animation on an idle screen).
  */
 export function CoinStack({ count }: { count: number }) {
   const coins = Math.max(1, Math.min(MAX_COINS, count));
   return (
     <View accessible={false} importantForAccessibility="no-hide-descendants" className="w-9 shrink-0 flex-col-reverse items-center" testID="coin-stack">
       {Array.from({ length: coins }, (_, i) => (
-        <View key={i} className={`-mt-0.5 h-2 w-7 rounded-full ${i === coins - 1 && count > 0 ? "bg-pp-brand-on-dark" : count > 0 ? "bg-pp-brand" : "bg-pp-outline-strong"}`} />
+        <View key={i} className={`-mt-0.5 h-2 w-7 rounded-full ${i === coins - 1 && count > 0 ? "bg-pp-brand-on-dark" : count > 0 ? "bg-pp-brand dark:bg-pp-brand-on-dark" : "bg-pp-outline-strong"}`} />
       ))}
     </View>
   );

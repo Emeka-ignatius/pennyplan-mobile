@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { Lang } from "@/lib/messages/messages";
 import { uiCopy } from "@/lib/messages-native/ui-copy";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 import { X } from "./icons";
 import { Text } from "./text";
@@ -41,6 +41,7 @@ const SWIPE_CLOSE_DISTANCE = 80;
 const SWIPE_CLOSE_SPEED = 0.5;
 
 export function Sheet({ open, onClose, title, children, closeLabel, lang = "EN", bold = false, testID }: SheetProps) {
+  const { colour } = usePalette();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [mounted, setMounted] = useState(open);
@@ -96,7 +97,7 @@ export function Sheet({ open, onClose, title, children, closeLabel, lang = "EN",
         <Animated.View accessibilityViewIsModal style={{ maxHeight: height * 0.9, transform: [{ translateY }], opacity: panelOpacity }}>
           <View style={{ paddingBottom: Math.max(insets.bottom, 12) }} className={`shrink bg-pp-surface px-5 pt-2 shadow-pp-3 ${bold ? "rounded-tl-sheet-lg" : "rounded-t-sheet"}`}>
           <View {...pan.panHandlers}>
-            <View className="mb-1 h-1 w-9 self-center rounded-full bg-pp-outline-strong" />
+            <View className="mb-1 h-1 w-9 self-center rounded-full bg-pp-handle" />
             <View className="h-touch flex-row items-center justify-between">
               <Text variant="headline-md" accessibilityRole="header" numberOfLines={1} className="flex-1">
                 {title}

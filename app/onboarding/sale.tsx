@@ -26,7 +26,10 @@ import { getDb } from "@/lib/offline-sync/runtime";
 import { saveBusinessEntry } from "@/lib/queries/business";
 import { useMe } from "@/lib/queries/me";
 import { useBusinessState } from "@/lib/queries/onboarding";
-import { colour } from "@/theme/colors";
+import { paletteFor } from "@/theme/palette";
+
+/** Drawn the same on light and dark phones (DESIGN.md: the first-run stage), so its colours are always the light ones. */
+const STAGE = paletteFor("light");
 
 const MAX_CHARS = 200;
 
@@ -40,6 +43,7 @@ const MAX_CHARS = 200;
  * Not built here (reported): the "Say it" microphone (the quick-add agent's recording module).
  */
 export default function FirstSale() {
+  const { colour } = STAGE;
   const queryClient = useQueryClient();
   const toast = useToast();
   const setup = useSetup();

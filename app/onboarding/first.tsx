@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { LightScope } from "@/theme/scope";
 import { draftFromCapture, isToday, type FirstDraft } from "@/components/onboarding/first-spend-draft";
 import { logFirstSpend, whenSynced } from "@/components/onboarding/first-spend-save";
 import { StageTextButton, useOnline } from "@/components/onboarding/parts";
@@ -23,7 +24,10 @@ import { removeEntry } from "@/lib/offline-sync/outbox";
 import { getDb } from "@/lib/offline-sync/runtime";
 import { confirmCapture, readText, useWhatsAppLink } from "@/lib/queries/onboarding";
 import { keys } from "@/lib/query/keys";
-import { colour } from "@/theme/colors";
+import { paletteFor } from "@/theme/palette";
+
+/** Drawn the same on light and dark phones (DESIGN.md: the first-run stage), so its colours are always the light ones. */
+const STAGE = paletteFor("light");
 
 const MAX_CHARS = 500; // the API's limit for one message
 const READ_AFTER_MS = 600; // read the words a moment after typing stops
@@ -39,6 +43,7 @@ const READ_AFTER_MS = 600; // read the words a moment after typing stops
  * artboard's "change" chips on the card (they need the category and channel pickers).
  */
 export default function FirstSpend() {
+  const { colour } = STAGE;
   const queryClient = useQueryClient();
   const toast = useToast();
   const insets = useSafeAreaInsets();
@@ -135,7 +140,7 @@ export default function FirstSpend() {
   const when = draft ? (isToday(draft.occurredAt) ? copy.today : new Date(draft.occurredAt).toLocaleDateString("en-NG", { day: "numeric", month: "short" })) : "";
 
   return (
-    <View className="flex-1 bg-pp-stage" style={{ paddingTop: insets.top }}>
+    <LightScope className="flex-1 bg-pp-stage" style={{ paddingTop: insets.top }}>
       <StatusBar style="light" />
       <ScrollView className="flex-1" contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         <View className="px-6 pt-6">
@@ -216,6 +221,6 @@ export default function FirstSpend() {
           ) : null}
         </View>
       </ScrollView>
-    </View>
+    </LightScope>
   );
 }

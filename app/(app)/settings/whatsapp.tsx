@@ -18,7 +18,7 @@ import { keys } from "@/lib/query/keys";
 import { useMyBusiness } from "@/lib/queries/business";
 import { useMe } from "@/lib/queries/me";
 import { setConsent, startWhatsAppLink, unlinkWhatsApp, useWhatsAppLink } from "@/lib/queries/settings";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 /** "8:15 pm", the time a waiting code stops working. */
 const until = (iso: string) => clockLabel(clockOf(new Date(iso)));
@@ -30,6 +30,7 @@ const until = (iso: string) => clockLabel(clockOf(new Date(iso)));
  * so plainly, with no button (the hub hides its row then too, as the web does).
  */
 export default function WhatsApp() {
+  const { colour } = usePalette();
   const lang = useSettingsLang();
   const t = settingsCopy(lang);
   const n = settingsNativeCopy(lang);

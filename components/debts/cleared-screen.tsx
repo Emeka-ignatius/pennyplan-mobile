@@ -13,7 +13,7 @@ import { uiCopy } from "@/lib/messages-native/ui-copy";
 import { formatNaira } from "@/lib/money";
 import { celebrate, useDebts } from "@/lib/queries/debts";
 import { keys } from "@/lib/query/keys";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 import { groupDebts } from "./debt-view";
 import { TrustLine } from "./parts";
@@ -26,6 +26,7 @@ import { TrustLine } from "./parts";
  * Address: `/debts/cleared?id=<debt id>`.
  */
 export function ClearedScreen() {
+  const { colour } = usePalette();
   const lang = useLang();
   const d = debtWords(lang);
   const n = debtsNativeCopy(lang);

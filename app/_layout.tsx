@@ -4,11 +4,11 @@ import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import { usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
 import { Linking } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { AppTheme } from "@/components/shell/app-theme";
 import { GuardedStack } from "@/components/shell/guarded-stack";
 import { RouteError } from "@/components/shell/route-error";
 import { ToastProvider, useToast } from "@/components/ui/toast";
@@ -62,10 +62,11 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <SafeAreaProvider>
-        <ToastProvider>
-          <StatusBar style="dark" />
-          <Shell />
-        </ToastProvider>
+        <AppTheme>
+          <ToastProvider>
+            <Shell />
+          </ToastProvider>
+        </AppTheme>
       </SafeAreaProvider>
     </QueryClientProvider>
   );

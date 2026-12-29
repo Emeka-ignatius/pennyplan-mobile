@@ -214,7 +214,7 @@ export function BusinessReport() {
                           </Text>
                         </View>
                         <View className="mt-1 h-1.5 overflow-hidden rounded-full bg-pp-sunken">
-                          <View className="h-1.5 rounded-full bg-pp-hero" style={{ width: `${pct}%` }} />
+                          <View className="h-1.5 rounded-full bg-pp-hero dark:bg-pp-chart-bar" style={{ width: `${pct}%` }} />
                         </View>
                       </View>
                     );

@@ -8,7 +8,7 @@ import { digitsToKobo, koboToDigits, pressKey, type KeypadKey } from "@/lib/keyp
 import type { Lang } from "@/lib/messages/messages";
 import { uiCopy } from "@/lib/messages-native/ui-copy";
 import { formatNaira } from "@/lib/money";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 /**
  * DESIGN.md amount keypad (3×4, 56 px keys, "000" and "k"), with the backspace of SPEC 13.1 item 8. One keypad for
@@ -50,6 +50,7 @@ const Key = memo(function Key({ k, onPress, label }: { k: KeypadKey; onPress: (k
 
 /** The backspace on its own, for a screen that shows the amount in its own box (quick add's Penny Bar). */
 export const KeypadBackspace = memo(function KeypadBackspace({ onPress, lang = "EN" }: { onPress: (key: KeypadKey) => void; lang?: Lang }) {
+  const { colour } = usePalette();
   return (
     <Pressable
       accessibilityRole="button"

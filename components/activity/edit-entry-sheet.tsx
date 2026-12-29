@@ -20,7 +20,7 @@ import { phoneCopy } from "@/lib/messages-native/phone-copy";
 import type { LocalEntry } from "@/lib/offline-sync/db";
 import type { EntryChanges } from "@/lib/offline-sync/outbox";
 import type { AccountInfo, CategoryInfo } from "@/lib/queries/activity";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 import { whenLabel } from "./format";
 
@@ -73,6 +73,7 @@ interface Draft {
 const draftOf = (e: LocalEntry): Draft => ({ type: e.type, digits: koboToDigits(e.amountKobo), categoryId: e.categoryId, accountId: e.accountId, note: e.note ?? "", day: dayKey(new Date(e.occurredAt)) });
 
 function EditForm({ entry, categories, channels, onClose, onSave, needsLook = null, lang }: Omit<EditEntrySheetProps, "open" | "entry"> & { entry: LocalEntry; lang: Lang }) {
+  const { colour } = usePalette();
   const copy = homeCopy(lang);
   const words = activityCopy(lang);
   const fix = phoneCopy(lang);

@@ -10,7 +10,7 @@ import type { Lang } from "@/lib/messages/messages";
 import { phoneCopy } from "@/lib/messages-native/phone-copy";
 import { formatNaira } from "@/lib/money";
 import type { RefusedEntry } from "@/lib/queries/on-this-phone";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 /**
  * Entries the server could not take, the twin of the web's Home card (`needs-a-look.tsx`): amber "Check this" (DESIGN.md
@@ -25,6 +25,7 @@ export interface NeedsALookProps {
 }
 
 export const NeedsALook = memo(function NeedsALook({ items, onFix, lang = "EN" }: NeedsALookProps) {
+  const { colour } = usePalette();
   if (items.length === 0) return null;
   const copy = homeCopy(lang);
   const words = phoneCopy(lang);

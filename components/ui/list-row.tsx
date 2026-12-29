@@ -1,7 +1,7 @@
 import { memo, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 import { ChevronRight, type LucideIcon } from "./icons";
 import { Switch } from "./switch";
@@ -29,6 +29,7 @@ export type ListRowProps =
   | (BaseProps & { kind: "switch"; value: boolean; onValueChange: (next: boolean) => void; onPress?: never; disabled?: boolean });
 
 function Body({ title, subtitle, icon: Icon, leading, destructive }: BaseProps) {
+  const { colour } = usePalette();
   return (
     <>
       {leading ??
@@ -54,6 +55,7 @@ function Body({ title, subtitle, icon: Icon, leading, destructive }: BaseProps) 
 const ROW = "min-h-14 flex-row items-center gap-3 py-2 pl-3.5 pr-2.5";
 
 export const ListRow = memo(function ListRow(props: ListRowProps) {
+  const { colour } = usePalette();
   const divider = props.divided ? "border-t border-pp-outline" : "";
   if (props.kind === "switch") {
     return (

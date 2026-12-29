@@ -6,7 +6,8 @@ import { CategoryTile } from "@/components/pp/category-tile";
 import { Check, Plus, Sparkle } from "@/components/ui/icons";
 import { Text } from "@/components/ui/text";
 import type { OnboardingText } from "@/lib/messages-native/onboarding-copy";
-import { colour, type TokenColour } from "@/theme/colors";
+import { type TokenColour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 import type { Channel } from "./channels";
 import { PennyMascot } from "./penny-mascot";
@@ -59,6 +60,7 @@ const TILES = [
  * hidden from screen readers (the checklist below says the same in words).
  */
 export const BuildingCard = memo(function BuildingCard({ copy, picked, calm }: { copy: OnboardingText; picked: Channel[]; calm: boolean }) {
+  const { colour } = usePalette();
   const chips = picked.slice(0, 3);
   return (
     <View className="relative mx-3 mt-6" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="setting-up-card">
@@ -131,6 +133,7 @@ export const BuildingCard = memo(function BuildingCard({ copy, picked, calm }: {
 
 /** A ring that turns while its step works. Still when the step waits, stopped, or animations are off. */
 function Spinner({ spinning, calm }: { spinning: boolean; calm: boolean }) {
+  const { colour } = usePalette();
   const turn = useSharedValue(0);
   useEffect(() => {
     if (spinning && !calm) turn.value = withRepeat(withTiming(360, { duration: 800, easing: Easing.linear }), -1, false);
@@ -153,6 +156,7 @@ function Spinner({ spinning, calm }: { spinning: boolean; calm: boolean }) {
  * row shows now (a finished step can wait for its moment to tick). The row reads "Building your Home, in progress".
  */
 export const ChecklistRow = memo(function ChecklistRow({ label, shown, stateWords, calm, testID }: { label: string; shown: StepState; stateWords: string; calm: boolean; testID: string }) {
+  const { colour } = usePalette();
   return (
     <View className="min-h-touch flex-row items-center gap-3" accessible accessibilityLabel={`${label}, ${stateWords}`} testID={testID} accessibilityState={{ busy: shown === "working" }}>
       <View className="h-7 w-7">

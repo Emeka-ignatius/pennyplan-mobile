@@ -3,6 +3,7 @@ import type { ReactNode, Ref } from "react";
 import { KeyboardAvoidingView, ScrollView, type ScrollViewInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { LightScope } from "@/theme/scope";
 import { Text } from "@/components/ui/text";
 
 /**
@@ -34,7 +35,7 @@ export interface StageScreenProps {
 export function StageScreen({ children, progress, top, footer, grow = false, avoidKeyboard = false, scrollRef }: StageScreenProps) {
   const insets = useSafeAreaInsets();
   return (
-    <View className="flex-1 bg-pp-stage" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
+    <LightScope className="flex-1 bg-pp-stage" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
       <StatusBar style="light" />
       {progress || top ? (
         <View className="h-14 flex-row items-center gap-3 px-6">
@@ -69,6 +70,6 @@ export function StageScreen({ children, progress, top, footer, grow = false, avo
         </ScrollView>
         {footer ? <View className="px-6 pb-4 pt-2">{footer}</View> : null}
       </KeyboardAvoidingView>
-    </View>
+    </LightScope>
   );
 }

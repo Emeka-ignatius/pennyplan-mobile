@@ -19,7 +19,7 @@ import { budgetsCopy } from "@/lib/messages-native/budgets-copy";
 import { formatNaira } from "@/lib/money";
 import { archiveBudget, createBudget, updateBudget, useBudgetCategories, type Budget, type BudgetPeriod } from "@/lib/queries/budgets";
 import { keys } from "@/lib/query/keys";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 import { daysInPeriod, existing, plannedInCategories, wholeNaira } from "./budget-logic";
 import { Gauge } from "../debts/icons";
@@ -57,6 +57,7 @@ export function BudgetSheet({ target, budgets, lang, onClose, onSwitch }: { targ
 }
 
 function BudgetForm({ draftName, target, editing, budgets, lang, onClose, onSwitch }: { draftName: string; target: BudgetTarget; editing: Budget | null; budgets: readonly Budget[]; lang: Lang; onClose: () => void; onSwitch: (next: BudgetTarget) => void }) {
+  const { colour } = usePalette();
   const copy = homeCopy(lang);
   const words = budgetsCopy(lang);
   const toast = useToast();

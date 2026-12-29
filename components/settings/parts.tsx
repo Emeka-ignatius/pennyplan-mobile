@@ -14,7 +14,7 @@ import { homeCopy } from "@/lib/messages/copy";
 import { friendlyError, type Lang } from "@/lib/messages/messages";
 import { settingsNativeCopy } from "@/lib/messages-native/settings-copy";
 import { useMe } from "@/lib/queries/me";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 import { ChevronLeft } from "./icons";
 import { appLang } from "./settings-logic";
@@ -36,6 +36,7 @@ export function useProblemToast(lang: Lang) {
  * on the canvas. Settings sits above the tabs, so it draws its own header (not AppHeader) and no bottom nav.
  */
 export function SettingsPage({ title, lang, children, testID }: { title: string; lang: Lang; children: ReactNode; testID?: string }) {
+  const { colour } = usePalette();
   const insets = useSafeAreaInsets();
   return (
     <View className="flex-1 bg-pp-canvas" testID={testID}>
@@ -131,6 +132,7 @@ export function SwitchRow({ title, hint, note, value, onValueChange, disabled, d
 
 /** "Remind me at  [8:00 pm]" (Reminders artboard): an icon, the words, and a 48 px sunken button with the time. */
 export function TimeRow({ icon: Icon, label, time, onPress, disabled, divided = true, testID }: { icon?: LucideIcon; label: string; time: string; onPress: () => void; disabled?: boolean; divided?: boolean; testID?: string }) {
+  const { colour } = usePalette();
   return (
     <View className={`min-h-14 flex-row items-center gap-3 py-1 pl-3.5 pr-2 ${divided ? "border-t border-pp-outline" : ""}`}>
       {Icon ? <Icon size={22} strokeWidth={1.75} color={colour("ink-muted")} /> : null}

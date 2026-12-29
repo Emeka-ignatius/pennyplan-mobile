@@ -4,7 +4,7 @@ import { Pressable, View } from "react-native";
 
 import { Check, ChevronRight, Plus } from "@/components/ui/icons";
 import { Text } from "@/components/ui/text";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 /**
  * The pieces the dark setup screens share (P1-Onboard1 to 3): choice tiles, channel pills, the back button. Built on
@@ -23,6 +23,7 @@ export function useOnline(): boolean {
 
 /** The light-orange tick on a chosen tile. */
 function Tick({ size = 20 }: { size?: number }) {
+  const { colour } = usePalette();
   return (
     <View className="items-center justify-center rounded-full bg-pp-brand-on-dark" style={{ width: size, height: size }} importantForAccessibility="no-hide-descendants">
       <Check size={size * 0.6} strokeWidth={3} color={colour("navy")} />
@@ -81,6 +82,7 @@ export const ChoiceTile = memo(function ChoiceTile({
 
 /** A rounded place the person switches on and off (a wallet, a bank). Chosen: light orange with a tick. */
 export const ChannelPill = memo(function ChannelPill({ label, selected, onPress, testID }: { label: string; selected: boolean; onPress: () => void; testID?: string }) {
+  const { colour } = usePalette();
   return (
     <Pressable
       onPress={onPress}
@@ -100,6 +102,7 @@ export const ChannelPill = memo(function ChannelPill({ label, selected, onPress,
 
 /** "Add another" / "Show more places": a dashed pill that opens more. */
 export function DashedPill({ label, onPress, testID, accessibilityLabel }: { label: string; onPress: () => void; testID?: string; accessibilityLabel?: string }) {
+  const { colour } = usePalette();
   return (
     <Pressable
       onPress={onPress}
@@ -121,6 +124,7 @@ export function DashedPill({ label, onPress, testID, accessibilityLabel }: { lab
  * components/ui/icons.ts yet, so the approved right chevron is turned round; reported to the lead.)
  */
 export function BackButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colour } = usePalette();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} testID="setup-back" className="h-touch w-touch items-center justify-center rounded-full border border-pp-ink-muted active:opacity-80">
       <View style={{ transform: [{ rotate: "180deg" }] }}>

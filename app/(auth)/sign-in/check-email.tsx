@@ -11,7 +11,10 @@ import { openEmailApp } from "@/lib/auth/email-app";
 import { RESEND_SECONDS, sendEmailLink } from "@/lib/auth/sign-in";
 import { signInCopy as copy } from "@/lib/messages/sign-in-copy";
 import { authCopyEnglish as native } from "@/lib/messages-native/auth-copy";
-import { colour } from "@/theme/colors";
+import { paletteFor } from "@/theme/palette";
+
+/** Drawn the same on light and dark phones (DESIGN.md: the first-run stage), so its colours are always the light ones. */
+const STAGE = paletteFor("light");
 
 type Problem = "linkNotSent" | "linkTooMany" | "noEmailApp";
 
@@ -20,6 +23,7 @@ type Problem = "linkNotSent" | "linkTooMany" | "noEmailApp";
  * one network and 5 an hour per address), and "Use a different email", which goes back with the address still typed.
  */
 export default function CheckEmail() {
+  const { colour } = STAGE;
   const { email = "" } = useLocalSearchParams<{ email?: string }>();
   const [wait, setWait] = useState(RESEND_SECONDS);
   const [busy, setBusy] = useState(false);
