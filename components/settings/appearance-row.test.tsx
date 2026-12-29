@@ -1,10 +1,13 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { colorScheme } from "nativewind";
 
+import { NAV_ITEM } from "@/components/pp/bottom-nav";
+import { CATEGORY_VISUALS } from "@/components/pp/category-tile";
+import { SunMoon } from "@/components/ui/icons";
 import { APPEARANCE_KEY } from "@/lib/theme/appearance";
 import { memoryKv } from "@/lib/widget/kv";
 
-import { AppearanceRow } from "./appearance-row";
+import { APPEARANCE_ICON, AppearanceRow } from "./appearance-row";
 
 afterEach(async () => {
   await act(() => colorScheme.set("light"));
@@ -46,5 +49,13 @@ describe("Settings › Appearance (P5-Settings)", () => {
       const radio = screen.getByRole("radio", { name });
       expect(radio.props.hitSlop).toEqual({ top: 4, bottom: 4 });
     }
+  });
+
+  it("leads with the SunMoon tile like the other Settings rows, an icon nothing else means", async () => {
+    expect(APPEARANCE_ICON).toBe(SunMoon);
+    await render(<AppearanceRow lang="EN" kv={memoryKv()} />);
+    expect(JSON.stringify(screen.toJSON())).toContain("RNSVGSvgView");
+    const taken = [...Object.values(NAV_ITEM).map((n) => n.icon), ...Object.values(CATEGORY_VISUALS).map((v) => v.icon)];
+    expect(taken).not.toContain(SunMoon);
   });
 });

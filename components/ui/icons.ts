@@ -77,6 +77,7 @@ export { default as BellRing } from "lucide-react-native/icons/bell-ring"; // No
 export { default as FileDown } from "lucide-react-native/icons/file-down"; // Export
 export { default as MessageCircle } from "lucide-react-native/icons/message-circle"; // WhatsApp
 export { default as ShieldCheck } from "lucide-react-native/icons/shield-check"; // Privacy
+export { default as SunMoon } from "lucide-react-native/icons/sun-moon"; // Appearance
 
 // Sign-in (M5). Not in DESIGN.md's approved map yet (owner to approve): the web's sign-in uses it too.
 export { default as MailCheck } from "lucide-react-native/icons/mail-check";

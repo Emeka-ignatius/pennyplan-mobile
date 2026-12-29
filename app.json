@@ -34,6 +34,12 @@
       "expo-sqlite",
       "expo-secure-store",
       [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": false
+        }
+      ],
+      [
         "expo-notifications",
         {
           "color": "#C2410C"

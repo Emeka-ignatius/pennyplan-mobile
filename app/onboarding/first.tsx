@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { SystemNavigationBar } from "@/lib/theme/navigation-bar";
 import { LightScope } from "@/theme/scope";
 import { draftFromCapture, isToday, type FirstDraft } from "@/components/onboarding/first-spend-draft";
 import { logFirstSpend, whenSynced } from "@/components/onboarding/first-spend-save";
@@ -142,6 +143,7 @@ export default function FirstSpend() {
   return (
     <LightScope className="flex-1 bg-pp-stage" style={{ paddingTop: insets.top }}>
       <StatusBar style="light" />
+      <SystemNavigationBar buttons="light" />
       <ScrollView className="flex-1" contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         <View className="px-6 pt-6">
           <View className="h-11 flex-row items-center gap-2.5 self-start rounded-full border border-pp-ink-muted bg-pp-hero pl-1 pr-4">
