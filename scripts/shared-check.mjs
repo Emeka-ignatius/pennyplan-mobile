@@ -57,13 +57,14 @@ export const SHARED = [
   web("lib/business/business-fields.ts"),
   web("lib/business/business-math.ts"),
   web("lib/business/business-words.ts"),
+  web("lib/business/business-sells.ts"),
   // M3: every word, and what the words need
   ...messages.map((f) => web(`lib/messages/${f}`)),
   ...i18n.map((f) => web(`lib/i18n/${f}`)),
   web("lib/tour/tour-logic.ts"), // tour-copy.ts imports its TourId type
   // The web's tests for all of the above, also byte-identical. They run under Jest through test/vitest-shim.ts.
   ...[
-    "lib/debts/debt-math", "lib/business/business-fields", "lib/business/business-math", "lib/business/business-words",
+    "lib/debts/debt-math", "lib/business/business-fields", "lib/business/business-math", "lib/business/business-words", "lib/business/business-sells",
     ...messages.filter((f) => !["admin-copy.ts", "fill.ts", "messages.ts", "rules.ts"].includes(f)).map((f) => `lib/messages/${f.replace(".ts", "")}`),
     "lib/messages/messages", "lib/i18n/copy", "lib/i18n/i18n", "lib/tour/tour-logic",
   ].map((f) => web(`${f}.test.ts`)),

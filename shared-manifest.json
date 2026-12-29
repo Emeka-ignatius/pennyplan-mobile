@@ -72,6 +72,11 @@
       "sha256": "fc36c9a70052274164c4ee4e579956e7ff5e3b75aa53c43b75d0bd4c782defee"
     },
     {
+      "path": "lib/business/business-sells.ts",
+      "source": "penny-plan/lib/business/business-sells.ts",
+      "sha256": "56a1a6592ab289a9b29748665896a92eed39753f200d53d1311c771a866259d0"
+    },
+    {
       "path": "lib/messages/admin-copy.ts",
       "source": "penny-plan/lib/messages/admin-copy.ts",
       "sha256": "3bdc65e3b52c220e82f42c671aab88a39b70ed133a6cf843595ecb24336c529d"
@@ -295,6 +300,11 @@
       "path": "lib/business/business-words.test.ts",
       "source": "penny-plan/lib/business/business-words.test.ts",
       "sha256": "6134d955036349849b7258ba880adbe5aafe795110223412300737ee991e752e"
+    },
+    {
+      "path": "lib/business/business-sells.test.ts",
+      "source": "penny-plan/lib/business/business-sells.test.ts",
+      "sha256": "495b8a3a8b4f56ad1212008f23be209d198afb2df03b6af3c5e71fdb249aca51"
     },
     {
       "path": "lib/messages/business-copy.test.ts",
