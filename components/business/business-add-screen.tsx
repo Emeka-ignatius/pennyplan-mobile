@@ -15,7 +15,7 @@ import { TextField } from "@/components/ui/text-field";
 import { useToast } from "@/components/ui/toast";
 import { BUSINESS_CATEGORIES, type BusinessKind } from "@/lib/business/business-fields";
 import { COST_OF_GOODS } from "@/lib/business/business-math";
-import { homeCopy } from "@/lib/messages/copy";
+import { homeCopy } from "@/lib/lang/words";
 import { businessNativeCopy, businessWords } from "@/lib/messages-native/business-copy";
 import { formatNaira, parseNairaInput } from "@/lib/money";
 import { deleteEntry, saveEntryChange, useLocalEntry } from "@/lib/queries/activity";

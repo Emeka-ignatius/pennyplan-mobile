@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AppState } from "react-native";
 
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 
 import { readPhonePush, syncPush, turnOff, turnOn, type PhonePushState, type TurnOnOutcome } from "./push";
 

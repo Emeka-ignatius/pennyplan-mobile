@@ -1,7 +1,7 @@
 import { getCameraPermissionsAsync, launchCameraAsync, launchImageLibraryAsync, requestCameraPermissionsAsync, type ImagePickerOptions, type ImagePickerResult } from "expo-image-picker";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 import { askOnTap } from "@/lib/capture/permission";
 import { PhotoError, shrinkPhoto } from "@/lib/capture/photo";
 import { problemFromKind, problemFromUpload, withWait, type CaptureProblem } from "@/lib/capture/problems";

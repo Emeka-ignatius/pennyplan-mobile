@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 
 import type { Gate } from "@/lib/auth/gate";
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 
 import { syncPush } from "./push";
 import type { PushHref } from "./routing";

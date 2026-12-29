@@ -1,4 +1,4 @@
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 
 /**
  * Quick-add words the web's `lib/messages/copy.ts` doesn't have yet (P2-AddType, P2-AddPaste, P2-Confirm, P2-Income).

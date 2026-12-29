@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, useSheetDraft } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
 import { koboToDigits } from "@/lib/keypad";
-import { homeCopy } from "@/lib/messages/copy";
+import { homeCopy } from "@/lib/lang/words";
 import { addCopy } from "@/lib/messages-native/add-copy";
 import { getDb } from "@/lib/offline-sync/runtime";
 import { lastAccountQuery, useAccountList, useCategories } from "@/lib/queries/add-lists";

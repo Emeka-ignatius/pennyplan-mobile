@@ -3,8 +3,8 @@ import { Pressable, View } from "react-native";
 
 import { CircleCheckBig, CloudOff, RefreshCw, TriangleAlert, WifiOff, type LucideIcon } from "@/components/ui/icons";
 import { Text } from "@/components/ui/text";
-import { homeCopy } from "@/lib/messages/copy";
-import { friendlyError, type Lang } from "@/lib/messages/messages";
+import { homeCopy } from "@/lib/lang/words";
+import { friendlyError, type Lang } from "@/lib/lang/messages";
 import { type TokenColour } from "@/theme/colors";
 import { usePalette } from "@/theme/palette";
 

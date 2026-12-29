@@ -3,8 +3,8 @@ import { View } from "react-native";
 
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
-import { homeCopyEnglish } from "@/lib/messages/copy";
-import { friendlyError } from "@/lib/messages/messages";
+import { homeCopyEnglish } from "@/lib/lang/words";
+import { friendlyError } from "@/lib/lang/messages";
 
 /**
  * Expo Router's error screen for a route that threw while drawing (export it as `ErrorBoundary` from a layout or a

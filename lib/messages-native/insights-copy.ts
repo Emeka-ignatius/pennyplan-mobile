@@ -1,4 +1,4 @@
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 
 /**
  * Words the light Insights screen needs that `lib/messages` doesn't have yet (the rest, "Spent this week", "Where it

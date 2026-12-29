@@ -5,9 +5,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowLeftRight, ChartNoAxesCombined, FileText, LayoutDashboard, NotebookText, Plus, SlidersHorizontal, SquareChartGantt, type LucideIcon } from "@/components/ui/icons";
 import { BUSINESS_ONLY_NAV } from "@/components/ui/pending-decisions";
 import { Text } from "@/components/ui/text";
-import { businessCopy } from "@/lib/messages/business-copy";
-import { homeCopy } from "@/lib/messages/copy";
-import type { Lang } from "@/lib/messages/messages";
+import { businessWords } from "@/lib/messages-native/business-copy";
+import { homeCopy } from "@/lib/lang/words";
+import type { Lang } from "@/lib/lang/messages";
 import { usePalette } from "@/theme/palette";
 
 /**
@@ -89,7 +89,7 @@ export const BottomNav = memo(function BottomNav({ variant = "personal", active,
   const [a, b, c, d] = NAV_ITEMS[variant].map((k) => NAV_ITEM[k]);
   // "Personal" in the business bar is the way back, never "you are here".
   const isActive = (k: NavKey) => k === active && k !== "personal";
-  const addLabel = variant === "personal" ? copy.addTitle : businessCopy.addToBusiness;
+  const addLabel = variant === "personal" ? copy.addTitle : businessWords(lang).addToBusiness;
   return (
     <View accessibilityRole="tablist" accessibilityLabel={copy.navMain} className="flex-row border-t border-pp-outline bg-pp-surface shadow-pp-2" style={{ paddingBottom: insets.bottom }}>
       <NavItem item={a} active={isActive(a.key)} onPress={onNavigate} lang={lang} />

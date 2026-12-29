@@ -1,10 +1,13 @@
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 import { onboardingCopy, type OnboardingCopy } from "@/lib/messages/onboarding-copy";
-import { homeCopy } from "@/lib/messages/copy";
+import { homeCopy, onboardingWords, tourWords } from "@/lib/lang/words";
 import { tourCopy } from "@/lib/messages/tour-copy";
 
 /**
- * Everything first-run setup and the Home tour say in the app, in English and Pidgin.
+ * Everything first-run setup and the Home tour say in the app.
+ *
+ * Yoruba, Igbo and Hausa: the web's lines in that language where its file has them reviewed (lib/lang/words.ts), English for
+ * the rest, and English for every mobile-only line below (nothing unreviewed is written for them here).
  *
  * English is the web's `lib/messages/onboarding-copy.ts` (checksum-locked, never edited here) plus the few mobile-only
  * lines below. Pidgin: the web's reviewed lines (`penny-plan/lib/i18n/locales/pcm.json`, "onboarding.*" and "tour.*",
@@ -214,8 +217,32 @@ const PCM: OnboardingText = {
   settingUpTryAgain: "Try am again", // PCM first pass
 };
 
-/** The setup words for a language. Only English and Pidgin exist in the app (spec 13.3); anything else reads English. */
-export const onboardingText = (lang: Lang): OnboardingText => (lang === "PCM" ? PCM : EN);
+const others = new Map<Lang, OnboardingText>();
 
-/** The app's two languages, from what a person chose (YO, IG and HA are not offered yet, so they read English). */
-export const langOf = (language: string | null | undefined): Lang => (language === "PCM" ? "PCM" : "EN");
+/** Yoruba, Igbo or Hausa: the web's reviewed lines (onboarding, tour, home), English for the rest and for the mobile-only lines. */
+function fromWeb(lang: Lang): OnboardingText {
+  const home = homeCopy(lang);
+  const tour = tourWords(lang);
+  return {
+    ...onboardingWords(lang),
+    ...NATIVE_EN,
+    tourSkip: tour.skip,
+    tourDone: tour.done,
+    tourDialogLabel: tour.dialogLabel,
+    settingUpSafe: home.safeOverline,
+    settingUpAsk: home.pennyLabel,
+    settingUpTryAgain: home.tryAgain,
+  };
+}
+
+/** The setup words for a language: English, Pidgin (written out above), or the web's reviewed lines with English for the rest. */
+export function onboardingText(lang: Lang): OnboardingText {
+  if (lang === "EN") return EN;
+  if (lang === "PCM") return PCM;
+  let words = others.get(lang);
+  if (!words) others.set(lang, (words = fromWeb(lang)));
+  return words;
+}
+
+/** The person's language, from what they chose (every language the web offers; lib/lang). */
+export { langOf } from "@/lib/lang";

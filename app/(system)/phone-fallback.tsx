@@ -7,7 +7,7 @@ import { TriangleAlert } from "@/components/ui/icons";
 import { Text } from "@/components/ui/text";
 import { clearOtherPersonsWork, usePhone } from "@/lib/auth/phone";
 import { signOut } from "@/lib/auth/sign-out";
-import { homeCopyEnglish as copy } from "@/lib/messages/copy";
+import { homeCopyEnglish as copy } from "@/lib/lang/words";
 import { getDb } from "@/lib/offline-sync/runtime";
 import { usePalette } from "@/theme/palette";
 

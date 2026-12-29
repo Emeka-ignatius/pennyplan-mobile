@@ -6,9 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Sheet, useSheetDraft } from "@/components/ui/sheet";
 import { Text } from "@/components/ui/text";
 import { TextField } from "@/components/ui/text-field";
-import { homeCopy } from "@/lib/messages/copy";
-import { friendlyError, type Lang } from "@/lib/messages/messages";
-import { settingsCopy } from "@/lib/messages/settings-copy";
+import { homeCopy, settingsCopy } from "@/lib/lang/words";
+import { friendlyError, type Lang } from "@/lib/lang/messages";
 import { parseNairaInput } from "@/lib/money";
 import type { MoneyPlace, MoneyPlaceInput, MoneyPlaceType } from "@/lib/queries/settings";
 

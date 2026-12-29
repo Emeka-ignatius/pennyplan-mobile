@@ -11,7 +11,7 @@ import { Chip } from "@/components/ui/chip";
 import { Text } from "@/components/ui/text";
 import { TextField } from "@/components/ui/text-field";
 import { useToast } from "@/components/ui/toast";
-import { settingsCopy } from "@/lib/messages/settings-copy";
+import { settingsCopy } from "@/lib/lang/words";
 import { businessNativeCopy, businessWords } from "@/lib/messages-native/business-copy";
 import { onboardingText } from "@/lib/messages-native/onboarding-copy";
 import { dayKey } from "@/components/add/add-logic";

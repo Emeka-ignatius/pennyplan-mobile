@@ -2,6 +2,7 @@ import { router } from "expo-router";
 
 import { Store } from "@/components/ui/icons";
 import { ListRow } from "@/components/ui/list-row";
+import type { Lang } from "@/lib/lang";
 import { businessWords } from "@/lib/messages-native/business-copy";
 import { useBusinessState } from "@/lib/queries/business";
 
@@ -10,7 +11,7 @@ import { useBusinessState } from "@/lib/queries/business";
  * when GET /v1/business says Business mode is `available`; its line is the business name, "Turned off" while paused, or the
  * invitation while it was never turned on. Opens the business settings screen.
  */
-export function BusinessSettingsRow({ lang }: { lang: "EN" | "PCM" }) {
+export function BusinessSettingsRow({ lang }: { lang: Lang }) {
   const state = useBusinessState();
   if (!state.data?.available) return null;
   const b = businessWords(lang);

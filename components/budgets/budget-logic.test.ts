@@ -1,4 +1,4 @@
-import { homeCopyEnglish as copy } from "@/lib/messages/copy";
+import { homeCopyEnglish as copy } from "@/lib/lang/words";
 import type { Budget } from "@/lib/queries/budgets";
 
 import { barTone, daysInPeriod, defaultPeriod, existing, fillPercent, groupBudgets, hasBothPeriods, perDayKobo, plannedInCategories, statusLine, wholeNaira } from "./budget-logic";

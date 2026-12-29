@@ -1,4 +1,4 @@
-import { friendlyError } from "@/lib/messages/messages";
+import { friendlyError } from "@/lib/lang/messages";
 
 import { api, ApiProblem, appHeadersMiddleware, SIGNUP_SOURCE, SIGNUP_SOURCE_HEADER, unwrap } from "./api";
 

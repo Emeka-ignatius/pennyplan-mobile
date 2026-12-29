@@ -419,4 +419,10 @@ describe("the channel's words", () => {
     expect(N.setNotificationChannelAsync).toHaveBeenLastCalledWith("reminders", expect.objectContaining({ name: "Reminders" }));
     expect(N.setNotificationCategoryAsync).toHaveBeenLastCalledWith("log-spend", [expect.objectContaining({ buttonTitle: "Write wetin you spend" })]);
   });
+
+  it.each(["YO", "IG", "HA"] as const)("in %s (no reviewed lines for it): English, never a blank", async (lang) => {
+    await ensureChannels(lang);
+    expect(N.setNotificationChannelAsync).toHaveBeenLastCalledWith("reminders", expect.objectContaining({ name: "Reminders" }));
+    expect(N.setNotificationCategoryAsync).toHaveBeenLastCalledWith("log-spend", [expect.objectContaining({ buttonTitle: "Log a spend" })]);
+  });
 });

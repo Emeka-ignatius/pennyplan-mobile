@@ -1,4 +1,4 @@
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 
 /**
  * Words for entries the server could not take (the Home card "needs a look", the entry's own mark and sheet, and Settings ›

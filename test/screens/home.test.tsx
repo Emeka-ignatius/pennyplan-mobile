@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { __clipboard, getStringAsync } from "@/__mocks__/expo-clipboard";
 
 import { __resetSavedStore, noteSaved } from "@/components/home/saved-store";
+import { homeCopy } from "@/lib/lang/words";
 import { homeCopyEnglish } from "@/lib/messages/copy";
 import { captureCopyEnglish } from "@/lib/messages-native/capture-copy";
 import { homeNativeCopyEnglish } from "@/lib/messages-native/home-copy";
@@ -11,7 +12,7 @@ import type { PennyPlanDb } from "@/lib/offline-sync/db";
 import { createEntry } from "@/lib/offline-sync/outbox";
 import { openTestDiary } from "@/test/diary";
 
-import { fakeApi, goodDay, SAFE, settleScreens, wrap } from "./home-harness";
+import { fakeApi, goodDay, ME, SAFE, settleScreens, wrap } from "./home-harness";
 
 const mockApi = fakeApi();
 const mockDiary: { db: PennyPlanDb | null } = { db: null };
@@ -95,6 +96,19 @@ describe("Home", () => {
     expect(await screen.findByText(/4 days logged in a row\./)).toBeTruthy();
     expect(screen.getByText(new RegExp(homeNativeCopyEnglish.keepGoing))).toBeTruthy();
     expect(screen.queryByTestId("offline-banner")).toBeNull();
+  });
+
+  it("in Yoruba (set on the web): the web's reviewed Yoruba lines, English for drafts and mobile-only lines, never a key", async () => {
+    goodDay(mockApi);
+    mockApi.routes["GET /v1/me"] = () => ({ status: 200, body: { ...ME, language: "YO" } });
+    await render(wrap(<Home />));
+    const yo = homeCopy("YO");
+    expect(await screen.findByText(yo.hello("Ada Obi"))).toBeTruthy();
+    expect(yo.hello("Ada Obi")).toBe("Báwo, Ada"); // reviewed in the web's yo.json
+    expect(await screen.findByText(yo.leftFor("₦9,600", "WEEK", 3))).toBeTruthy();
+    expect(yo.leftFor("₦9,600", "WEEK", 3)).not.toBe(homeCopyEnglish.leftFor("₦9,600", "WEEK", 3));
+    expect(await screen.findByText(new RegExp(homeNativeCopyEnglish.keepGoing))).toBeTruthy(); // mobile-only: English
+    expect(screen.queryByText(/^home\./)).toBeNull();
   });
 
   it("the Penny Bar opens quick add; the hero opens Budgets; See all opens Activity", async () => {

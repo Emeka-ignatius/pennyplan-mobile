@@ -2,7 +2,7 @@ import { getRecordingPermissionsAsync, requestRecordingPermissionsAsync, setAudi
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 import { askOnTap } from "@/lib/capture/permission";
 import { problemFromKind, problemFromUpload, withWait, type CaptureProblem } from "@/lib/capture/problems";
 import { removeTemp } from "@/lib/capture/temp-files";

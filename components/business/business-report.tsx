@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
 import { TextField } from "@/components/ui/text-field";
 import { usePhone } from "@/lib/auth/phone";
-import { friendlyError } from "@/lib/messages/messages";
+import { friendlyError } from "@/lib/lang/messages";
 import { businessNativeCopy, businessWords, statementWords } from "@/lib/messages-native/business-copy";
 import { formatNaira } from "@/lib/money";
 import { requestBusinessStatement, useBusinessEntries } from "@/lib/queries/business";

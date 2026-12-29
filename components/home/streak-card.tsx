@@ -3,8 +3,8 @@ import { View } from "react-native";
 
 import { Card } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
-import { homeCopy } from "@/lib/messages/copy";
-import type { Lang } from "@/lib/messages/messages";
+import { homeCopy } from "@/lib/lang/words";
+import type { Lang } from "@/lib/lang/messages";
 import { homeNativeCopy } from "@/lib/messages-native/home-copy";
 
 /** At most this many coins are drawn; the words carry the real count. */

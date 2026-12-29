@@ -150,13 +150,14 @@ afterEach(() => {
 afterAll(() => onlineManager.setOnline(true));
 
 describe("P1-Onboard1: name, language, use", () => {
-  it("fills in the name the account has, offers English and Pidgin only, and goes on to how money comes in", async () => {
+  it("fills in the name the account has, offers the web's languages, and goes on to how money comes in", async () => {
     await render(wrap(<AboutYou />));
     expect(screen.getByTestId("setup-name").props.value).toBe("Ada");
     expect(screen.getByText("1 of 4")).toBeTruthy();
-    expect(screen.getByTestId("setup-language-EN")).toBeTruthy();
-    expect(screen.getByTestId("setup-language-PCM")).toBeTruthy();
-    expect(screen.queryByText("Yorùbá")).toBeNull();
+    // the web's list, in its order (lib/i18n/languages.ts), each in its own name with its own sample
+    for (const code of ["EN", "PCM", "IG", "YO", "HA"]) expect(screen.getByTestId(`setup-language-${code}`)).toBeTruthy();
+    expect(screen.getByText("Yorùbá")).toBeTruthy();
+    expect(screen.getByText("Kí lo ná?")).toBeTruthy();
     expect(screen.queryByText(EN.useTitle)).toBeNull(); // Business mode is off on this server: nobody is asked
 
     await fireEvent.press(screen.getByTestId("setup-language-PCM"));
@@ -165,6 +166,15 @@ describe("P1-Onboard1: name, language, use", () => {
     expect(mockApi.saveMe).toHaveBeenCalledWith({ name: "Ada", language: "PCM" });
     // the answer goes into the cache, but setup is not finished, so the gate stays here
     expect(client.getQueryData<Me>(keys.me)).toMatchObject({ language: "PCM", incomePattern: null });
+  });
+
+  it("Yorùbá is saved as the API's own value (YO), and the next screens read the web's reviewed Yoruba, English for the rest", async () => {
+    await render(wrap(<AboutYou />));
+    await fireEvent.press(screen.getByTestId("setup-language-YO"));
+    await fireEvent.press(screen.getByTestId("setup-continue"));
+    await waitFor(() => expect(mockApi.saveMe).toHaveBeenCalledWith({ name: "Ada", language: "YO" }));
+    expect(client.getQueryData<Me>(keys.me)).toMatchObject({ language: "YO" });
+    expect(onboardingText("YO").checkThenLog).toBe(EN.checkThenLog); // mobile-only line: English
   });
 
   it("asks what PennyPlan is for where Business mode is on: Continue waits for an answer, and Both goes to the business", async () => {

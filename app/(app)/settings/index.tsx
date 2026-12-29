@@ -17,8 +17,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
 import { webUrl } from "@/lib/auth/config";
 import { useSignOut } from "@/lib/auth/use-sign-out";
-import { homeCopy } from "@/lib/messages/copy";
-import { settingsCopy } from "@/lib/messages/settings-copy";
+import { nativeNameOf } from "@/lib/lang";
+import { homeCopy, settingsCopy } from "@/lib/lang/words";
 import { settingsNativeCopy } from "@/lib/messages-native/settings-copy";
 import { currentAppVersion } from "@/lib/queries/app-version";
 import { useMe } from "@/lib/queries/me";
@@ -90,7 +90,7 @@ export default function Settings() {
             <ChevronRight size={20} strokeWidth={1.75} color={colour("ink-subtle")} />
           </Pressable>
         )}
-        <ListRow divided={!!me.data || me.isPending} icon={Languages} title={t.languageLabel} subtitle={lang === "PCM" ? t.languagePCM : t.languageEN} onPress={() => setLanguageOpen(true)} testID="settings-language" />
+        <ListRow divided={!!me.data || me.isPending} icon={Languages} title={t.languageLabel} subtitle={nativeNameOf(lang)} onPress={() => setLanguageOpen(true)} testID="settings-language" />
         <ListRow divided icon={BellRing} title={t.rowNotifications} subtitle={reminders ? t.rowNotificationsHint(reminders.on, reminders.of) : undefined} onPress={() => router.push("/settings/reminders")} testID="settings-reminders" />
         {/* as on the web: shown only once WhatsApp is set up on the server (a row that leads to "not switched on" helps no one) */}
         {whatsapp.data?.available ? <ListRow divided icon={MessageCircle} title={t.rowWhatsApp} subtitle={t.rowWhatsAppHint(whatsapp.data.linked)} onPress={() => router.push("/settings/whatsapp")} testID="settings-whatsapp" /> : null}

@@ -2,7 +2,7 @@ import { memo } from "react";
 import { Pressable, View } from "react-native";
 
 import { Text } from "@/components/ui/text";
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 import { businessWords } from "@/lib/messages-native/business-copy";
 
 /**

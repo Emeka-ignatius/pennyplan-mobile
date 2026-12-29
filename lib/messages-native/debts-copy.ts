@@ -1,12 +1,14 @@
-import { debtsCopy, type DebtsCopy } from "@/lib/messages/debts-copy";
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang";
+import { debtsArea, underWebLines, webDebtWords } from "@/lib/lang/words";
+import type { DebtsCopy } from "@/lib/messages/debts-copy";
 
 /**
  * Words for My Debts on the phone (P4-Debts, -DebtNew, -DebtDetail, -DebtPay, -DebtCleared).
  *
- * 1. `debtWords(lang)`: the web's own debt lines (`lib/messages/debts-copy.ts`, English only there; the web's other languages
- *    come through its language system, which has no Pidgin for debts yet). For Pidgin, the lines these screens show are given a
- *    first pass here; any line not given stays English.
+ * 1. `debtWords(lang)`: the web's own debt lines (`lib/messages/debts-copy.ts`), in the person's language by the web's language
+ *    system (lib/lang/words.ts: reviewed lines only, English otherwise). The web has no Pidgin for debts yet, so for Pidgin the
+ *    lines these screens show are given a first pass here, laid under the web's (a reviewed web line always wins); any line not
+ *    given stays English. Yoruba, Igbo and Hausa get only the web's reviewed lines.
  * 2. `debtsNativeCopy(lang)`: lines the artboards need that the web copy doesn't have.
  *
  * Mobile-only for now: each line is to move to the web's `lib/messages` and come back through `pnpm shared:pull`.
@@ -99,9 +101,9 @@ const PCM_DEBTS: Partial<Omit<DebtsCopy, "problems">> & { problems: DebtsCopy["p
   },
 };
 
-const PCM_WORDS: DebtsCopy = { ...debtsCopy, ...PCM_DEBTS };
+let pcmWords: DebtsCopy | null = null;
 
-export const debtWords = (lang: Lang): DebtsCopy => (lang === "PCM" ? PCM_WORDS : debtsCopy);
+export const debtWords = (lang: Lang): DebtsCopy => (lang === "PCM" ? (pcmWords ??= underWebLines(debtsArea, "PCM", PCM_DEBTS as Partial<DebtsCopy>)) : webDebtWords(lang));
 
 export interface DebtsNativeCopy {
   /** the overline on the navy card and the label on a debt's card */

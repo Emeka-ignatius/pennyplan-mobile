@@ -1,4 +1,4 @@
-import { friendlyError, kindWords, type Lang } from "@/lib/messages/messages";
+import { friendlyError, kindWords, type Lang } from "@/lib/lang/messages";
 import { ApiProblem } from "@/lib/query/api-problem";
 
 /**

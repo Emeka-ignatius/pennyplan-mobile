@@ -11,7 +11,7 @@ import { Plus } from "@/components/ui/icons";
 import { ListRow } from "@/components/ui/list-row";
 import { Text } from "@/components/ui/text";
 import { useToast } from "@/components/ui/toast";
-import { settingsCopy } from "@/lib/messages/settings-copy";
+import { settingsCopy } from "@/lib/lang/words";
 import { settingsNativeCopy } from "@/lib/messages-native/settings-copy";
 import { createCategory, refreshCategories, removeCategory, renameCategory, useManagedCategories, type CategoryKind, type ManagedCategory } from "@/lib/queries/settings";
 

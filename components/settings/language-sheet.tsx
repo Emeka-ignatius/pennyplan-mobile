@@ -7,16 +7,18 @@ import { Check } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/sheet";
 import { Text } from "@/components/ui/text";
 import { useToast } from "@/components/ui/toast";
-import { homeCopy } from "@/lib/messages/copy";
-import { friendlyError, type Lang } from "@/lib/messages/messages";
-import { settingsCopy } from "@/lib/messages/settings-copy";
+import { isBeta, pickerLanguages } from "@/lib/lang";
+import { friendlyError, type Lang } from "@/lib/lang/messages";
+import { homeCopy, settingsCopy, textIn } from "@/lib/lang/words";
 import { keys } from "@/lib/query/keys";
 import { updateLanguage } from "@/lib/queries/settings";
 import { usePalette } from "@/theme/palette";
 
 /**
- * Language (P5-Settings row): English or Pidgin, the only two offered (spec 13.3). Saves at once with PATCH /v1/me and
- * refreshes the person, so every screen switches. While it saves, both choices wait; a problem stays in the sheet.
+ * Language (P5-Settings row): the languages the web's picker offers, in its order, each in its own name (lib/i18n/languages.ts;
+ * owner decision 29 Dec 2026). A language still marked beta gets the web's own note under the list ("Still being improved. Some
+ * lines are in English."), in that language when its line is reviewed. Saves at once with PATCH /v1/me (the API's own value)
+ * and refreshes the person, so every screen switches. While it saves, every choice waits; a problem stays in the sheet.
  */
 export function LanguageSheet({ open, onClose, lang }: { open: boolean; onClose: () => void; lang: Lang }) {
   const { colour } = usePalette();
@@ -44,10 +46,7 @@ export function LanguageSheet({ open, onClose, lang }: { open: boolean; onClose:
     }
   }
 
-  const options: [Lang, string][] = [
-    ["EN", t.languageEN],
-    ["PCM", t.languagePCM],
-  ];
+  const options: [Lang, string][] = pickerLanguages().map((l) => [l.code, l.nativeName]);
 
   return (
     <Sheet open={open} onClose={onClose} title={t.languageLabel} lang={lang} testID="language-sheet">
@@ -78,6 +77,11 @@ export function LanguageSheet({ open, onClose, lang }: { open: boolean; onClose:
             </Pressable>
           );
         })}
+        {isBeta(lang) ? (
+          <Text variant="body-sm" className="px-1 text-pp-ink-muted" testID="language-beta-note">
+            {textIn(lang)("language.betaNote")}
+          </Text>
+        ) : null}
         {problem ? <Notice text={problem} testID="language-problem" /> : null}
       </View>
     </Sheet>

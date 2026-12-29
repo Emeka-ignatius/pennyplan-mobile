@@ -1,4 +1,4 @@
-import type { HomeCopy } from "@/lib/messages/copy";
+import type { HomeCopy } from "@/lib/lang/words";
 import { formatNaira } from "@/lib/money";
 import type { Budget, BudgetPeriod } from "@/lib/queries/budgets";
 

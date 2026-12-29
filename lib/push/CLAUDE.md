@@ -41,6 +41,9 @@ Wired in: `app/_layout.tsx` (`usePushWork`, one call in `Shell`), `app/(app)/set
 6. Say no at the question twice (or turn notifications off in Android settings): the row explains and "Open phone settings" opens PennyPlan's settings page.
 7. Android › Settings › Apps › PennyPlan › Notifications: one channel, "Reminders".
 
+## Change notes
+- **29 Dec 2026 (languages):** `startPush`'s `lang` getter (and so `ensureChannels`/`syncPush`/`turnOn`) now takes any language the web offers (`Lang` from `lib/lang`: EN, PCM, YO, IG, HA). The channel name and the "Log a spend" button come from `pushCopy`, which has English and Pidgin only, so Yoruba, Igbo and Hausa get the English words (`push.test.ts`). Nothing about the token, the install id, what is sent or when changes.
+
 ## Testing
 `push.test.ts` (registers once per token and again on change, exact body, no-op without project or permission, never asks by itself, not this person's phone, channel before token, offline/no-token calm, nothing logged, on/off, the real `signOut` calls the hook with the session before the server sign-out and the token deletion, failure/401/offline/timeout never stop sign-out, tap routing table, cold + warm once, foreground handler, stop leaves nothing running) · `use-push-work.test.tsx` (gate respected: waits through loading and "/", drops on signed-out/setup/fallback; registers once claimed) · `app-config.test.ts` (`GOOGLE_SERVICES_JSON` only when set, never committed) · `test/screens/settings-push.test.tsx` (row: off/asked/on/off again/blocked → open settings/not ready; per-kind PUSH keeps other channels) · `components/settings/delete-account.test.ts` (no push call after deletion) · `lib/messages-native/push-copy.test.ts` (no figures, names, jargon or blame). The jest stub is `__mocks__/expo-notifications.ts`.
 

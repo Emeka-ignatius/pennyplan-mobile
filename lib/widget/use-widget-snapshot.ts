@@ -2,7 +2,7 @@ import { useEffect } from "react";
 
 import { getUserId } from "@/lib/auth/session";
 import type { components } from "@/lib/api/schema";
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 
 import { phoneKv, type PhoneKv } from "./kv";
 import { watchWidgetSession } from "./session-watch";

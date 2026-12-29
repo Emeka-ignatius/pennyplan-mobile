@@ -1,4 +1,4 @@
-import { friendlyError, type Lang } from "@/lib/messages/messages";
+import { friendlyError, type Lang } from "@/lib/lang/messages";
 import type { WaitingItem } from "@/lib/offline-sync/read";
 
 /**

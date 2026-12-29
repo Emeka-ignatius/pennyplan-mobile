@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "react-native-reanimated";
 
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 import type { MeChanges } from "@/lib/queries/onboarding";
 
 import type { Channel } from "./channels";

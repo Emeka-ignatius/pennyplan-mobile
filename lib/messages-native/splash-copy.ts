@@ -1,4 +1,4 @@
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 
 /**
  * Words for the animated splash (P1-Splash): the money chips that drift into the logo, and the hint that a tap skips

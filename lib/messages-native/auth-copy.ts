@@ -1,4 +1,4 @@
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 
 /**
  * Mobile-only words for sign-in, the session, the system screens and the app shell, which the web's

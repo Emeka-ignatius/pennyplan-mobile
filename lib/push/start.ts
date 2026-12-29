@@ -1,6 +1,7 @@
 import * as Notifications from "expo-notifications";
 
 import { setPushUnregister } from "@/lib/auth/sign-out";
+import type { Lang } from "@/lib/lang";
 
 import { claimedUser, ensureChannels, syncPush, unregisterForSignOut } from "./push";
 import { hrefForNotification, type PushHref } from "./routing";
@@ -14,7 +15,7 @@ import { hrefForNotification, type PushHref } from "./routing";
  * - a tap on a notice (with the app open, or the tap that started it) is passed to `onTap` with where it should go
  * Returns the stop function: every listener removed, the hook taken back. Nothing is left running.
  */
-export function startPush(onTap: (href: PushHref) => void, lang: () => "EN" | "PCM" = () => "EN"): () => void {
+export function startPush(onTap: (href: PushHref) => void, lang: () => Lang = () => "EN"): () => void {
   let live = true;
   const seen = new Set<string>();
   const tapped = (response: Notifications.NotificationResponse | null) => {

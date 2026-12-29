@@ -10,7 +10,7 @@ import { useToast } from "@/components/ui/toast";
 import { Text } from "@/components/ui/text";
 import { usePhone } from "@/lib/auth/phone";
 import { readClipboard } from "@/lib/capture/clipboard";
-import { homeCopy } from "@/lib/messages/copy";
+import { homeCopy } from "@/lib/lang/words";
 import { captureCopy } from "@/lib/messages-native/capture-copy";
 import { getDb } from "@/lib/offline-sync/runtime";
 import { keys } from "@/lib/query/keys";

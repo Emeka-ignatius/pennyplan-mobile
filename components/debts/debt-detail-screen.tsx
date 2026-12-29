@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
 import { useToast } from "@/components/ui/toast";
 import { usePhone } from "@/lib/auth/phone";
-import { homeCopy } from "@/lib/messages/copy";
+import { homeCopy } from "@/lib/lang/words";
 import { debtsNativeCopy, debtWords } from "@/lib/messages-native/debts-copy";
 import { uiCopy } from "@/lib/messages-native/ui-copy";
 import { formatNaira } from "@/lib/money";

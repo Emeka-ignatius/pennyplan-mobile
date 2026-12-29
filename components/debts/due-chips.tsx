@@ -4,7 +4,7 @@ import { Chip } from "@/components/ui/chip";
 import { DateField } from "@/components/ui/date-field";
 import { isDay, todayKey } from "@/components/ui/date-time";
 import { Text } from "@/components/ui/text";
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 import { debtsNativeCopy, debtWords } from "@/lib/messages-native/debts-copy";
 
 import { DUE_CHOICES, dueChoiceLabel, shortDay, type DueChoice } from "./debt-view";

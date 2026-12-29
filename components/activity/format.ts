@@ -1,5 +1,5 @@
 import type { ActivityCopy } from "@/lib/messages-native/activity-copy";
-import type { HomeCopy } from "@/lib/messages/copy";
+import type { HomeCopy } from "@/lib/lang/words";
 import type { LocalEntry } from "@/lib/offline-sync/db";
 
 /**

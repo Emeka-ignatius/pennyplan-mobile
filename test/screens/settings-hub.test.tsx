@@ -2,6 +2,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 
 import { settingsCopyEnglish as t } from "@/lib/messages/settings-copy";
+import HA from "@/lib/i18n/locales/ha.json";
 import { settingsNativeCopyEnglish as n } from "@/lib/messages-native/settings-copy";
 
 import { fakeApi, json, ME, place, PREFS, wrap } from "./settings-harness";
@@ -91,19 +92,33 @@ describe("Settings", () => {
     expect(within(button).getByText(n.signingOut)).toBeTruthy();
   });
 
-  it("language: only English and Pidgin, saved to the account, and every screen switches", async () => {
+  it("language: the web's five, in the web's order and own names, saved to the account as the API's value, and every screen switches", async () => {
     let language = "EN";
     api = fakeApi({ ...ROUTES, "GET /v1/me": () => json(200, { ...ME, language }), "PATCH /v1/me": (call) => ((language = (call.body as { language: string }).language), json(200, { ...ME, language })) });
     await render(wrap(<Settings />));
     await screen.findByText("Ada Okafor");
     await fireEvent.press(screen.getByTestId("settings-language"));
-    expect(screen.getByTestId("language-EN")).toBeTruthy();
-    expect(screen.getByTestId("language-PCM")).toBeTruthy();
-    expect(screen.queryByTestId("language-YO")).toBeNull();
-    await fireEvent.press(screen.getByTestId("language-PCM"));
-    await waitFor(() => expect(api.sent("PATCH", "/v1/me")).toEqual([{ method: "PATCH", path: "/v1/me", body: { language: "PCM" } }]));
-    // the person is read again, and the hub now speaks Pidgin
-    expect(await screen.findByText("Pidgin")).toBeTruthy();
+    const sheet = screen.getByTestId("language-sheet");
+    const options = within(sheet).getAllByRole("radio");
+    expect(options.map((o) => o.props.testID)).toEqual(["language-EN", "language-PCM", "language-IG", "language-YO", "language-HA"]);
+    expect(options.map((o) => o.props.accessibilityLabel)).toEqual(["English", "Pidgin", "Igbo", "Yorùbá", "Hausa"]);
+    expect(screen.queryByTestId("language-beta-note")).toBeNull(); // English is live, not beta
+    await fireEvent.press(screen.getByTestId("language-YO"));
+    await waitFor(() => expect(api.sent("PATCH", "/v1/me")).toEqual([{ method: "PATCH", path: "/v1/me", body: { language: "YO" } }]));
+    // the person is read again: the row says Yorùbá, and Settings (no reviewed Yoruba lines yet) stays in English, never keys
+    expect(await screen.findByText("Yorùbá")).toBeTruthy();
+    expect(screen.getByText(t.languageLabel)).toBeTruthy();
+    expect(screen.queryByText(/^settings\./)).toBeNull();
+  });
+
+  it("a language set on the web (Hausa) shows on the phone, with the web's beta note in Hausa", async () => {
+    api = fakeApi({ ...ROUTES, "GET /v1/me": () => json(200, { ...ME, language: "HA" }) });
+    await render(wrap(<Settings />));
+    expect(await screen.findByText("Hausa")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("settings-language"));
+    expect(screen.getByTestId("language-HA").props.accessibilityState.selected).toBe(true);
+    const note = screen.getByTestId("language-beta-note");
+    expect(note.props.children).toBe((HA["language.betaNote"] as { v: string }).v);
   });
 
   it("a language that could not be saved says so in the sheet, calmly", async () => {

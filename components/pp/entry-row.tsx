@@ -3,7 +3,7 @@ import { Pressable, View } from "react-native";
 
 import { CloudOff, TriangleAlert } from "@/components/ui/icons";
 import { Text } from "@/components/ui/text";
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 import { uiCopy } from "@/lib/messages-native/ui-copy";
 import { formatNaira } from "@/lib/money";
 import { usePalette } from "@/theme/palette";

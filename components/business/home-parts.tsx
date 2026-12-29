@@ -8,7 +8,7 @@ import { Chip } from "@/components/ui/chip";
 import { ChevronRight, Plus } from "@/components/ui/icons";
 import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 import { businessNativeCopy, businessWords } from "@/lib/messages-native/business-copy";
 import type { LocalEntry } from "@/lib/offline-sync/db";
 import { formatNaira } from "@/lib/money";

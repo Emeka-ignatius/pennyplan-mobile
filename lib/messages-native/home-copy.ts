@@ -1,4 +1,4 @@
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 
 /**
  * Home words the web's `lib/messages/copy.ts` doesn't have yet (Main, P2-Saved, P2-SavedOffline). Mobile-only for now:

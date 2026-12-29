@@ -3,7 +3,7 @@ import { View } from "react-native";
 
 import { WifiOff } from "@/components/ui/icons";
 import { Text } from "@/components/ui/text";
-import type { Lang } from "@/lib/messages/messages";
+import type { Lang } from "@/lib/lang/messages";
 import { homeNativeCopy } from "@/lib/messages-native/home-copy";
 import { usePalette } from "@/theme/palette";
 

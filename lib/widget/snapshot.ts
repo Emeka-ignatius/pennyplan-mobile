@@ -1,5 +1,5 @@
 import type { components } from "@/lib/api/schema";
-import type { Lang } from "@/lib/messages/messages";
+import { langOf, type Lang } from "@/lib/lang";
 
 import { phoneKv, type PhoneKv } from "./kv";
 
@@ -68,7 +68,7 @@ export const readHideAmounts = (kv: PhoneKv = phoneKv): boolean => kv.get(HIDE_K
 export const writeHideAmounts = (hide: boolean, kv: PhoneKv = phoneKv): boolean => kv.set(HIDE_KEY, hide ? "1" : "0");
 
 /** The last language the app knew: a widget can't change language while it sits on the home screen. */
-export const readWidgetLang = (kv: PhoneKv = phoneKv): Lang => (kv.get(LANG_KEY) === "PCM" ? "PCM" : "EN");
+export const readWidgetLang = (kv: PhoneKv = phoneKv): Lang => langOf(kv.get(LANG_KEY));
 export function writeWidgetLang(lang: Lang, kv: PhoneKv = phoneKv): boolean {
   if (readWidgetLang(kv) === lang && kv.get(LANG_KEY) !== null) return false;
   return kv.set(LANG_KEY, lang);

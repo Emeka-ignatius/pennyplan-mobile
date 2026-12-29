@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Sparkle } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
-import { homeCopy, type HomeCopy } from "@/lib/messages/copy";
+import { homeCopy, type HomeCopy } from "@/lib/lang/words";
 import { insightsCopy, type InsightsCopy } from "@/lib/messages-native/insights-copy";
 import { uiCopy } from "@/lib/messages-native/ui-copy";
 import { formatNaira, formatNairaShort } from "@/lib/money";

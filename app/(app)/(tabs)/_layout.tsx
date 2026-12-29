@@ -9,7 +9,7 @@ import { BottomNav, type NavKey } from "@/components/pp/bottom-nav";
 import { RouteError } from "@/components/shell/route-error";
 import { syncPressFor } from "@/components/shell/sync-press";
 import { usePhone } from "@/lib/auth/phone";
-import type { Lang } from "@/lib/messages/messages";
+import { langOf, type Lang } from "@/lib/lang";
 import { meQuery } from "@/lib/queries/me";
 
 /**
@@ -31,7 +31,7 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const phone = usePhone();
   const me = useQuery(meQuery);
-  const lang: Lang = me.data?.language === "PCM" ? "PCM" : "EN";
+  const lang: Lang = langOf(me.data?.language);
   const business = usePersonalSide(lang);
 
   if (business.toBusiness) return <Redirect href="/business" />;

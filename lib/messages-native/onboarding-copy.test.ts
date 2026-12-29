@@ -66,10 +66,22 @@ it("Pidgin speaks Pidgin where the web has a reviewed line", () => {
   expect(onboardingText("PCM").welcome(null)).toBe("You don enter");
 });
 
-it("only English and Pidgin are offered; anything else reads English", () => {
-  expect(langOf("PCM")).toBe("PCM");
-  expect(langOf("YO")).toBe("EN");
+it("every language the web offers is kept; anything else reads English", () => {
+  for (const code of ["EN", "PCM", "YO", "IG", "HA"]) expect(langOf(code)).toBe(code);
+  expect(langOf("FR")).toBe("EN");
   expect(langOf(undefined)).toBe("EN");
+});
+
+it.each(["YO", "IG", "HA"] as const)("%s: the web's reviewed setup lines, English for the rest and for every mobile-only line, never Pidgin", (lang) => {
+  const words = onboardingText(lang);
+  const en = onboardingText("EN");
+  const pcm = onboardingText("PCM");
+  // mobile-only lines have no Yoruba, Igbo or Hausa: they read English
+  for (const key of ["checkThenLog", "firstOffline", "homeTourTitle", "homeTourBody", "settingUpHint", "settingUpReady"] as const) expect(words[key]).toBe(en[key]);
+  // a line that differs in Pidgin is never shown in Pidgin to a Yoruba, Igbo or Hausa reader
+  for (const [key, value] of Object.entries(words)) if (typeof value === "string" && value !== en[key as keyof typeof en]) expect(value).not.toBe(pcm[key as keyof typeof pcm]);
+  // the language names and samples are each language's own
+  expect(words.languages).toEqual(en.languages);
 });
 
 describe("Setting up (P1-SettingUp)", () => {

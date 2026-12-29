@@ -23,7 +23,7 @@ import { Skeleton, SkeletonRows } from "@/components/ui/skeleton";
 import { Text, type TextVariant } from "@/components/ui/text";
 import { TextField } from "@/components/ui/text-field";
 import { useToast } from "@/components/ui/toast";
-import { homeCopyEnglish as copy } from "@/lib/messages/copy";
+import { homeCopyEnglish as copy } from "@/lib/lang/words";
 import { formatNaira } from "@/lib/money";
 
 /**
