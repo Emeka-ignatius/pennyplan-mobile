@@ -11,7 +11,7 @@ import { businessWords } from "@/lib/messages-native/business-copy";
 import { useMe } from "@/lib/queries/me";
 import { useBusinessState } from "@/lib/queries/onboarding";
 import { isTourSeen, readDeviceSeen } from "@/lib/tour/tour-logic";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 import { announcementKey, showBusinessAnnouncement } from "./business-logic";
 
@@ -41,6 +41,7 @@ export function rememberAnnouncement(store: TourStore, userId: string) {
  * it on the personal Home only.
  */
 export function BusinessAnnouncement({ store = deviceTourStore, delayMs = ANNOUNCE_DELAY_MS }: { store?: TourStore; delayMs?: number }) {
+  const { colour } = usePalette();
   const me = useMe();
   const business = useBusinessState();
   const lang = me.data?.language === "PCM" ? "PCM" : "EN";

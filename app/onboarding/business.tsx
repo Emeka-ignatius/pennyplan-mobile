@@ -21,7 +21,10 @@ import { formatNaira, parseNairaInput } from "@/lib/money";
 import { createBusiness, saveBusinessEntry } from "@/lib/queries/business";
 import { useMe } from "@/lib/queries/me";
 import { useBusinessState } from "@/lib/queries/onboarding";
-import { colour } from "@/theme/colors";
+import { paletteFor } from "@/theme/palette";
+
+/** Drawn the same on light and dark phones (DESIGN.md: the first-run stage), so its colours are always the light ones. */
+const STAGE = paletteFor("light");
 
 /** Quick picks for the money put in, in naira (the web's). */
 const CHIPS = [50_000, 100_000, 250_000, 500_000];
@@ -36,6 +39,7 @@ const CHIPS = [50_000, 100_000, 250_000, 500_000];
  * Both: then "your own money".
  */
 export default function BusinessSetup() {
+  const { colour } = STAGE;
   const queryClient = useQueryClient();
   const setup = useSetup();
   const { copy, lang } = setup;

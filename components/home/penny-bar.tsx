@@ -6,7 +6,7 @@ import { Text } from "@/components/ui/text";
 import { homeCopy } from "@/lib/messages/copy";
 import type { Lang } from "@/lib/messages/messages";
 import { captureCopy } from "@/lib/messages-native/capture-copy";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 /** A 48 px icon button at the end of the bar (DESIGN.md: 48 px targets). */
 function BarButton({ onPress, label, testID, children }: { onPress: () => void; label: string; testID: string; children: ReactNode }) {
@@ -26,6 +26,7 @@ function BarButton({ onPress, label, testID, children }: { onPress: () => void; 
  * only when the clipboard holds a bank alert; telling that would mean reading the clipboard unasked, so it is always shown.
  */
 export const PennyBar = memo(function PennyBar({ onOpen, onSpeak, onPaste, lang = "EN", label, example }: { onOpen: () => void; onSpeak?: () => void; onPaste?: () => void; lang?: Lang; label?: string; example?: string }) {
+  const { colour } = usePalette();
   const copy = homeCopy(lang);
   const words = captureCopy(lang);
   // Optional (the business Home): what the bar says out loud, and the example drawn in it. Left out: today's words.

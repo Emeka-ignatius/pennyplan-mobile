@@ -35,7 +35,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, t
             className="h-10 flex-1 items-center justify-center rounded-pp-sm active:bg-pp-outline"
             testID={testID ? `${testID}-${key}` : undefined}
           >
-            {on ? <View pointerEvents="none" style={StyleSheet.absoluteFill} className="rounded-pp-sm bg-pp-surface shadow-pp-2" testID={testID ? `${testID}-${key}-chosen` : undefined} /> : null}
+            {on ? <View pointerEvents="none" style={StyleSheet.absoluteFill} className="rounded-pp-sm bg-pp-surface shadow-pp-2 dark:border dark:border-pp-ink-muted" testID={testID ? `${testID}-${key}-chosen` : undefined} /> : null}
             <Text variant="label-md" className={on ? "text-pp-ink" : "text-pp-ink-muted"} numberOfLines={1}>
               {words}
             </Text>

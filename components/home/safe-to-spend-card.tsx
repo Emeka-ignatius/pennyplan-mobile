@@ -12,13 +12,14 @@ import { homeCopy } from "@/lib/messages/copy";
 import type { Lang } from "@/lib/messages/messages";
 import { homeNativeCopy } from "@/lib/messages-native/home-copy";
 import { formatNaira } from "@/lib/money";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 type SafeToSpend = components["schemas"]["SafeToSpendResponse"];
 type Budget = components["schemas"]["BudgetResponse"];
 
 /** The thin arc (DESIGN.md): how much of this period's overall budget is left, light orange on the deep blue card. */
 function Ring({ fraction, label }: { fraction: number; label: string }) {
+  const { colour } = usePalette();
   const f = Math.max(0, Math.min(1, fraction));
   const r = 26;
   const c = 2 * Math.PI * r;
@@ -88,7 +89,7 @@ export const SafeToSpendCard = memo(function SafeToSpendCard({ safe, budgets, lo
   const pct = fraction === null ? 0 : Math.round(Math.max(0, Math.min(1, fraction)) * 100);
 
   return (
-    <Pressable onPress={onOpenBudgets} accessibilityRole="button" accessibilityHint={words.openBudgets} testID="safe-card" className="rounded-pp-xl bg-pp-hero p-5 active:opacity-90">
+    <Pressable onPress={onOpenBudgets} accessibilityRole="button" accessibilityHint={words.openBudgets} testID="safe-card" className="rounded-pp-xl bg-pp-hero p-5 active:opacity-90 dark:border dark:border-pp-outline">
       <View className="flex-row items-start justify-between gap-3">
         <View className="min-w-0 flex-1">
           <Text variant="overline" className="text-pp-on-hero">

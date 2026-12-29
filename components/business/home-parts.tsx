@@ -12,7 +12,7 @@ import type { Lang } from "@/lib/messages/messages";
 import { businessNativeCopy, businessWords } from "@/lib/messages-native/business-copy";
 import type { LocalEntry } from "@/lib/offline-sync/db";
 import { formatNaira } from "@/lib/money";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 import { kindTitle, type HomeRange, type WeekBar } from "./business-logic";
 
@@ -50,7 +50,7 @@ export const ProfitHero = memo(function ProfitHero({ label, netProfitKobo, sales
   const w = businessNativeCopy(lang);
   const words = profitWords(netProfitKobo, lang);
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}: ${words}. ${w.soldFrom(formatNaira(salesKobo))}`} className="rounded-pp-xl bg-pp-hero px-4 py-3.5 active:opacity-95" testID="biz-hero">
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}: ${words}. ${w.soldFrom(formatNaira(salesKobo))}`} className="rounded-pp-xl bg-pp-hero px-4 py-3.5 active:opacity-95 dark:border dark:border-pp-outline" testID="biz-hero">
       <View className="flex-row items-start justify-between gap-3">
         <View className="min-w-0 flex-1">
           <Text variant="overline" className="uppercase text-pp-on-hero">
@@ -115,7 +115,7 @@ export const WeekBars = memo(function WeekBars({ bars, totalKobo, lang }: { bars
                   </>
                 ) : null}
               </View>
-              <Text variant="label-sm" weight={b.today ? "bold" : "regular"} className={b.future ? "text-pp-outline-strong" : b.today ? "text-pp-ink" : "text-pp-ink-subtle"}>
+              <Text variant="label-sm" weight={b.today ? "bold" : "regular"} className={b.future ? "text-pp-outline-strong dark:text-pp-handle" : b.today ? "text-pp-ink" : "text-pp-ink-subtle"}>
                 {days[b.index]}
               </Text>
             </View>
@@ -247,6 +247,7 @@ export function BusinessPaused({ onSettings, lang }: { onSettings: () => void; l
 
 /** The Report pill on the business-only hero. */
 export function ReportPill({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colour } = usePalette();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={8} className="h-8 flex-row items-center gap-1 rounded-full bg-pp-navy px-3 active:opacity-90" testID="biz-report-pill">
       <Text variant="label-md" className="text-pp-on-navy">

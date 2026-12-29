@@ -9,7 +9,7 @@ import { clearOtherPersonsWork, usePhone } from "@/lib/auth/phone";
 import { signOut } from "@/lib/auth/sign-out";
 import { homeCopyEnglish as copy } from "@/lib/messages/copy";
 import { getDb } from "@/lib/offline-sync/runtime";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 /**
  * The fallback when the phone could not set another account's unsent work aside (`claimPhone` said "mismatch"). Nothing
@@ -17,6 +17,7 @@ import { colour } from "@/theme/colors";
  * start fresh" removes it for good (the number is on screen).
  */
 export default function PhoneFallback() {
+  const { colour } = usePalette();
   const queryClient = useQueryClient();
   const { otherUnsent } = usePhone();
   const [busy, setBusy] = useState<"out" | "clear" | null>(null);

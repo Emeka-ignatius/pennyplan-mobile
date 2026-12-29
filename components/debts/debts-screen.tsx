@@ -98,7 +98,7 @@ export function DebtsScreen() {
     body = (
       <>
         {open.length > 0 ? (
-          <View accessible accessibilityLabel={d.summaryAria(formatNaira(summary.owedKobo), formatNaira(summary.paidKobo), formatNaira(summary.remainingKobo))} className="gap-3 rounded-pp-xl bg-pp-hero p-5" testID="debts-summary">
+          <View accessible accessibilityLabel={d.summaryAria(formatNaira(summary.owedKobo), formatNaira(summary.paidKobo), formatNaira(summary.remainingKobo))} className="gap-3 rounded-pp-xl bg-pp-hero p-5 dark:border dark:border-pp-outline" testID="debts-summary">
             <Text variant="overline" className="text-pp-brand-on-dark">
               {n.leftToPay}
             </Text>

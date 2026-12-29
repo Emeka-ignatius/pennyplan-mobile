@@ -1,7 +1,7 @@
 import { forwardRef, useState, type ComponentRef } from "react";
 import { TextInput, View, type TextInputProps } from "react-native";
 
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 import { FAMILY } from "@/theme/fonts";
 
 import { Text } from "./text";
@@ -25,7 +25,7 @@ export interface TextFieldProps extends Omit<TextInputProps, "style" | "placehol
 const LOOK = {
   light: {
     label: "text-pp-ink",
-    idle: "bg-pp-surface border border-pp-outline-strong",
+    idle: "bg-pp-surface border border-pp-input-outline",
     focused: "bg-pp-surface border-2 border-pp-brand",
     problem: "bg-pp-error-container border border-pp-error",
     input: "ink" as const,
@@ -49,6 +49,7 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextFieldPro
   { label, helper, problem, tone = "light", className, onFocus, onBlur, ...rest },
   ref,
 ) {
+  const { colour } = usePalette();
   const [focused, setFocused] = useState(false);
   const look = LOOK[tone];
   const state = problem ? look.problem : focused ? look.focused : look.idle;

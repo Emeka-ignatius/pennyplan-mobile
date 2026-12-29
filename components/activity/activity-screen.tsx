@@ -19,7 +19,7 @@ import { formatNaira } from "@/lib/money";
 import { ACTIVITY_PAGE, saveEntryChange, useAccountNames, useActivityEntries, useCategoryNames, useLocalEntry } from "@/lib/queries/activity";
 import { useOnThisPhone } from "@/lib/queries/on-this-phone";
 import { keys } from "@/lib/query/keys";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 import { EditEntrySheet } from "./edit-entry-sheet";
 import { EntryDetailSheet } from "./entry-detail-sheet";
@@ -49,6 +49,7 @@ type OpenSheet = { kind: "detail" | "edit"; id: string } | null;
 const CHIP_LIMIT = 3;
 
 export function ActivityScreen() {
+  const { colour } = usePalette();
   const lang = useLang();
   const copy = homeCopy(lang);
   const words = activityCopy(lang);

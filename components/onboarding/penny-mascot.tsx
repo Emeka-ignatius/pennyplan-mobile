@@ -1,7 +1,7 @@
 import { memo } from "react";
 import Svg, { Circle, Ellipse, Path } from "react-native-svg";
 
-import { colour } from "@/theme/colors";
+import { paletteFor } from "@/theme/palette";
 
 /**
  * Penny, the small round coin character drawn on P1-SettingUp (ported from the artboard's inline SVG, viewBox kept).
@@ -10,8 +10,10 @@ import { colour } from "@/theme/colors";
  * Colours: the artboard uses #FB923C (body), #B83B0B (body shadow) and #92400E (feet), which are not tokens in the app
  * (DESIGN.md lists #FB923C only as dark mode's `dark-secondary`; see components/ui/pending-decisions.ts item 1). Until
  * the owner adds them, the nearest tokens stand in: body `brand`, shadow and feet `brand-pressed`, arms `brand-hover`.
+ * Always the light values, in both themes: DESIGN.md "Illustrations keep their light colours" (artwork, not UI).
  */
 export const PennyMascot = memo(function PennyMascot({ width = 64 }: { width?: number }) {
+  const { colour } = paletteFor("light");
   const body = colour("brand");
   const shadow = colour("brand-pressed");
   const arm = colour("brand-hover");

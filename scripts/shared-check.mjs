@@ -86,24 +86,43 @@ function pull() {
   console.log(`Copied ${files.length} files and wrote shared-manifest.json`);
 }
 
-/** The app's colour tokens must equal the web's light `:root` block (which mirrors DESIGN.md). */
-function checkTokens(problems) {
+/** The `--pp-*` hex values in the web's `globals.css` block that starts with `opener` (e.g. ":root {"), or null. */
+function webBlock(text, opener) {
+  const start = text.indexOf(`${opener}\n    --pp-canvas`);
+  if (start < 0) return null;
+  const block = text.slice(start, text.indexOf("}", start));
+  return Object.fromEntries([...block.matchAll(/--pp-([a-z-]+):\s*(#[0-9A-Fa-f]{6,8})\b/g)].map((m) => [m[1], m[2].toUpperCase()]));
+}
+
+/** One set of the app's colours against one web block, both ways. `pending` names are noted, not failed. */
+function compareColours(problems, notes, label, mine, web, pending) {
+  for (const [name, hex] of Object.entries(web)) {
+    if (!(name in mine)) problems.push(`theme: web ${label} token pp-${name} is missing from theme/tokens.js`);
+    else if (mine[name].toUpperCase() !== hex) problems.push(`theme: ${label} pp-${name} is ${mine[name]} here but ${hex} on the web`);
+  }
+  for (const name of Object.keys(mine)) {
+    if (name in web) continue;
+    if (pending.includes(name)) notes.push(`theme: ${label} pp-${name} is waiting for the web (PENDING_WEB in theme/tokens.js)`);
+    else problems.push(`theme: ${label} pp-${name} is not in the web's ${label} block`);
+  }
+}
+
+/**
+ * The app's colour tokens must equal the web's: light (`colors`) against the `:root` block, dark (`darkColors`) against
+ * the `.dark` block (both mirror DESIGN.md "Colors"). Tokens the owner decided on that the web has not taken yet are
+ * listed in `PENDING_WEB` and only noted.
+ */
+function checkTokens(problems, notes) {
   const css = join(ecosystem, "penny-plan/app/globals.css");
   if (!existsSync(css)) return false;
   const text = lf(readFileSync(css));
-  const start = text.indexOf(":root {\n    --pp-canvas");
-  if (start < 0) {
-    problems.push("theme: could not find the --pp-* :root block in penny-plan/app/globals.css");
-    return true;
-  }
-  const block = text.slice(start, text.indexOf("}", start));
-  const web = Object.fromEntries([...block.matchAll(/--pp-([a-z-]+):\s*(#[0-9A-Fa-f]{6,8})/g)].map((m) => [m[1], m[2].toUpperCase()]));
-  const { colors } = createRequire(import.meta.url)(join(root, "theme/tokens.js"));
-  for (const [name, hex] of Object.entries(web)) {
-    if (!(name in colors)) problems.push(`theme: web token pp-${name} is missing from theme/tokens.js`);
-    else if (colors[name].toUpperCase() !== hex) problems.push(`theme: pp-${name} is ${colors[name]} here but ${hex} on the web`);
-  }
-  for (const name of Object.keys(colors)) if (!(name in web)) problems.push(`theme: pp-${name} is not a web token`);
+  const light = webBlock(text, ":root {");
+  const dark = webBlock(text, ".dark {");
+  if (!light) problems.push("theme: could not find the --pp-* :root block in penny-plan/app/globals.css");
+  if (!dark) problems.push("theme: could not find the --pp-* .dark block in penny-plan/app/globals.css");
+  const { colors, darkColors, PENDING_WEB = [] } = createRequire(import.meta.url)(join(root, "theme/tokens.js"));
+  if (light) compareColours(problems, notes, "light", colors, light, PENDING_WEB);
+  if (dark) compareColours(problems, notes, "dark", darkColors, dark, PENDING_WEB);
   return true;
 }
 
@@ -133,8 +152,8 @@ function check() {
     else problems.push(`${path}: differs from ${source} (the source changed; re-copy on purpose with pnpm shared:pull)`);
   }
 
-  const tokensCompared = checkTokens(problems);
-  if (tokensCompared) console.log("note  theme/tokens.js colours compared with penny-plan/app/globals.css");
+  const tokensCompared = checkTokens(problems, notes);
+  if (tokensCompared) console.log("note  theme/tokens.js colours (light and dark) compared with penny-plan/app/globals.css");
 
   for (const n of notes) console.log(`note  ${n}`);
   if (compared === 0) console.log("note  ../penny-plan and ../penny-plan-backend not found: only the manifest was checked");

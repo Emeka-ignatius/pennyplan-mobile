@@ -238,3 +238,31 @@ describe("signing out takes the figure off the widget", () => {
     expect(kv.data.has(SNAPSHOT_KEY)).toBe(false);
   });
 });
+
+describe("the widgets in dark (P5-Widget-Dark)", () => {
+  type Described = { props: { backgroundColor?: string; borderColor?: { top?: string } }; children?: Described[] };
+  const all = (n: Described): Described[] => [n, ...(n.children ?? []).flatMap(all)];
+  const tree = (name: string, scheme?: "light" | "dark") => all(buildWidgetTree(widgetFor(name, input(), scheme)) as Described);
+  const fills = (nodes: Described[]) => nodes.map((n) => n.props.backgroundColor);
+
+  it("the buttons take the dark orange and the card gains a 1 dp outline; light stays as it was", () => {
+    for (const name of WIDGET_NAMES) {
+      const dark = tree(name, "dark");
+      expect(fills(dark)).toContain("#FB923C");
+      expect(fills(dark)).not.toContain("#C2410C");
+      expect(dark[0].props).toMatchObject({ backgroundColor: "#1A2B3D", borderColor: { top: "#1E2A3D" } });
+      const light = tree(name, "light");
+      expect(fills(light)).toContain("#C2410C");
+      expect(light[0].props.borderColor).toBeUndefined();
+    }
+  });
+
+  it("draws in the theme the phone reports", () => {
+    const { Appearance } = jest.requireActual("react-native") as typeof import("react-native");
+    const spy = jest.spyOn(Appearance, "getColorScheme").mockReturnValue("dark");
+    expect(fills(tree(LOG_SPEND_WIDGET))).toContain("#FB923C");
+    spy.mockReturnValue("light");
+    expect(fills(tree(LOG_SPEND_WIDGET))).toContain("#C2410C");
+    spy.mockRestore();
+  });
+});

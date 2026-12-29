@@ -19,7 +19,7 @@ import { keys } from "@/lib/query/keys";
 import { saveToPhone, type DownloadedFile } from "@/lib/query/download";
 import { downloadEntriesCsv, downloadFullCopy } from "@/lib/queries/account";
 import { setConsent, useConsents, type ConsentPurpose } from "@/lib/queries/settings";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" }) : "");
 
@@ -31,6 +31,7 @@ type FileKind = "entries" | "all";
  * notice (Play asks for both in the app), and "Delete my account" (Play requires it; never cut).
  */
 export default function Privacy() {
+  const { colour } = usePalette();
   const lang = useSettingsLang();
   const t = settingsCopy(lang);
   const n = settingsNativeCopy(lang);

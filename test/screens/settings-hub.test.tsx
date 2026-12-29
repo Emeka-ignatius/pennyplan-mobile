@@ -45,6 +45,15 @@ describe("Settings", () => {
     expect(screen.getByText(t.rowPrivacy)).toBeTruthy();
   });
 
+  it("shows Appearance (System · Light · Dark) under The app, System chosen by default", async () => {
+    api = fakeApi(ROUTES);
+    await render(wrap(<Settings />));
+    const row = screen.getByTestId("settings-appearance");
+    expect(within(row).getByText(t.appearanceTitle)).toBeTruthy();
+    expect(within(row).getByRole("radio", { name: t.themeSystem }).props.accessibilityState.checked).toBe(true);
+    expect(within(row).getByRole("radio", { name: t.themeDark })).toBeTruthy();
+  });
+
   it("while the person is loading, a quiet placeholder shows instead of an empty name", async () => {
     api = fakeApi({ ...ROUTES, "GET /v1/me": () => new Promise(() => undefined) });
     await render(wrap(<Settings />));

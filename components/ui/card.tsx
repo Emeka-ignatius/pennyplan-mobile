@@ -9,7 +9,7 @@ export type CardVariant = "card" | "hero" | "tip" | "list";
 
 const LOOK: Record<CardVariant, string> = {
   card: "rounded-pp-lg border border-pp-outline bg-pp-surface p-4",
-  hero: "rounded-pp-xl bg-pp-hero p-5",
+  hero: "rounded-pp-xl bg-pp-hero p-5 dark:border dark:border-pp-outline",
   tip: "rounded-pp-lg bg-pp-brand-container px-4 py-3.5",
   list: "overflow-hidden rounded-pp-lg border border-pp-outline bg-pp-surface",
 };

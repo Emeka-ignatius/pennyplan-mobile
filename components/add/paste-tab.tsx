@@ -9,7 +9,7 @@ import { homeCopy } from "@/lib/messages/copy";
 import type { Lang } from "@/lib/messages/messages";
 import { addCopy } from "@/lib/messages-native/add-copy";
 import { captureCopy } from "@/lib/messages-native/capture-copy";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 import { FAMILY } from "@/theme/fonts";
 
 import { MAX_CHARS } from "./add-logic";
@@ -20,6 +20,7 @@ import { MAX_CHARS } from "./add-logic";
  * Android's own long-press Paste works too. Says what is kept from a bank message (SPEC 13.1 item 16).
  */
 export function PasteTab({ text, onText, disabled, lang }: { text: string; onText: (t: string) => void; disabled: boolean; lang: Lang }) {
+  const { colour } = usePalette();
   const copy = homeCopy(lang);
   const words = addCopy(lang);
   const [note, setNote] = useState<string | null>(null);
@@ -40,7 +41,7 @@ export function PasteTab({ text, onText, disabled, lang }: { text: string; onTex
       <Text variant="label-md" className="text-pp-ink">
         {words.pastedLabel}
       </Text>
-      <View className="mt-2 rounded-pp-lg border border-pp-outline-strong bg-pp-surface px-3.5 py-2.5">
+      <View className="mt-2 rounded-pp-lg border border-pp-input-outline bg-pp-surface px-3.5 py-2.5">
         <TextInput
           value={text}
           onChangeText={(t) => onText(t.slice(0, MAX_CHARS))}

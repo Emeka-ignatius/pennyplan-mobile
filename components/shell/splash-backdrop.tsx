@@ -2,7 +2,10 @@ import { Image, type ImageSourcePropType, StyleSheet, View } from "react-native"
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import Svg, { Circle, Defs, Pattern, RadialGradient, Rect, Stop } from "react-native-svg";
 
-import { colour, tint } from "@/theme/colors";
+import { paletteFor } from "@/theme/palette";
+
+/** Drawn the same on light and dark phones (DESIGN.md: the first-run stage), so its colours are always the light ones. */
+const STAGE = paletteFor("light");
 
 /** How far the faint coin pattern drifts up during the intro (once, never looping: DESIGN.md "Motion"). */
 const PATTERN_DRIFT = 24;
@@ -31,6 +34,7 @@ export interface SplashBackdropProps {
  * network, no bitmap: nothing added to the install size. Decorative only (hidden from screen readers).
  */
 export function SplashBackdrop({ width, height, markY, clock, total, image }: SplashBackdropProps) {
+  const { colour, tint } = STAGE;
   const glow = useAnimatedStyle(() => {
     const t = clock ? clock.value : total;
     return { opacity: Math.min(1, t / 600) };

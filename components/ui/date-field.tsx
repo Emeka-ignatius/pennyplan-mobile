@@ -2,7 +2,7 @@ import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { memo, useCallback, useEffect, useRef } from "react";
 import { Pressable, View } from "react-native";
 
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 import { Button } from "./button";
 import { CHIP_SLOP_Y } from "./chip";
@@ -146,6 +146,7 @@ export interface TimeFieldProps extends FieldProps {
 const SLOP = { top: CHIP_SLOP_Y, bottom: CHIP_SLOP_Y, left: 4, right: 4 };
 
 function FieldBody({ label, valueLabel, placeholder, clear, look = "row", selected = false, icon: Icon, divided = false, disabled = false, testID, onOpen }: FieldProps & { onOpen: () => void }) {
+  const { colour } = usePalette();
   const shown = valueLabel ?? placeholder ?? "";
   if (look === "chip") {
     return (
@@ -157,7 +158,7 @@ function FieldBody({ label, valueLabel, placeholder, clear, look = "row", select
         accessibilityLabel={label}
         accessibilityValue={{ text: shown }}
         accessibilityState={{ selected, disabled }}
-        className={`h-chip flex-row items-center gap-1.5 rounded-full px-3 ${selected ? "bg-pp-navy" : "bg-pp-sunken active:bg-pp-outline"} ${disabled ? "opacity-40" : ""}`}
+        className={`h-chip flex-row items-center gap-1.5 rounded-full px-3 ${selected ? "bg-pp-navy dark:border dark:border-pp-ink-muted" : "bg-pp-sunken active:bg-pp-outline"} ${disabled ? "opacity-40" : ""}`}
         testID={testID}
       >
         <CalendarDays size={16} strokeWidth={1.75} color={colour(selected ? "on-navy" : "ink")} />

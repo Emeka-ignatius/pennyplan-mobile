@@ -9,7 +9,7 @@ import type { Lang } from "@/lib/messages/messages";
 import { captureCopy } from "@/lib/messages-native/capture-copy";
 import type { CaptureProblem } from "@/lib/capture/problems";
 import { formatElapsed, MAX_SECONDS } from "@/lib/capture/voice";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 import { CaptureNote } from "./capture-note";
 import type { SpeakPhase } from "./use-speak";
@@ -47,6 +47,7 @@ export interface SpeakTabProps {
  * Confirm Card next, never saved before Save.
  */
 export function SpeakTab({ phase, seconds, problem, consent, onToggle, onCancel, onTypeInstead, lang }: SpeakTabProps) {
+  const { colour } = usePalette();
   const copy = homeCopy(lang);
   const words = captureCopy(lang);
   const recording = phase === "recording";

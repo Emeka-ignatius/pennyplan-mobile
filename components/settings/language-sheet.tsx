@@ -12,13 +12,14 @@ import { friendlyError, type Lang } from "@/lib/messages/messages";
 import { settingsCopy } from "@/lib/messages/settings-copy";
 import { keys } from "@/lib/query/keys";
 import { updateLanguage } from "@/lib/queries/settings";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 /**
  * Language (P5-Settings row): English or Pidgin, the only two offered (spec 13.3). Saves at once with PATCH /v1/me and
  * refreshes the person, so every screen switches. While it saves, both choices wait; a problem stays in the sheet.
  */
 export function LanguageSheet({ open, onClose, lang }: { open: boolean; onClose: () => void; lang: Lang }) {
+  const { colour } = usePalette();
   const t = settingsCopy(lang);
   const toast = useToast();
   const queryClient = useQueryClient();

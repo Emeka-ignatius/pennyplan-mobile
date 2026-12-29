@@ -15,7 +15,7 @@ import { addCopy } from "@/lib/messages-native/add-copy";
 import { captureCopy } from "@/lib/messages-native/capture-copy";
 import { formatNaira } from "@/lib/money";
 import type { AccountInfo, CategoryInfo } from "@/lib/queries/add-lists";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 import type { AddDraft } from "./add-logic";
 import { CategoryChips, ChannelChips, SheetNote } from "./parts";
@@ -153,6 +153,7 @@ function CardRow({
   divided?: boolean;
   testID: string;
 }) {
+  const { colour } = usePalette();
   return (
     <Pressable
       onPress={onPress}

@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { Pressable, type PressableProps } from "react-native";
 
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 import { spacing } from "@/theme/tokens";
 
 import type { LucideIcon } from "./icons";
@@ -28,6 +28,7 @@ export interface ChipProps extends Omit<PressableProps, "children" | "style"> {
 }
 
 export const Chip = memo(function Chip({ label, selected = false, icon: Icon, outlined = false, className, accessibilityLabel, ...rest }: ChipProps) {
+  const { colour } = usePalette();
   return (
     <Pressable
       {...rest}
@@ -35,7 +36,7 @@ export const Chip = memo(function Chip({ label, selected = false, icon: Icon, ou
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ selected }}
-      className={`h-chip flex-row items-center gap-1.5 rounded-full px-3 ${selected ? "bg-pp-navy" : "bg-pp-sunken active:bg-pp-outline"} ${outlined ? "border border-pp-outline" : ""} ${className ?? ""}`}
+      className={`h-chip flex-row items-center gap-1.5 rounded-full px-3 ${selected ? "bg-pp-navy dark:border dark:border-pp-ink-muted" : "bg-pp-sunken active:bg-pp-outline"} ${outlined ? "border border-pp-outline" : ""} ${className ?? ""}`}
     >
       {Icon ? <Icon size={16} strokeWidth={1.75} color={colour(selected ? "on-navy" : "ink")} /> : null}
       <Text variant="label-md" className={selected ? "text-pp-on-navy" : "text-pp-ink"} numberOfLines={1}>

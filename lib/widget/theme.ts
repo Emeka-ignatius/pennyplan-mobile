@@ -2,7 +2,9 @@
  * The widget's look as raw values. A home-screen widget is drawn by Android from a description (react-native-android-widget),
  * so NativeWind classes and the app's `colour()` can't reach it. Every value here is a DESIGN.md token copied from
  * `theme/tokens.js` under its token name; `theme.test.ts` fails if one drifts. Never add a colour here that tokens.js lacks.
- * Light only: dark mode is v1.1 (spec 4.3).
+ * Light and dark (P5-Widget-Dark): the widget follows the theme the phone reports when it is drawn. In dark the card stays
+ * Deep Blue with white words, gains a 1 dp outline, and the buttons take the dark orange and container (tokens.js
+ * `darkColors`). The launcher's own colours on the artboards (#151E2B, #263244) are the phone's, not ours.
  */
 export const WIDGET_COLOURS = {
   /** the Safe-to-Spend Card's deep blue */
@@ -18,8 +20,20 @@ export const WIDGET_COLOURS = {
   "on-brand-container": "#7C2D12",
 } as const satisfies Record<string, `#${string}`>;
 
+/** The dark widget: only what changes (P5-Widget-Dark), each equal to tokens.js `darkColors` under its name. */
+export const WIDGET_COLOURS_DARK = {
+  brand: "#FB923C",
+  "on-brand": "#0F172A",
+  "brand-container": "#7C2D12",
+  "on-brand-container": "#FFEDD5",
+  /** the card's 1 dp outline, dark only */
+  outline: "#1E2A3D",
+} as const satisfies Record<string, `#${string}`>;
+
 export type WidgetColour = keyof typeof WIDGET_COLOURS;
-export const wc = (name: WidgetColour): `#${string}` => WIDGET_COLOURS[name];
+export type WidgetScheme = "light" | "dark";
+export const wc = (name: WidgetColour, scheme: WidgetScheme = "light"): `#${string}` =>
+  (scheme === "dark" ? (WIDGET_COLOURS_DARK as Record<string, `#${string}`>)[name] : undefined) ?? WIDGET_COLOURS[name];
 
 /** DESIGN.md radii (tokens.js `borderRadius`), in dp. */
 export const WIDGET_RADII = { "pp-md": 12, "pp-xl": 24 } as const;

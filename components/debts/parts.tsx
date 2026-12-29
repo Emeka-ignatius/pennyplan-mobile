@@ -8,7 +8,7 @@ import { Text } from "@/components/ui/text";
 import { homeCopy } from "@/lib/messages/copy";
 import type { Lang } from "@/lib/messages/messages";
 import { debtsNativeCopy } from "@/lib/messages-native/debts-copy";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 import { ChevronLeft } from "./icons";
 
@@ -21,6 +21,7 @@ export const goBack = () => (router.canGoBack() ? router.back() : router.replace
  * and no bottom nav. `footer` stays at the bottom edge (the "Record a payment" button).
  */
 export function DebtsPage({ title, lang, children, action, footer, testID }: { title: string; lang: Lang; children: ReactNode; action?: { icon: LucideIcon; label: string; onPress: () => void; testID?: string }; footer?: ReactNode; testID?: string }) {
+  const { colour } = usePalette();
   const insets = useSafeAreaInsets();
   const Icon = action?.icon;
   return (
@@ -54,6 +55,7 @@ export function DebtsPage({ title, lang, children, action, footer, testID }: { t
 
 /** The calm "saved on your phone, waiting to send" mark (DESIGN.md: unsynced rows show a small cloud-off icon). */
 export function WaitingMark({ lang, testID = "debt-waiting" }: { lang: Lang; testID?: string }) {
+  const { colour } = usePalette();
   return (
     <View accessible accessibilityLabel={debtsNativeCopy(lang).waiting} testID={testID}>
       <CloudOff size={16} strokeWidth={1.75} color={colour("ink-subtle")} />

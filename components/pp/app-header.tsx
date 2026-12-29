@@ -5,7 +5,8 @@ import { CircleCheckBig, CloudOff, RefreshCw, TriangleAlert, WifiOff, type Lucid
 import { Text } from "@/components/ui/text";
 import { homeCopy } from "@/lib/messages/copy";
 import { friendlyError, type Lang } from "@/lib/messages/messages";
-import { colour, type TokenColour } from "@/theme/colors";
+import { type TokenColour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 /**
  * The signed-in top bar (Home artboard): the PennyPlan mark on the left (or a `leading` element, e.g. the business
@@ -76,6 +77,7 @@ export function Logo({ onDark = false }: { onDark?: boolean }) {
 }
 
 export const AppHeader = memo(function AppHeader({ sync, pending = 0, refused = 0, initials, onAccountPress, onSyncPress, leading, lang = "EN" }: AppHeaderProps) {
+  const { colour } = usePalette();
   const mark = syncMark(sync, pending, lang, refused);
   const Icon = mark.icon;
   return (

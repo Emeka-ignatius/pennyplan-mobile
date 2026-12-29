@@ -37,7 +37,7 @@ export const TypeToggle = memo(function TypeToggle({
         accessibilityState={{ selected: on }}
         accessibilityLabel={label}
         testID={`${testIDPrefix}-${t === "EXPENSE" ? "spent" : "received"}`}
-        className={`h-touch flex-1 items-center justify-center rounded-pp-md ${on ? "bg-pp-navy" : "border border-pp-outline-strong bg-pp-surface active:bg-pp-sunken"}`}
+        className={`h-touch flex-1 items-center justify-center rounded-pp-md ${on ? "bg-pp-navy dark:border dark:border-pp-ink-muted" : "border border-pp-outline-strong bg-pp-surface active:bg-pp-sunken"}`}
       >
         <Text variant="label-lg" className={on ? "text-pp-on-navy" : "text-pp-ink"}>
           {label}

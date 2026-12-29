@@ -11,13 +11,17 @@ import { finishSignIn } from "@/lib/auth/sign-in";
 import { homeCopyEnglish } from "@/lib/messages/copy";
 import { friendlyError } from "@/lib/messages/messages";
 import { authCopyEnglish as native } from "@/lib/messages-native/auth-copy";
-import { colour } from "@/theme/colors";
+import { paletteFor } from "@/theme/palette";
+
+/** Drawn the same on light and dark phones (DESIGN.md: the first-run stage), so its colours are always the light ones. */
+const STAGE = paletteFor("light");
 
 /**
  * Signed in, but GET /v1/me has not answered yet (the sign-in happened with a weak signal). The token is already kept,
  * so nothing is lost: this only waits for a connection to learn whose diary it is.
  */
 export default function Finishing() {
+  const { colour } = STAGE;
   const queryClient = useQueryClient();
   const [state, setState] = useState<"working" | "offline" | "trouble">("working");
 

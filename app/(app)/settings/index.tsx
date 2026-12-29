@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 
+import { AppearanceRow } from "@/components/settings/appearance-row";
 import { BusinessSettingsRow } from "@/components/settings/business-slot";
 import { BellRing, Info, LifeBuoy, MessageCircle, Shapes, Wallet } from "@/components/settings/icons";
 import { LanguageSheet } from "@/components/settings/language-sheet";
@@ -23,14 +24,15 @@ import { currentAppVersion } from "@/lib/queries/app-version";
 import { useMe } from "@/lib/queries/me";
 import { useOnThisPhone } from "@/lib/queries/on-this-phone";
 import { ownCount, useManagedCategories, useMoneyPlaces, useNotificationPrefs, useWhatsAppLink } from "@/lib/queries/settings";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 /**
  * Settings (P5-Settings), as one list: who you are, your money, the app. Each row says what it is set to now, so most
- * of the time you do not have to open it. Every row is backed by something real; nothing is a switch that does nothing
- * (so no Appearance until dark mode ships, v1.1). "Sign out" keeps lib/auth's own order (`useSignOut`).
+ * of the time you do not have to open it. Every row is backed by something real; nothing is a switch that does nothing.
+ * Appearance (System · Light · Dark) sits first under "The app", as drawn. "Sign out" keeps lib/auth's own order (`useSignOut`).
  */
 export default function Settings() {
+  const { colour } = usePalette();
   const lang = useSettingsLang();
   const t = settingsCopy(lang);
   const n = settingsNativeCopy(lang);
@@ -104,7 +106,8 @@ export default function Settings() {
 
       <SectionTitle text={t.sectionApp} />
       <Card variant="list">
-        <ListRow icon={Smartphone} title={t.rowPhone} subtitle={refusedCount > 0 ? homeCopy(lang).needLook(refusedCount) : t.rowPhoneHint} onPress={() => router.push("/settings/phone")} testID="settings-phone" />
+        <AppearanceRow lang={lang} />
+        <ListRow divided icon={Smartphone} title={t.rowPhone} subtitle={refusedCount > 0 ? homeCopy(lang).needLook(refusedCount) : t.rowPhoneHint} onPress={() => router.push("/settings/phone")} testID="settings-phone" />
         <ListRow divided icon={ShieldCheck} title={t.rowPrivacy} subtitle={t.rowPrivacyHint} onPress={() => router.push("/settings/privacy")} testID="settings-privacy" />
         <WidgetAmountsRow lang={lang} divided />
         {site ? <ListRow divided icon={LifeBuoy} title={n.helpRow} subtitle={n.helpHint} onPress={() => void Linking.openURL(`${site}/faq`)} testID="settings-help" /> : null}

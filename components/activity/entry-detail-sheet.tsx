@@ -15,7 +15,7 @@ import { activityCopy } from "@/lib/messages-native/activity-copy";
 import { phoneCopy } from "@/lib/messages-native/phone-copy";
 import type { LocalEntry } from "@/lib/offline-sync/db";
 import { formatNaira } from "@/lib/money";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 import { whenLabel } from "./format";
 
@@ -56,6 +56,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export function EntryDetailSheet({ open, entry, title, categoryName, channelName, onClose, onEdit, onDelete, deleting = false, needsLook = null, lang = "EN" }: EntryDetailSheetProps) {
+  const { colour } = usePalette();
   const copy = homeCopy(lang);
   const words = activityCopy(lang);
   const fix = phoneCopy(lang);

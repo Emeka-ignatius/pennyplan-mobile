@@ -6,7 +6,7 @@ import { Text } from "@/components/ui/text";
 import type { Lang } from "@/lib/messages/messages";
 import { uiCopy } from "@/lib/messages-native/ui-copy";
 import { formatNaira } from "@/lib/money";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 import { CategoryTile, type EntryType } from "./category-tile";
 import { ChannelBadge } from "./channel-badge";
@@ -62,6 +62,7 @@ export const EntryRow = memo(function EntryRow({
   onPress,
   lang = "EN",
 }: EntryRowProps) {
+  const { colour } = usePalette();
   const words = uiCopy(lang);
   const amount = formatNaira(amountKobo);
   const income = type === "INCOME";

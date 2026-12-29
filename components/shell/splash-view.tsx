@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { cancelAnimation, type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { LightScope } from "@/theme/scope";
 import { SplashBackdrop } from "@/components/shell/splash-backdrop";
 import { ShieldCheck } from "@/components/ui/icons";
 import { Text } from "@/components/ui/text";
@@ -12,7 +13,11 @@ import { signInCopy } from "@/lib/messages/sign-in-copy";
 import { authCopyEnglish } from "@/lib/messages-native/auth-copy";
 import { splashCopyEnglish, type SplashChip } from "@/lib/messages-native/splash-copy";
 import { INTRO_TOTAL_MS } from "@/lib/shell/intro";
-import { colour, type TokenColour } from "@/theme/colors";
+import { type TokenColour } from "@/theme/colors";
+import { paletteFor } from "@/theme/palette";
+
+/** Drawn the same on light and dark phones (DESIGN.md: the first-run stage), so its colours are always the light ones. */
+const STAGE = paletteFor("light");
 
 /**
  * The artboard's easing, cubic-bezier(0.2, 0, 0, 1) (DESIGN.md "Motion"), applied within each keyframe step like CSS
@@ -82,6 +87,7 @@ export interface SplashViewProps {
  * visit, `/incoming`) it draws the final frame. Rules for when it plays: lib/shell/intro.ts.
  */
 export function SplashView({ play = false, onSkip }: SplashViewProps) {
+  const { colour } = STAGE;
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const markY = Math.round(height * MARK_AT);
@@ -147,21 +153,25 @@ export function SplashView({ play = false, onSkip }: SplashViewProps) {
   );
 
   // One element for screen readers: "Loading", a progress bar. While the intro plays, a tap anywhere skips it.
-  return play ? (
-    <Pressable
-      className="flex-1 bg-pp-hero"
-      onPress={skip}
-      accessibilityRole="progressbar"
-      accessibilityLabel={authCopyEnglish.loading}
-      accessibilityHint={splashCopyEnglish.skipHint}
-      testID="splash"
-    >
-      {content}
-    </Pressable>
-  ) : (
-    <View className="flex-1 bg-pp-hero" accessible accessibilityRole="progressbar" accessibilityLabel={authCopyEnglish.loading} testID="splash">
-      {content}
-    </View>
+  return (
+    <LightScope style={{ flex: 1 }}>
+      {play ? (
+        <Pressable
+          className="flex-1 bg-pp-hero"
+          onPress={skip}
+          accessibilityRole="progressbar"
+          accessibilityLabel={authCopyEnglish.loading}
+          accessibilityHint={splashCopyEnglish.skipHint}
+          testID="splash"
+        >
+          {content}
+        </Pressable>
+      ) : (
+        <View className="flex-1 bg-pp-hero" accessible accessibilityRole="progressbar" accessibilityLabel={authCopyEnglish.loading} testID="splash">
+          {content}
+        </View>
+      )}
+    </LightScope>
   );
 }
 
@@ -180,6 +190,7 @@ function Ring({ clock, size, markY, width, duration, faint }: { clock: Clock; si
 }
 
 function MoneyChip({ clock, chip, spec, top }: { clock: Clock; chip: SplashChip; spec: (typeof CHIPS)[number]; top: number }) {
+  const { colour } = STAGE;
   const { dx, dy, dur, delay } = spec;
   const style = useAnimatedStyle(() => {
     const p = local(clock.value, delay, dur);

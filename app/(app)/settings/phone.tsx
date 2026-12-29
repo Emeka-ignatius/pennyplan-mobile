@@ -20,7 +20,7 @@ import { phoneCopy } from "@/lib/messages-native/phone-copy";
 import { formatNaira } from "@/lib/money";
 import { useAccountNames, useCategoryNames } from "@/lib/queries/lookups";
 import { useOnThisPhone, type PhoneItem } from "@/lib/queries/on-this-phone";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 /**
  * On this phone (the web's Settings › On this phone): entries are saved here first, so logging works with no signal. Says
@@ -29,6 +29,7 @@ import { colour } from "@/theme/colors";
  * can remove anything that has not been sent. (The web's "Install" card is for the browser only; the app is installed.)
  */
 export default function OnThisPhone() {
+  const { colour } = usePalette();
   const lang = useSettingsLang();
   const t = settingsCopy(lang);
   const copy = homeCopy(lang);

@@ -15,7 +15,7 @@ import { insightsCopy, type InsightsCopy } from "@/lib/messages-native/insights-
 import { uiCopy } from "@/lib/messages-native/ui-copy";
 import { formatNaira, formatNairaShort } from "@/lib/money";
 import { useSummary, useWeeklyDigest } from "@/lib/queries/insights";
-import { colour, tint } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 import { barHeight, breakdown, localDayKey, monthBars, weekBars, type Bar, type TopCategory } from "./insights-math";
 
@@ -29,6 +29,7 @@ import { barHeight, breakdown, localDayKey, monthBars, weekBars, type Bar, type 
 type Mode = "week" | "month";
 
 export function InsightsScreen() {
+  const { colour } = usePalette();
   const lang = useLang();
   const copy = homeCopy(lang);
   const words = insightsCopy(lang);
@@ -148,6 +149,7 @@ export function summaryLines(copy: HomeCopy, mode: Mode, data: SummaryData): str
 
 /** Plain bars (DESIGN.md "Insights and charts"): the current day or week orange, the rest navy at 30%, not-yet as stubs. */
 function Bars({ bars, words }: { bars: Bar[]; words: InsightsCopy }) {
+  const { colour, otherBar } = usePalette();
   const biggest = Math.max(0, ...bars.map((b) => b.expenseKobo));
   return (
     <View className="h-[100px] flex-row items-end gap-2" testID="insights-bars">
@@ -167,7 +169,7 @@ function Bars({ bars, words }: { bars: Bar[]; words: InsightsCopy }) {
             </Text>
             <View
               className="w-full rounded-t-pp-xs"
-              style={{ height: barHeight(b.expenseKobo, biggest), backgroundColor: nothing ? colour("sunken") : b.current ? colour("brand") : tint("navy", 0.3) }}
+              style={{ height: barHeight(b.expenseKobo, biggest), backgroundColor: nothing ? colour("sunken") : b.current ? colour("brand") : otherBar }}
             />
             <Text variant="label-sm" weight={b.current ? "bold" : "semibold"} className={b.current ? "text-pp-brand" : "text-pp-ink-muted"} numberOfLines={1}>
               {b.label}
@@ -181,6 +183,7 @@ function Bars({ bars, words }: { bars: Bar[]; words: InsightsCopy }) {
 
 /** "Where it went": one stacked bar and the ranked list (no pie, DESIGN.md). A row opens those entries in Activity. */
 function CategoryBreakdown({ top, totalKobo, mode, copy, words }: { top: TopCategory[]; totalKobo: number; mode: Mode; copy: HomeCopy; words: InsightsCopy }) {
+  const { colour } = usePalette();
   const parts = breakdown(top, totalKobo);
   if (parts.length === 0) return null;
   const period = mode === "week" ? "WEEK" : "MONTH";

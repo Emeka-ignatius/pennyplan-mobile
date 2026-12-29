@@ -1,7 +1,8 @@
 import { memo } from "react";
 import { ActivityIndicator, Pressable, View, type PressableProps } from "react-native";
 
-import { colour, type TokenColour } from "@/theme/colors";
+import { type TokenColour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 import type { LucideIcon } from "./icons";
 import { STAGE_PRIMARY_BG, STAGE_PRIMARY_TEXT } from "./pending-decisions";
@@ -65,6 +66,7 @@ export const Button = memo(function Button({
   onPress,
   ...rest
 }: ButtonProps) {
+  const { colour } = usePalette();
   const look = LOOK[variant];
   const inactive = disabled || busy;
   const words = busy && busyLabel ? busyLabel : label;

@@ -10,7 +10,7 @@ import type { Lang } from "@/lib/messages/messages";
 import { addCopy } from "@/lib/messages-native/add-copy";
 import { formatNaira } from "@/lib/money";
 import type { AccountInfo, CategoryInfo } from "@/lib/queries/add-lists";
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 import { FAMILY } from "@/theme/fonts";
 
 import { MAX_CHARS, pressOnWords, readOnPhone, type EntryType, type When } from "./add-logic";
@@ -47,6 +47,7 @@ export interface TypeTabProps {
  * system keyboard is there for words when the box is tapped. Nothing is saved until Save.
  */
 export function TypeTab({ text, onText, pick, onPick, lastAccountId, recent, all, accounts, nameOf, disabled, lang }: TypeTabProps) {
+  const { colour } = usePalette();
   const copy = homeCopy(lang);
   const words = addCopy(lang);
   const [focused, setFocused] = useState(false);
@@ -60,7 +61,7 @@ export function TypeTab({ text, onText, pick, onPick, lastAccountId, recent, all
 
   return (
     <View>
-      <View className={`mt-2.5 min-h-14 flex-row items-center gap-2.5 rounded-pp-lg bg-pp-surface py-0.5 pl-3 pr-0.5 ${focused ? "border-2 border-pp-brand" : "border border-pp-outline-strong"}`}>
+      <View className={`mt-2.5 min-h-14 flex-row items-center gap-2.5 rounded-pp-lg bg-pp-surface py-0.5 pl-3 pr-0.5 ${focused ? "border-2 border-pp-brand" : "border border-pp-input-outline"}`}>
         <Sparkle size={22} strokeWidth={1.75} color={colour("brand")} fill={colour("brand")} fillOpacity={0.2} />
         <TextInput
           value={text}

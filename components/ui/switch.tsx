@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { Pressable, View } from "react-native";
 
-import { colour } from "@/theme/colors";
+import { usePalette } from "@/theme/palette";
 
 import { Check } from "./icons";
 
@@ -20,6 +20,7 @@ export interface SwitchProps {
 }
 
 export const Switch = memo(function Switch({ value, onValueChange, accessibilityLabel, disabled = false, testID }: SwitchProps) {
+  const { colour } = usePalette();
   return (
     <Pressable
       accessibilityRole="switch"
