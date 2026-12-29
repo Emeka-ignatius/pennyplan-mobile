@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { cancelAnimation, type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { SystemNavigationBar } from "@/lib/theme/navigation-bar";
 import { LightScope } from "@/theme/scope";
 import { SplashBackdrop } from "@/components/shell/splash-backdrop";
 import { ShieldCheck } from "@/components/ui/icons";
@@ -108,6 +109,7 @@ export function SplashView({ play = false, onSkip }: SplashViewProps) {
   const content = (
     <>
       <StatusBar style="light" />
+      <SystemNavigationBar buttons="light" />
       <SplashBackdrop width={width} height={height} markY={markY} clock={clock} total={INTRO_TOTAL_MS} />
       <View style={StyleSheet.absoluteFill} importantForAccessibility="no-hide-descendants" accessible={false} pointerEvents="none">
         <Ring clock={clock} size={300} markY={markY} width={width} duration={900} faint={0.6} />

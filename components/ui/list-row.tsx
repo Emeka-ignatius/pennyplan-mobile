@@ -28,16 +28,20 @@ export type ListRowProps =
   | (BaseProps & { kind?: "link"; onPress: () => void; value?: never; onValueChange?: never })
   | (BaseProps & { kind: "switch"; value: boolean; onValueChange: (next: boolean) => void; onPress?: never; disabled?: boolean });
 
-function Body({ title, subtitle, icon: Icon, leading, destructive }: BaseProps) {
+/** The 40 px sunken icon tile at the start of a row; also for a row ListRow can't draw (Settings › Appearance). */
+export function ListRowIcon({ icon: Icon, destructive }: { icon: LucideIcon; destructive?: boolean }) {
   const { colour } = usePalette();
   return (
+    <View className="h-10 w-10 items-center justify-center rounded-pp-md bg-pp-sunken">
+      <Icon size={22} strokeWidth={1.75} color={colour(destructive ? "error" : "ink-muted")} />
+    </View>
+  );
+}
+
+function Body({ title, subtitle, icon, leading, destructive }: BaseProps) {
+  return (
     <>
-      {leading ??
-        (Icon ? (
-          <View className="h-10 w-10 items-center justify-center rounded-pp-md bg-pp-sunken">
-            <Icon size={22} strokeWidth={1.75} color={colour(destructive ? "error" : "ink-muted")} />
-          </View>
-        ) : null)}
+      {leading ?? (icon ? <ListRowIcon icon={icon} destructive={destructive} /> : null)}
       <View className="min-w-0 flex-1">
         <Text variant="body-md" weight="semibold" className={destructive ? "text-pp-error" : "text-pp-ink"} numberOfLines={2}>
           {title}
