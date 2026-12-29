@@ -15,7 +15,9 @@ import { usePalette } from "@/theme/palette";
  * orange with a 4 px orange dot above; the centre ＋ is a 60 px orange button raised 12 px above the bar.
  *
  * - `personal`: Home · Activity · ＋ · Insights · Budgets
- * - `business` (a person with both): Home · Activity · ＋ · Report · Personal ("Personal" is the way back, never active)
+ * - `business` (a person with both, B1-BusinessHome): Home · Activity · ＋ · Insights · Budgets, as the artboards draw it (owner,
+ *   Dec 2026: "exactly the way it is"). The header's Personal | Business switch is the way between the sides; on the business side
+ *   Insights opens the business report and Budgets the personal Budgets (see components/business/business-tabs.tsx).
  * - `business-only` (SPEC 13.1 item 3, pending): Home · Activity · ＋ · Report · Settings
  *
  * Icons (owner's pick, Dec 2026): Home `LayoutDashboard`, Activity `NotebookText` (a money diary), Insights
@@ -48,7 +50,7 @@ const businessOnly = BUSINESS_ONLY_NAV.filter((k) => k !== "add") as NavKey[];
 /** The four places around the ＋, in order (two left, two right). */
 export const NAV_ITEMS: Record<NavVariant, NavKey[]> = {
   personal: ["home", "activity", "insights", "budgets"],
-  business: ["home", "activity", "report", "personal"],
+  business: ["home", "activity", "insights", "budgets"],
   "business-only": businessOnly,
 };
 

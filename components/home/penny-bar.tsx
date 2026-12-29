@@ -9,9 +9,9 @@ import { captureCopy } from "@/lib/messages-native/capture-copy";
 import { usePalette } from "@/theme/palette";
 
 /** A 48 px icon button at the end of the bar (DESIGN.md: 48 px targets). */
-function BarButton({ onPress, label, testID, children }: { onPress: () => void; label: string; testID: string; children: ReactNode }) {
+function BarButton({ onPress, label, testID, filled = false, children }: { onPress: () => void; label: string; testID: string; filled?: boolean; children: ReactNode }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} testID={testID} className="h-touch w-touch items-center justify-center rounded-pp-md active:bg-pp-sunken">
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} testID={testID} className={`h-touch w-touch items-center justify-center rounded-pp-md ${filled ? "bg-pp-brand-container active:opacity-90" : "active:bg-pp-sunken"}`}>
       {children}
     </Pressable>
   );
@@ -25,7 +25,27 @@ function BarButton({ onPress, label, testID, children }: { onPress: () => void; 
  * Paste alert with the words), and the mic ("Speak your spend"), which opens quick add on Speak. DESIGN.md shows Paste
  * only when the clipboard holds a bank alert; telling that would mean reading the clipboard unasked, so it is always shown.
  */
-export const PennyBar = memo(function PennyBar({ onOpen, onSpeak, onPaste, lang = "EN", label, example }: { onOpen: () => void; onSpeak?: () => void; onPaste?: () => void; lang?: Lang; label?: string; example?: string }) {
+export const PennyBar = memo(function PennyBar({
+  onOpen,
+  onSpeak,
+  onPaste,
+  lang = "EN",
+  label,
+  example,
+  speakLabel,
+  micFilled = false,
+}: {
+  onOpen: () => void;
+  onSpeak?: () => void;
+  onPaste?: () => void;
+  lang?: Lang;
+  label?: string;
+  example?: string;
+  /** what the mic says out loud (the business Home: "Speak a sale or cost") */
+  speakLabel?: string;
+  /** the mic on a peach square (B1-BusinessHome), not a plain icon */
+  micFilled?: boolean;
+}) {
   const { colour } = usePalette();
   const copy = homeCopy(lang);
   const words = captureCopy(lang);
@@ -46,8 +66,8 @@ export const PennyBar = memo(function PennyBar({ onOpen, onSpeak, onPaste, lang 
         </BarButton>
       ) : null}
       {onSpeak ? (
-        <BarButton onPress={onSpeak} label={words.speakStart} testID="penny-bar-mic">
-          <Mic size={22} strokeWidth={1.75} color={colour("brand")} />
+        <BarButton onPress={onSpeak} label={speakLabel ?? words.speakStart} testID="penny-bar-mic" filled={micFilled}>
+          <Mic size={22} strokeWidth={1.75} color={colour(micFilled ? "on-brand-container" : "brand")} />
         </BarButton>
       ) : null}
     </View>

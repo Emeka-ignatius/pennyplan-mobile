@@ -9,6 +9,9 @@ import { Sheet } from "@/components/ui/sheet";
 import { Text } from "@/components/ui/text";
 import { langOf } from "@/lib/lang";
 import { businessWords } from "@/lib/messages-native/business-copy";
+import { businessScreenCopy } from "@/lib/messages-native/business-screens-copy";
+import { PennyMascot } from "@/components/onboarding/penny-mascot";
+import { formatNaira } from "@/lib/money";
 import { useMe } from "@/lib/queries/me";
 import { useBusinessState } from "@/lib/queries/onboarding";
 import { isTourSeen, readDeviceSeen } from "@/lib/tour/tour-logic";
@@ -83,6 +86,7 @@ export function BusinessAnnouncement({ store = deviceTourStore, delayMs = ANNOUN
   return (
     <Sheet open={open} onClose={close} title={b.announceTitle} closeLabel={b.announceClose} lang={lang} testID="business-announce">
       <View className="gap-4">
+        <AnnounceBanner lang={lang} />
         <View className="self-start rounded-full bg-pp-brand-container px-3 py-1">
           <Text variant="overline" className="text-pp-on-brand-container">
             {b.announceBadge}
@@ -93,15 +97,15 @@ export function BusinessAnnouncement({ store = deviceTourStore, delayMs = ANNOUN
         </Text>
         {steps.map(([Icon, head, body]) => (
           <View key={head} className="flex-row items-start gap-3">
-            <View className="h-10 w-10 items-center justify-center rounded-pp-md bg-pp-sunken" importantForAccessibility="no-hide-descendants">
-              <Icon size={20} strokeWidth={1.75} color={colour("brand")} />
+            <View className="h-10 w-10 items-center justify-center rounded-pp-md bg-pp-brand-container" importantForAccessibility="no-hide-descendants">
+              <Icon size={22} strokeWidth={1.75} color={colour("on-brand-container")} />
             </View>
-            <Text variant="body-md" className="flex-1 text-pp-ink-muted">
-              <Text variant="body-md" weight="semibold" className="text-pp-ink">
-                {head}
-              </Text>{" "}
-              {body}
-            </Text>
+            <View className="flex-1">
+              <Text variant="label-lg">{head}</Text>
+              <Text variant="body-sm" className="mt-0.5 text-pp-ink-muted">
+                {body}
+              </Text>
+            </View>
           </View>
         ))}
         <View className="flex-row items-start gap-2">
@@ -114,5 +118,48 @@ export function BusinessAnnouncement({ store = deviceTourStore, delayMs = ANNOUN
         <Button variant="ghost" label={b.announceLater} onPress={close} testID="business-announce-later" />
       </View>
     </Sheet>
+  );
+}
+
+/**
+ * The picture at the top of B2-Announce: a navy card with "PennyPlan Business", a small profit card, a WhatsApp-style "b sold 12500"
+ * and Penny. Sample figures, drawn as a picture: hidden from screen readers.
+ */
+/** The sample sale in the picture: ₦12,500, as the artboard shows it. */
+const SAMPLE_TODAY_KOBO = 1_250_000;
+
+function AnnounceBanner({ lang }: { lang: Parameters<typeof businessScreenCopy>[0] }) {
+  const s = businessScreenCopy(lang);
+  return (
+    <View accessible={false} importantForAccessibility="no-hide-descendants" className="h-[168px] overflow-hidden rounded-pp-xl bg-pp-navy dark:border dark:border-pp-outline" testID="business-announce-banner">
+      <Text variant="label-lg" weight="bold" className="absolute left-4 top-4 text-pp-on-navy">
+        {`${s.bannerBrand} `}
+        <Text variant="label-lg" weight="bold" className="text-pp-brand-on-dark">
+          {s.bannerBusiness}
+        </Text>
+      </Text>
+      <View className="absolute left-4 top-[52px] w-[150px] rounded-pp-lg bg-pp-surface p-3">
+        <Text variant="overline" className="text-pp-ink-muted" numberOfLines={1}>
+          {s.bannerProfit}
+        </Text>
+        <Text variant="headline-md" className="mt-1 text-pp-income" tabular>
+          {s.bannerAmount}
+        </Text>
+        <Text variant="label-sm" weight="regular" className="mt-0.5 text-pp-ink-muted" tabular>
+          {s.bannerToday(formatNaira(SAMPLE_TODAY_KOBO))}
+        </Text>
+      </View>
+      <View className="absolute left-[180px] top-[54px] rounded-pp-md rounded-br-pp-xs bg-pp-income-container px-2.5 py-2">
+        <Text variant="label-md" className="text-pp-ink" tabular>
+          {s.bannerChat(String(SAMPLE_TODAY_KOBO / 100))}
+        </Text>
+        <Text variant="label-sm" weight="regular" className="mt-0.5 text-right text-pp-ink-muted">
+          {s.bannerTime}
+        </Text>
+      </View>
+      <View className="absolute bottom-1 right-3">
+        <PennyMascot width={64} />
+      </View>
+    </View>
   );
 }

@@ -19,12 +19,14 @@ const initialsOf = (name: string | null | undefined): string => {
 };
 
 /** The tab routes of app/(app)/business/(tabs) and the nav item each one lights. */
-const ACTIVE: Record<string, NavKey> = { index: "home", activity: "activity", report: "report" };
+const ACTIVE: Record<string, NavKey> = { index: "home", activity: "activity" };
 
 /**
- * Where each business nav item goes (DESIGN.md "Business mode has its own navigation"):
- *  - both:          Home · Activity · ＋ · Report · Personal ("Personal" is the way back to the personal Home)
- *  - business-only: Home · Activity · ＋ · Report · Settings (SPEC 13.1 item 3, components/ui/pending-decisions.ts)
+ * Where each business nav item goes, as the artboards draw it (owner, Dec 2026):
+ *  - both (B1-BusinessHome):           Home · Activity · ＋ · Insights · Budgets. Insights is the business report (the business side's
+ *    insights); Budgets is the personal Budgets (a business has no budgets), so it crosses to the personal side.
+ *  - business-only (B2-BusinessOnlyHome): Home · Activity · ＋ · Report · Settings (Business settings, B2-BusinessSettings).
+ * The report and Business settings are pages above the tabs (a back arrow, no bottom bar), as B2-Report draws them.
  */
 export function businessNavTarget(key: NavKey): string {
   switch (key) {
@@ -33,13 +35,19 @@ export function businessNavTarget(key: NavKey): string {
     case "activity":
       return "/business/activity";
     case "report":
+    case "insights":
       return "/business/report";
     case "settings":
-      return "/settings";
+      return "/business/settings";
+    case "budgets":
+      return "/budgets";
     default:
       return "/home";
   }
 }
+
+/** Pages pushed above the tabs (the back arrow returns); the rest are tabs, switched in place. */
+const PUSHED = new Set<NavKey>(["report", "insights", "settings"]);
 
 /**
  * The frame around the business screens: the AppHeader (the Personal | Business switch on the business Home for someone with both,
@@ -71,7 +79,7 @@ export function BusinessTabs() {
           onSyncPress={syncPressFor(phone.sync)}
           initials={initialsOf(me.data?.name)}
           onAccountPress={() => router.push("/settings")}
-          leading={only || my.status !== "on" || pathname !== "/business" ? undefined : <ModeSwitch current="business" onPersonal={() => router.navigate("/home")} onBusiness={() => router.navigate("/business")} lang={lang} />}
+          leading={only || my.status !== "on" || (pathname !== "/business" && pathname !== "/business/activity") ? undefined : <ModeSwitch current="business" onPersonal={() => router.navigate("/home")} onBusiness={() => router.navigate("/business")} lang={lang} />}
           lang={lang}
         />
       </View>
@@ -84,7 +92,7 @@ export function BusinessTabs() {
             <BottomNav
               variant={only ? "business-only" : "business"}
               active={(route && ACTIVE[route]) || null}
-              onNavigate={(key) => (key === "settings" ? router.push("/settings") : router.navigate(businessNavTarget(key) as "/business"))}
+              onNavigate={(key) => (PUSHED.has(key) ? router.push(businessNavTarget(key) as "/business/report") : router.navigate(businessNavTarget(key) as "/business"))}
               onAdd={() => router.push("/business/add")}
               lang={lang}
             />
@@ -93,7 +101,6 @@ export function BusinessTabs() {
       >
         <Tabs.Screen name="index" />
         <Tabs.Screen name="activity" />
-        <Tabs.Screen name="report" />
       </Tabs>
     </View>
   );
