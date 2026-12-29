@@ -5,7 +5,7 @@ describe("the setup screens", () => {
   it("My spending is the four screens, and so is someone never asked", () => {
     for (const use of ["PERSONAL", null, undefined] as const) expect(setupScreens(use)).toEqual(["name", "income", "channels", "first"]);
   });
-  it("My business is three screens, with no question about personal money", () => expect(setupScreens("BUSINESS")).toEqual(["name", "business", "sale"]));
+  it("My business is four screens (B3): where sales and costs go, and no question about personal money", () => expect(setupScreens("BUSINESS")).toEqual(["name", "business", "places", "sale"]));
   it("Both is four: the business, then their own money on one screen", () => expect(setupScreens("BOTH")).toEqual(["name", "business", "money", "sale"]));
   it("no path has more than four", () => {
     for (const use of ["PERSONAL", "BUSINESS", "BOTH"] as const) expect(setupScreens(use).length).toBeLessThanOrEqual(4);
@@ -25,7 +25,8 @@ describe("the step counter (SPEC 13.1 item 2, recommended: count every screen on
     expect(stepOf("channels", "PERSONAL")).toEqual({ step: 3, total: 4 });
   });
   it("changes with the path", () => {
-    expect(stepOf("name", "BUSINESS")).toEqual({ step: 1, total: 3 });
+    expect(stepOf("name", "BUSINESS")).toEqual({ step: 1, total: 4 });
+    expect(stepOf("places", "BUSINESS")).toEqual({ step: 3, total: 4 });
     expect(stepOf("money", "BOTH")).toEqual({ step: 3, total: 4 });
   });
 });
@@ -35,6 +36,9 @@ describe("the next screen", () => {
     expect(nextScreen("name", "PERSONAL")).toBe("income");
     expect(nextScreen("name", "BUSINESS")).toBe("business");
     expect(nextScreen("business", "BOTH")).toBe("money");
+    expect(nextScreen("business", "BUSINESS")).toBe("places");
+    expect(nextScreen("places", "BUSINESS")).toBe("sale");
+    expect(nextScreen("money", "BOTH")).toBe("sale");
     expect(nextScreen("first", "PERSONAL")).toBeNull();
     expect(nextScreen("income", "BUSINESS")).toBeNull(); // not on that path
   });
@@ -50,5 +54,8 @@ describe("coming back to finish", () => {
     expect(resumeAt({ useFor: "BUSINESS", hasBusiness: false })).toEqual({ step: 2, stamp: false });
   });
   it("Both with a business carries on to their own money", () => expect(resumeAt({ useFor: "BOTH", hasBusiness: true })).toEqual({ step: 3, stamp: false }));
-  it("business only with a business is finished: mark it and offer the first sale", () => expect(resumeAt({ useFor: "BUSINESS", hasBusiness: true })).toEqual({ step: 3, stamp: true }));
+  it("business only with a business is finished: mark it and carry on to where sales go", () => {
+    expect(resumeAt({ useFor: "BUSINESS", hasBusiness: true })).toEqual({ step: 3, stamp: true });
+    expect(setupScreens("BUSINESS")[2]).toBe("places");
+  });
 });

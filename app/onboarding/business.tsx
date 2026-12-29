@@ -4,7 +4,8 @@ import { useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { capitalEntry, checkBusinessDetails, dayBoxText, dayWords, detailsProblemText, finishBusinessSetup, NAME_MAX, readDay } from "@/components/business/business-logic";
-import { BackButton, SetupTitle, StageSkeleton, useOnline } from "@/components/onboarding/parts";
+import { SellsChips } from "@/components/business/sells-chips";
+import { BackButton, SetupTitle, StageSkeleton, StageTextButton, useOnline } from "@/components/onboarding/parts";
 import { markOnboarded, setupProblem } from "@/components/onboarding/setup-actions";
 import { useSetup } from "@/components/onboarding/setup-context";
 import { ONBOARDING_ROUTES, stepOf } from "@/components/onboarding/setup-path";
@@ -16,9 +17,12 @@ import { ShieldCheck } from "@/components/ui/icons";
 import { Text } from "@/components/ui/text";
 import { TextField } from "@/components/ui/text-field";
 import { businessNativeCopy, businessWords } from "@/lib/messages-native/business-copy";
+import { businessOnboardingCopy, type BusinessOnboardingCopy } from "@/lib/messages-native/business-onboarding-copy";
+import type { BusinessSells } from "@/lib/business/business-sells";
+import type { Lang } from "@/lib/lang";
 import { uiCopy } from "@/lib/messages-native/ui-copy";
 import { formatNaira, parseNairaInput } from "@/lib/money";
-import { createBusiness, saveBusinessEntry } from "@/lib/queries/business";
+import { createBusiness, saveBusinessEntry, sellsOf, updateBusiness } from "@/lib/queries/business";
 import { useMe } from "@/lib/queries/me";
 import { useBusinessState } from "@/lib/queries/onboarding";
 import { paletteFor } from "@/theme/palette";
@@ -30,13 +34,17 @@ const STAGE = paletteFor("light");
 const CHIPS = [50_000, 100_000, 250_000, 500_000];
 
 /**
- * "Your business" (B2-SetupBusiness), screen 2 on the My business and Both paths, as the web's BusinessSetup: a name, the day it
- * started, and optionally the money put in. It needs a connection, because the business has to exist on the server before anything
+ * "Your business" (B2-SetupBusiness), screen 2 of 4 on the My business and Both paths: a name, what it sells (REQUIRED, owner
+ * decision 29 Dec 2026, though the artboard says optional: Continue waits until one is picked, Other is the way out), the day it
+ * started, and optionally the money put in ("Skip, add it later" empties it). It needs a connection, because the business has to exist on the server before anything
  * can be logged to it; offline, every box keeps what was typed. The money put in is a Capital entry through the outbox, queued only
  * after the server has the business (finishBusinessSetup keeps that order).
  *
- * My business: the business finishes setup (`markOnboarded`, kept in `useSetup().finished`, never in keys.me), then the first sale.
- * Both: then "your own money".
+ * My business: the business finishes setup (`markOnboarded`, kept in `useSetup().finished`, never in keys.me), then where sales and
+ * costs go (B3-Channels). Both: then how money comes in and where it lives (B3-BothStep3).
+ *
+ * Coming back with the business already made (made on another phone, or before a stop): only the money is asked, and what it sells
+ * too if the business never said (saved with PATCH /v1/business).
  */
 export default function BusinessSetup() {
   const { colour } = STAGE;
@@ -48,9 +56,14 @@ export default function BusinessSetup() {
   const online = useOnline();
   const b = businessWords(lang);
   const w = businessNativeCopy(lang);
+  const words = businessOnboardingCopy(lang);
   const path = setup.answer ?? me.data?.useFor ?? "BUSINESS";
   const { step, total } = stepOf("business", path);
   const business = state.data?.business ?? null;
+  const savedSells = sellsOf(business);
+  const sells = setup.sells ?? savedSells;
+  // asked while the business is being made, or when the one already made never said
+  const askSells = !business || !savedSells;
 
   const [name, setName] = useState("");
   const [dayText, setDayText] = useState(() => dayBoxText(dayKey(new Date())));
@@ -60,10 +73,10 @@ export default function BusinessSetup() {
   const capitalSaved = useRef(false); // a second press must not add the money twice
   const day = readDay(dayText);
 
-  const onDone = () => router.push(path === "BOTH" ? ONBOARDING_ROUTES.money : ONBOARDING_ROUTES.sale);
+  const onDone = () => router.push(path === "BOTH" ? ONBOARDING_ROUTES.money : ONBOARDING_ROUTES.places);
 
   async function submit() {
-    if (busy) return;
+    if (busy || !sells) return;
     setProblem(null);
     let checked: { name: string; startedOn: string } | null = null;
     if (!business) {
@@ -80,10 +93,12 @@ export default function BusinessSetup() {
     }
     setBusy(true);
     try {
+      // A business made before the question: what it sells is saved first (needs a connection, like the rest of this screen).
+      if (business && !savedSells && online) await updateBusiness(queryClient, { sells });
       const outcome = await finishBusinessSetup({
         online,
         exists: !!business,
-        create: () => createBusiness(queryClient, { name: checked!.name, startedOn: checked!.startedOn }),
+        create: () => createBusiness(queryClient, { name: checked!.name, startedOn: checked!.startedOn, sells }),
         capital,
         queue: async (entry) => {
           await saveBusinessEntry(entry);
@@ -113,16 +128,18 @@ export default function BusinessSetup() {
   const footer = (
     <View className="gap-3">
       {problem ? <Notice text={problem} testID="setup-problem" /> : null}
-      <Button variant="stage-primary" label={copy.continue} busyLabel={copy.saving} busy={busy} onPress={() => void submit()} testID="setup-continue" />
+      {/* Continue waits for what the business sells (required); Other is the way out */}
+      <Button variant="stage-primary" label={copy.continue} busyLabel={copy.saving} busy={busy} disabled={!sells} onPress={() => void submit()} testID="setup-continue" />
     </View>
   );
 
   return (
     <StageScreen top={<BackButton label={copy.back} onPress={() => router.back()} />} progress={{ step, total, label: copy.stepOf(step, total) }} footer={footer}>
-      <SetupTitle title={business && !busy ? copy.bizAlready(business.name) : copy.bizTitle} hint={business ? undefined : copy.bizHint} />
+      <SetupTitle title={business && !busy ? copy.bizAlready(business.name) : copy.bizTitle} hint={business ? undefined : words.setupHint} />
       {!business || busy ? (
         <View className="mt-4 gap-4">
           <TextField tone="stage" label={copy.bizName} value={name} onChangeText={setName} placeholder={copy.bizNamePlaceholder} maxLength={NAME_MAX + 20} autoComplete="organization" autoCapitalize="words" testID="setup-biz-name" />
+          {askSells ? <SellsQuestion words={words} sells={sells} onPick={(next) => setup.set({ sells: next })} lang={lang} /> : null}
           <TextField
             tone="stage"
             label={copy.bizStarted}
@@ -134,15 +151,23 @@ export default function BusinessSetup() {
             testID="setup-biz-started"
           />
         </View>
+      ) : askSells ? (
+        <View className="mt-4">
+          <SellsQuestion words={words} sells={sells} onPick={(next) => setup.set({ sells: next })} lang={lang} />
+        </View>
       ) : null}
       <View className="mt-4 gap-2">
-        <TextField tone="stage" label={copy.bizMoney} value={moneyText} onChangeText={setMoneyText} placeholder={copy.bizMoneyPlaceholder} keyboardType="decimal-pad" helper={copy.bizMoneyHint} testID="setup-biz-money" />
+        <TextField tone="stage" label={`${copy.bizMoney} ${words.optional}`} value={moneyText} onChangeText={setMoneyText} placeholder={copy.bizMoneyPlaceholder} keyboardType="decimal-pad" helper={copy.bizMoneyHint} testID="setup-biz-money" />
         <View className="flex-row gap-2">
           {CHIPS.map((naira) => (
             <View key={naira} className="flex-1">
               <MoneyPick label={formatNaira(naira * 100).replace(",000", "k")} selected={moneyText === String(naira)} onPress={() => setMoneyText(moneyText === String(naira) ? "" : String(naira))} testID={`setup-biz-chip-${naira}`} />
             </View>
           ))}
+        </View>
+        {/* as drawn: always there; it empties the box (the money can be added later in Settings) */}
+        <View className="self-start">
+          <StageTextButton label={words.moneySkip} onPress={() => setMoneyText("")} testID="setup-biz-money-skip" accent />
         </View>
       </View>
       <View className="mt-4 flex-row items-start gap-2">
@@ -152,6 +177,23 @@ export default function BusinessSetup() {
         </Text>
       </View>
     </StageScreen>
+  );
+}
+
+/** "What you sell" with its chips, and while nothing is picked, the line that says why Continue waits. */
+function SellsQuestion({ words, sells, onPick, lang }: { words: BusinessOnboardingCopy; sells: BusinessSells | null; onPick: (next: BusinessSells) => void; lang: Lang }) {
+  return (
+    <View testID="setup-biz-sells">
+      <Text variant="label-md" className="mb-2 text-pp-on-hero">
+        {words.sellsLabel}
+      </Text>
+      <SellsChips tone="stage" value={sells} onChange={onPick} lang={lang} />
+      {!sells ? (
+        <Text variant="body-sm" className="mt-1.5 text-pp-outline-strong" testID="setup-biz-sells-hint">
+          {words.sellsHint}
+        </Text>
+      ) : null}
+    </View>
   );
 }
 

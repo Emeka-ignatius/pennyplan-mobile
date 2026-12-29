@@ -143,7 +143,7 @@ export default function AboutYou() {
           <Text variant="body-sm" className="mt-2 text-pp-outline-strong">
             {copy.useHint}
           </Text>
-          {useFor === "BUSINESS" ? <OtherAccountLink lang={lang} /> : null}
+          {useFor === "BUSINESS" || useFor === "BOTH" ? <OtherAccountLink lang={lang} /> : null}
         </>
       ) : null}
     </StageScreen>

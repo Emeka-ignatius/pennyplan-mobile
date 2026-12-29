@@ -7,6 +7,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { SetupProvider, type SetupState } from "@/components/onboarding/setup-context";
 import { ToastProvider } from "@/components/ui/toast";
+import { businessOnboardingCopy } from "@/lib/messages-native/business-onboarding-copy";
 import { onboardingText } from "@/lib/messages-native/onboarding-copy";
 import type { BusinessState, Me } from "@/lib/queries/onboarding";
 import { ApiProblem } from "@/lib/query/api";
@@ -82,10 +83,12 @@ import FirstSpend from "@/app/onboarding/first";
 import AboutYou from "@/app/onboarding/index";
 import Income from "@/app/onboarding/income";
 import OwnMoney from "@/app/onboarding/money";
+import SalesPlaces from "@/app/onboarding/places";
 /* eslint-enable import/first */
 
 const EN = onboardingText("EN");
 const PCM = onboardingText("PCM");
+const B = businessOnboardingCopy("EN");
 const ME: Me = {
   id: "u1",
   email: "ada@example.com",
@@ -181,7 +184,9 @@ describe("P1-Onboard1: name, language, use", () => {
     await render(wrap(<AboutYou />, { business: BUSINESS_MODE }));
     expect(screen.getByText(EN.useTitle)).toBeTruthy();
     expect(disabled("setup-continue")).toBe(true);
+    expect(screen.queryByTestId("setup-other-account")).toBeNull();
     await fireEvent.press(screen.getByTestId("setup-use-BOTH"));
+    expect(screen.getByTestId("setup-other-account")).toBeTruthy(); // B3-Start: offered for Both too, not only My business
     expect(disabled("setup-continue")).toBe(false);
     await fireEvent.press(screen.getByTestId("setup-continue"));
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/onboarding/business"));
@@ -222,9 +227,9 @@ describe("P1-Onboard1: name, language, use", () => {
     expect(screen.getByText(PCM.nameTitle)).toBeTruthy();
   });
 
-  it("business only, left after the business was made: stamps setup quietly and opens the first sale", async () => {
-    await render(wrap(<AboutYou />, { me: { ...ME, useFor: "BUSINESS" }, business: { available: true, business: { name: "Ike's Kitchen", startedOn: "2026-12-01", openingCashKobo: null, paused: false, createdAt: "2026-12-26T08:00:00.000Z" } } }));
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/onboarding/sale"));
+  it("business only, left after the business was made: stamps setup quietly and opens where sales and costs go (B3, 3 of 4)", async () => {
+    await render(wrap(<AboutYou />, { me: { ...ME, useFor: "BUSINESS" }, business: { available: true, business: { name: "Ike's Kitchen", startedOn: "2026-12-01", openingCashKobo: null, sells: "FOOD", paused: false, createdAt: "2026-12-26T08:00:00.000Z" } } }));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/onboarding/places"));
     expect(mockApi.saveMe).toHaveBeenCalledWith({ onboarded: true });
   });
 
@@ -296,19 +301,41 @@ describe("P1-Onboard3: where money lives", () => {
   });
 });
 
-describe("Both: your own money", () => {
-  it("needs how money comes in; places are optional, with more on request; then the first sale", async () => {
+describe("Both: money in, and where it lives (B3-BothStep3)", () => {
+  it("needs how money comes in; every place shows at once and none is needed; then Setting up (which saves them)", async () => {
     await render(wrap(<OwnMoney />, { setup: { answer: "BOTH" } }));
     expect(screen.getByText("3 of 4")).toBeTruthy();
+    expect(screen.getByText(B.bothTitle)).toBeTruthy();
     expect(disabled("setup-continue")).toBe(true);
-    expect(screen.queryByTestId("setup-channel-GTBank")).toBeNull();
-    await fireEvent.press(screen.getByTestId("setup-more-places"));
+    expect(screen.getByText(EN.picked([]))).toBeTruthy();
     await fireEvent.press(screen.getByTestId("setup-channel-GTBank"));
+    await fireEvent.press(screen.getByTestId("setup-channel-Cash"));
+    expect(screen.getByText(EN.picked(["GTBank", "Cash"]))).toBeTruthy();
     await fireEvent.press(screen.getByTestId("setup-income-IRREGULAR"));
     await fireEvent.press(screen.getByTestId("setup-continue"));
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/onboarding/sale"));
-    expect(mockApi.createAccount).toHaveBeenCalledWith({ name: "GTBank", type: "BANK" });
-    expect(mockApi.saveMe).toHaveBeenLastCalledWith({ incomePattern: "IRREGULAR" });
+    expect(mockPush).toHaveBeenCalledWith("/onboarding/setting-up");
+    expect(mockApi.createAccount).not.toHaveBeenCalled(); // Setting up saves them
+    expect(mockApi.saveMe).not.toHaveBeenCalled();
+  });
+
+  it("a place typed with Add another is picked", async () => {
+    await render(wrap(<OwnMoney />, { setup: { answer: "BOTH" } }));
+    await fireEvent.press(screen.getByTestId("setup-add-OFF"));
+    await fireEvent.changeText(screen.getByTestId("setup-add-input"), "Paga");
+    await fireEvent.press(screen.getByTestId("setup-add-save"));
+    expect(screen.getByText(EN.picked(["Paga"]))).toBeTruthy();
+  });
+});
+
+describe("My business: where sales and costs go (B3-Channels)", () => {
+  it("3 of 4, the business words, nothing needed, then Setting up", async () => {
+    await render(wrap(<SalesPlaces />, { setup: { answer: "BUSINESS" } }));
+    expect(screen.getByText("3 of 4")).toBeTruthy();
+    expect(screen.getByText(B.placesTitle)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("setup-channel-OPay"));
+    expect(screen.getByText(EN.picked(["OPay"]))).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("setup-continue"));
+    expect(mockPush).toHaveBeenCalledWith("/onboarding/setting-up");
   });
 });
 

@@ -29,6 +29,7 @@ None stored here.
 
 ## Change notes
 - **28 Dec 2026 (device fix):** `createApiClient` no longer sets `cache: "no-store"`; it sends the request header `Cache-Control: no-store` instead (same in `lib/auth/auth-api.ts`, `lib/query/upload.ts`, `lib/query/download.ts`). Why: React Native's fetch carries out `cache: "no-store"` by adding `_=<time>` to every GET address, and the API's strict query checks (`/v1/insights/summary`, `/v1/business/summary`, the export) refused the unknown key with 400, so Insights always showed "These numbers need a connection". Still never from a cache (the phone's HTTP layer honours the header). No change to auth, cookies (`credentials: "omit"`) or types.
+- **29 Dec 2026 (business sells):** `schema.d.ts` regenerated with `pnpm api:generate` from `penny-plan-backend/openapi/openapi.json` at backend feat/mobile `acf71af` (merge of feat/business-sells). The only change: `sells` (FOOD | FASHION | BEAUTY | PHONES_GADGETS | PROVISIONS | SERVICES | OTHER) is required on `CreateBusinessRequest`, optional (never null) on `UpdateBusinessRequest`, and on `BusinessResponse` (null for a business set up before it was asked). Why: business setup asks what the business sells so the Add sheet can suggest what was sold (owner decision 29 Dec 2026). Nothing hand-edited; no change to the client, auth or headers.
 
 ## Related
 Root `CLAUDE.md`; web `penny-plan/lib/api/CLAUDE.md`; API root `CLAUDE.md` (OpenAPI section); spec `SPEC_MOBILE_APP_Latest.md` section 2.

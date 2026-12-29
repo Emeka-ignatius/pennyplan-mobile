@@ -75,7 +75,7 @@ describe("the outbox's doors to the API", () => {
     expect(await fetchDebts()).toEqual([{ id: "d1" }]);
     expect(await fetchBusiness()).toBeNull();
     stub(async () => json(200, { name: "Ike's Kitchen", startedOn: "2026-09-01", openingCashKobo: null, paused: false, createdAt: "2026-09-01T00:00:00.000Z" }));
-    expect(await fetchBusiness()).toEqual({ name: "Ike's Kitchen", startedOn: "2026-09-01", openingCashKobo: null, paused: false });
+    expect(await fetchBusiness()).toEqual({ name: "Ike's Kitchen", startedOn: "2026-09-01", openingCashKobo: null, paused: false, sells: null });
     stub(async () => json(401, { code: "SESSION_EXPIRED", message: "x" }));
     await expect(fetchBusiness()).rejects.toMatchObject({ status: 401 });
   });

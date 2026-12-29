@@ -5,9 +5,10 @@ import { BUSINESS_READ_LIMIT, resolveMyBusiness, type BusinessAnswer, type MyBus
 import { requestSync } from "@/lib/auth/phone";
 import { getUserId } from "@/lib/auth/session";
 import type { components } from "@/lib/api/schema";
+import type { BusinessSells } from "@/lib/business/business-sells";
 import { createEntry, type NewEntry } from "@/lib/offline-sync/outbox";
 import { getDb } from "@/lib/offline-sync/runtime";
-import { saveBusiness, savedBusiness } from "@/lib/offline-sync/saved-business";
+import { readSells, saveBusiness, savedBusiness } from "@/lib/offline-sync/saved-business";
 import { api, unwrap } from "@/lib/query/api";
 import { keys } from "@/lib/query/keys";
 
@@ -26,21 +27,29 @@ import { businessStateQuery, useBusinessState, type BusinessState } from "./onbo
  *   any network call), then `requestSync()`.
  * - Writes are plain functions, never `useMutation` (a mutation started with no signal waits silently).
  */
+/*
+ * What the business sells (`sells`, owner decision 29 Dec 2026): required when a business is set up (the API answers 400 without it),
+ * changeable but never cleared afterwards (null is refused), null in the answer for a business set up before it was asked.
+ */
 export type Business = components["schemas"]["BusinessResponse"];
 export type NewBusiness = components["schemas"]["CreateBusinessRequest"];
 export type BusinessChanges = components["schemas"]["UpdateBusinessRequest"];
+
+/** What a business sells, from the server's answer (or null: not said yet). Guarded, so an unknown value never reaches a screen. */
+export const sellsOf = (business: Pick<Business, "sells"> | null | undefined): BusinessSells | null => readSells(business?.sells);
 export type BusinessStatementRequest = components["schemas"]["StatementRequestBody"];
 export type StatementResult = components["schemas"]["BusinessStatementResponse"];
 export { businessStateQuery, useBusinessState, type BusinessState };
 
-/** POST /v1/business: turn Business mode on. The answer goes into `keys.business` at once. */
+/** POST /v1/business: turn Business mode on (what it sells is required). The answer goes into `keys.business` at once. */
 export async function createBusiness(queryClient: QueryClient, body: NewBusiness): Promise<Business> {
+  if (!body.sells) throw new Error("A business needs what it sells (Other when none fits).");
   const business = await unwrap(api.POST("/v1/business", { body }));
   queryClient.setQueryData<BusinessState>(keys.business, { available: true, business });
   return business;
 }
 
-/** PATCH /v1/business: rename, change the start day or opening cash, or turn it off and on (`paused`). Entries are always kept. */
+/** PATCH /v1/business: rename, change the start day, opening cash or what it sells, or turn it off and on (`paused`). Entries are always kept. */
 export async function updateBusiness(queryClient: QueryClient, body: BusinessChanges): Promise<Business> {
   const business = await unwrap(api.PATCH("/v1/business", { body }));
   queryClient.setQueryData<BusinessState>(keys.business, { available: true, business });
@@ -60,7 +69,7 @@ export const savedBusinessQuery = {
   retry: false,
 };
 
-const toKnown = (b: Business | null) => (b ? { name: b.name, startedOn: b.startedOn, openingCashKobo: b.openingCashKobo, paused: b.paused } : null);
+const toKnown = (b: Business | null) => (b ? { name: b.name, startedOn: b.startedOn, openingCashKobo: b.openingCashKobo, paused: b.paused, sells: sellsOf(b) } : null);
 
 /**
  * The business for the business screens (the web's `useMyBusiness`): the server's answer, remembered on the phone for the person it

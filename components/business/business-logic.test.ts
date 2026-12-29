@@ -63,7 +63,7 @@ const cost = (kobo: number, day = 16, category: LocalEntry["businessCategory"] =
 const capital = (kobo: number, day = 1) => entry({ amountKobo: kobo, occurredAt: at(day), businessKind: "CAPITAL_IN", type: "INCOME" });
 
 describe("which business the screens show (resolveMyBusiness)", () => {
-  const known = { name: "Ike's Kitchen", startedOn: "2026-11-01", openingCashKobo: null, paused: false };
+  const known = { name: "Ike's Kitchen", startedOn: "2026-11-01", openingCashKobo: null, paused: false, sells: null };
   it("waits while nothing is known", () => expect(resolveMyBusiness({ answer: undefined, failed: false, saved: { business: known } })).toEqual({ status: "loading" }));
   it("the server's answer wins over the phone's memory", () => {
     expect(resolveMyBusiness({ answer: { business: null }, failed: false, saved: { business: known } })).toEqual({ status: "off" });

@@ -1,24 +1,28 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState, type ComponentRef } from "react";
 import { ScrollView, View } from "react-native";
 
 import { dateLine } from "@/components/home/entry-words";
 import { useLang, useOnline } from "@/components/home/hooks";
 import { OfflineBanner } from "@/components/home/offline-banner";
 import { PennyBar } from "@/components/home/penny-bar";
+import { HomeTour } from "@/components/onboarding/home-tour";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
 import { usePhone } from "@/lib/auth/phone";
 import { businessNativeCopy, businessWords } from "@/lib/messages-native/business-copy";
 import { businessScreenCopy } from "@/lib/messages-native/business-screens-copy";
-import { useBusinessEntries } from "@/lib/queries/business";
+import { sellsOf, useBusinessEntries } from "@/lib/queries/business";
 import { useAccountNames } from "@/lib/queries/lookups";
+import { useMe } from "@/lib/queries/me";
+import { useBusinessState } from "@/lib/queries/onboarding";
 import { keys } from "@/lib/query/keys";
 
 import { homeFigures, keepOf100, paceTip, salesAndCosts, type HomeRange } from "./business-logic";
 import { FirstSaleCard, MonthHero, ProfitHero, PutInCard, RangeChips, SoldCosts, TodaySection, WeekBars } from "./home-parts";
 import { BusinessPausedScreen } from "./business-paused";
+import { SellsAsk } from "./sells-ask";
 import { useAppSide } from "./use-app-side";
 
 /**
@@ -29,6 +33,9 @@ import { useAppSide } from "./use-app-side";
  *    bar with the mic, profit this week, money put in with Penny's tip, then today's entries.
  *  - A business-only account (B2-BusinessOnlyHome): the date and the business's name, this month's profit with "Report" and
  *    "You keep ₦35 of every ₦100", Sold and Costs, the quick-capture bar, today's entries.
+ *
+ * First visit: B3-BusinessTour's card rings the quick-capture bar once per person (the Home tour's machinery, `tour="business"`).
+ * A business set up before "What you sell" was asked gets the one-time card under the bar (SellsAsk); logging never waits for it.
  *
  * With nothing logged yet the screen keeps the same shape at ₦0, and the place of today's list says how to log the first sale
  * (B2-FirstSale's words), so a new business never sees a near-empty screen.
@@ -46,6 +53,9 @@ export function BusinessHome() {
   const { nameOf: accountName } = useAccountNames();
   const [range, setRange] = useState<HomeRange>("today");
   const [now, setNow] = useState(() => new Date());
+  const barRef = useRef<ComponentRef<typeof View>>(null);
+  const me = useMe();
+  const server = useBusinessState();
 
   // Back on this screen (from the add sheet, the background): read the diary again, and move "today" on after midnight.
   useFocusEffect(
@@ -82,7 +92,14 @@ export function BusinessHome() {
 
   const only = side === "business-only";
   const today = salesAndCosts(f.todayEntries);
-  const bar = <PennyBar onOpen={add} onSpeak={speak} speakLabel={s.speakSaleOrCost} micFilled label={w.barLabel} example={w.barExample} lang={lang} />;
+  const bar = (
+    <View ref={barRef} collapsable={false}>
+      <PennyBar onOpen={add} onSpeak={speak} speakLabel={s.speakSaleOrCost} micFilled label={w.barLabel} example={w.barExample} lang={lang} />
+    </View>
+  );
+  // only when the server itself says the business never answered (an old phone memory without the field must not ask)
+  const ask = server.data?.business && !sellsOf(server.data.business) && me.data?.id ? <SellsAsk business={my.business.name} userId={me.data.id} lang={lang} /> : null;
+  const tour = <HomeTour tour="business" targetRef={barRef} />;
   const list = f.isEmpty ? (
     <FirstSaleCard onAdd={add} lang={lang} />
   ) : (
@@ -106,8 +123,10 @@ export function BusinessHome() {
           <MonthHero netProfitKobo={month.netProfitKobo} keep={keepOf100(month)} onReport={report} lang={lang} />
           <SoldCosts salesKobo={month.salesKobo} costsKobo={month.costOfGoodsKobo + month.operatingCostsKobo} lang={lang} />
           {bar}
+          {ask}
           {list}
         </ScrollView>
+        {tour}
       </View>
     );
   }
@@ -127,10 +146,12 @@ export function BusinessHome() {
           lang={lang}
         />
         {bar}
+        {ask}
         <WeekBars bars={f.week} totalKobo={f.ranges.week.netProfitKobo} lang={lang} />
         {showPutIn && f.allTime ? <PutInCard earnedKobo={f.allTime.earnedBackKobo ?? 0} capitalKobo={f.allTime.capitalInKobo} percent={f.paidBackPercent ?? 0} tip={tip} lang={lang} /> : null}
         {list}
       </ScrollView>
+      {tour}
     </View>
   );
 }

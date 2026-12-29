@@ -2,6 +2,7 @@ import { dayKey, isoFromWhen, whenFromIso, type When } from "@/components/add/ad
 import { periodStart, matchesQuery, type Period } from "@/components/activity/filters";
 import { TYPE_FOR_KIND, type BusinessCategory, type BusinessKind } from "@/lib/business/business-fields";
 import { allTimeFigures, periodFigures, totalsOf, type AllTimeFigures, type BusinessMathEntry, type DayFigures, type PeriodFigures } from "@/lib/business/business-math";
+import type { BusinessSells } from "@/lib/business/business-sells";
 import { costCategoryFromWords, hasSignal, readBusinessWords } from "@/lib/business/business-words";
 import { parseNairaInput } from "@/lib/money";
 import type { businessCopy } from "@/lib/messages/business-copy";
@@ -20,6 +21,8 @@ export interface KnownBusiness {
   startedOn: string;
   openingCashKobo: number | null;
   paused: boolean;
+  /** what it sells (the Add sheet's suggestions); null: set up before the question was asked */
+  sells: BusinessSells | null;
 }
 export type BusinessAnswer = { business: KnownBusiness | null } | null;
 
@@ -527,6 +530,30 @@ export function recentItems(entries: readonly LocalEntry[], max = 6): string[] {
     if (items.length >= max) break;
   }
   return items;
+}
+
+/** Most item chips "What was sold" shows (not counting "+ New item", which always stays). */
+export const ITEM_CHIPS_MAX = 12;
+
+/**
+ * The "What was sold" chips (B1-AddSale, owner decision 29 Dec 2026): what is on the card now (when it is a new name), then the
+ * person's own recent items, then the suggestions for what the business sells, each name once (case and spaces ignored), at most
+ * `max`. Own items always come before suggestions; a business that has not said what it sells (or sells Other) gets none.
+ */
+export function saleItemChips({ current, recent, suggestions, max = ITEM_CHIPS_MAX }: { current?: string; recent: readonly string[]; suggestions: readonly string[]; max?: number }): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  // what is on the card leads only when it is a new name, so tapping a chip never moves it
+  const known = [...recent, ...suggestions].some((n) => itemKey(n) === itemKey(current ?? ""));
+  for (const raw of [known ? "" : (current ?? ""), ...recent, ...suggestions]) {
+    const name = raw.trim().replace(/\s+/g, " ");
+    const key = itemKey(name);
+    if (!name || seen.has(key)) continue;
+    seen.add(key);
+    out.push(name);
+    if (out.length >= max) break;
+  }
+  return out;
 }
 
 export interface SoldItem {

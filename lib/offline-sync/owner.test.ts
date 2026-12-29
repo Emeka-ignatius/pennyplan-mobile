@@ -28,7 +28,7 @@ describe("the other person's unsent work goes to its own file", () => {
     const d = await createDebt(db, { personName: "Tunde", initialKobo: 1_000 });
     await addIncrease(db, d.id, { amountKobo: 10 });
     await saveProfile(db, { id: A, name: "Ada", lang: "PCM" });
-    await saveBusiness(db, A, { name: "Ada's Kitchen", startedOn: "2026-09-01", openingCashKobo: null, paused: false });
+    await saveBusiness(db, A, { name: "Ada's Kitchen", startedOn: "2026-09-01", openingCashKobo: null, paused: false, sells: null });
 
     expect(await switchOwner(db, B)).toBe("ok");
     expect(await driver.exists(parkedName(A))).toBe(true);

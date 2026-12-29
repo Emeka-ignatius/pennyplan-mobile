@@ -7,6 +7,7 @@ import { businessScreenCopyEnglish as S } from "@/lib/messages-native/business-s
 import { homeCopyEnglish } from "@/lib/messages/copy";
 import type { PennyPlanDb } from "@/lib/offline-sync/db";
 import { createEntry } from "@/lib/offline-sync/outbox";
+import { saveBusiness } from "@/lib/offline-sync/saved-business";
 import { openTestDiary, peek } from "@/test/diary";
 
 import { fakeApi, goodDay, ME, settleScreens, wrap } from "./home-harness";
@@ -201,6 +202,54 @@ describe("adding to the business", () => {
     mockApi.routes["GET /v1/business"] = () => ({ status: 404, body: { code: "NOT_FOUND", details: { reason: "NOT_TURNED_ON" } } });
     await render(wrap(<AddRoute />));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(await peek.outboxCount(mockDiary.db!)).toBe(0);
+  });
+});
+
+describe("What was sold: own items first, then suggestions for what the business sells (owner, 29 Dec 2026)", () => {
+  const chipLabels = () => screen.getAllByTestId(/^biz-item-/).map((c) => String(c.props.testID).replace("biz-item-", ""));
+  const sale = (note: string, minutesAgo: number) =>
+    createEntry(mockDiary.db!, { type: "INCOME", amountKobo: 100_000, occurredAt: new Date(Date.now() - minutesAgo * 60_000).toISOString(), note, businessKind: "SALE" });
+
+  it("recent items lead, then the Food suggestions, never twice (case ignored); + New item stays", async () => {
+    mockApi.routes["GET /v1/business"] = () => ({ status: 200, body: { ...BUSINESS, sells: "FOOD" } });
+    await sale("Egusi soup", 5);
+    await sale("jollof rice", 1);
+    await render(wrap(<AddRoute />));
+    // the diary and the business answer arrive separately; once both are in, this is the order
+    await waitFor(() => expect(chipLabels()).toEqual(["jollof rice", "Egusi soup", "Fried rice", "Small chops", "Shawarma", "Meat pie", "Puff-puff", "Drinks", "Takeaway packs"]), { timeout: 5000 });
+    expect(screen.getByTestId("biz-new-item")).toBeTruthy();
+    await press("biz-item-Shawarma");
+    expect(screen.getByTestId("biz-item-Shawarma").props.accessibilityState).toEqual({ selected: true });
+    expect(chipLabels()[4]).toBe("Shawarma"); // picking a suggestion never moves it
+  });
+
+  it("a business that has not said (or sells Other) gets only its own items", async () => {
+    mockApi.routes["GET /v1/business"] = () => ({ status: 200, body: { ...BUSINESS, sells: "OTHER" } });
+    await sale("Egusi soup", 5);
+    await render(wrap(<AddRoute />));
+    await waitFor(() => expect(chipLabels()).toEqual(["Egusi soup"]), { timeout: 5000 });
+    expect(screen.getByTestId("biz-new-item")).toBeTruthy();
+  });
+
+  it("with no signal the suggestions come from what the phone remembers", async () => {
+    await saveBusiness(mockDiary.db!, "user-ada", { name: BUSINESS.name, startedOn: BUSINESS.startedOn, openingCashKobo: null, paused: false, sells: "PHONES_GADGETS" });
+    mockApi.setOffline(true);
+    await render(wrap(<AddRoute />));
+    await waitFor(() => expect(chipLabels()).toContain("Charger"), { timeout: 5000 });
+    expect(chipLabels()[0]).toBe("Phone");
+  });
+});
+
+describe("the amount's problem (owner's dark screenshots, 29 Dec 2026)", () => {
+  it("is the error border and the words under it, on the field's own background (no red fill)", async () => {
+    await render(wrap(<AddRoute />));
+    await press("biz-log");
+    expect(await screen.findByTestId("biz-amount-problem")).toBeTruthy();
+    const box = String(screen.getByTestId("biz-amount-box").props.className ?? "");
+    expect(box).toContain("border-pp-error");
+    expect(box).toContain("bg-pp-surface");
+    expect(box).not.toContain("error-container");
     expect(await peek.outboxCount(mockDiary.db!)).toBe(0);
   });
 });

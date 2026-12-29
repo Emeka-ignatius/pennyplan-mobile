@@ -3,19 +3,28 @@ import { router, useFocusEffect, usePreventRemove } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { View } from "react-native";
 
+import { BusinessBuildingCard } from "@/components/onboarding/business-building-card";
 import { BackButton, SetupTitle } from "@/components/onboarding/parts";
 import { readCategoriesWith, SETUP_STEPS, type SettingUpDeps, type SetupProgress, type SetupStep, type StepState } from "@/components/onboarding/setting-up";
 import { BuildingCard, ChecklistRow, Enter, rise } from "@/components/onboarding/setting-up-parts";
+import { markOnboarded } from "@/components/onboarding/setup-actions";
 import { useSetup } from "@/components/onboarding/setup-context";
-import { nextScreen, ONBOARDING_ROUTES, stepOf } from "@/components/onboarding/setup-path";
+import { nextScreen, ONBOARDING_ROUTES, stepOf, type UseFor } from "@/components/onboarding/setup-path";
 import { useCalmMotion, useRevealClock, useSettingUpRun } from "@/components/onboarding/use-setting-up";
 import { StageScreen } from "@/components/pp/stage-screen";
 import { Notice } from "@/components/shell/notice";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
-import { createAccount, listAccounts, saveMe } from "@/lib/queries/onboarding";
+import { businessOnboardingCopy } from "@/lib/messages-native/business-onboarding-copy";
+import { useMe } from "@/lib/queries/me";
+import { createAccount, listAccounts, saveMe, useBusinessState } from "@/lib/queries/onboarding";
 
 /**
+ * The business paths (B3-SettingUp): the same screen after step 3 (B3-Channels for My business, B3-BothStep3 for Both), with the
+ * business card ("Getting De-Foodies ready"), the business rows, and "You're set. Log your first sale" to B2-FirstSale. Both saves
+ * how money comes in last, as the personal path does; My business has no income question, so the last step stamps setup as finished
+ * (or keeps the stamp the business screen already got). Nothing goes into keys.me here either.
+ *
  * P1-SettingUp: shown after "Finish setup" (P1-Onboard3) while the personal setup is saved, so the person sees it being
  * built instead of a busy button. The work (components/onboarding/setting-up.ts) starts as the screen opens and is never
  * slowed down: create the places picked, read the categories, then save how money comes in (last; it finishes setup on
@@ -30,8 +39,14 @@ export default function SettingUp() {
   const queryClient = useQueryClient();
   const setup = useSetup();
   const { copy, lang, picked, income, name } = setup;
+  const me = useMe();
+  const businessState = useBusinessState();
   const calm = useCalmMotion();
-  const { step, total } = stepOf("channels", "PERSONAL");
+  const path: UseFor = setup.answer ?? me.data?.useFor ?? "PERSONAL";
+  const forBusiness = path !== "PERSONAL";
+  const words = businessOnboardingCopy(lang);
+  const businessName = businessState.data?.business?.name ?? null;
+  const { step, total } = stepOf(path === "BUSINESS" ? "places" : path === "BOTH" ? "money" : "channels", path);
 
   const deps = useMemo<SettingUpDeps>(() => ({ saveMe, listAccounts, createAccount, readyCategories: readCategoriesWith(queryClient) }), [queryClient]);
   const setSetup = setup.set;
@@ -39,7 +54,10 @@ export default function SettingUp() {
     () => (p: SetupProgress) => setSetup({ ...(p.accounts && { accounts: p.accounts }), ...(p.me && { finished: p.me }) }),
     [setSetup],
   );
-  const run = useSettingUpRun({ income, picked, deps, lang, couldNotSave: copy.couldNotSave, onProgress });
+  // My business: no income question; the business screen usually stamped setup already (kept in `finished`)
+  const finished = setup.finished;
+  const finish = useMemo(() => (path === "BUSINESS" ? () => (finished ? Promise.resolve(finished) : markOnboarded()) : undefined), [path, finished]);
+  const run = useSettingUpRun({ income, finish, picked, deps, lang, couldNotSave: copy.couldNotSave, onProgress });
   const passed = useRevealClock(calm);
 
   // Start once as the screen opens (a second mount in development's strict mode starts nothing more).
@@ -48,9 +66,9 @@ export default function SettingUp() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    if (!income) return router.back(); // how money comes in is needed first
+    if (!income && path !== "BUSINESS") return router.back(); // how money comes in is needed first
     void start();
-  }, [income, start]);
+  }, [income, path, start]);
 
   // The phone's Back button and gesture leave only when nothing is in flight.
   usePreventRemove(run.running);
@@ -73,18 +91,18 @@ export default function SettingUp() {
   const goOn = () => {
     if (left.current) return;
     left.current = true;
-    router.push(ONBOARDING_ROUTES[nextScreen("channels", "PERSONAL") ?? "first"]);
+    router.push(forBusiness ? ONBOARDING_ROUTES.sale : ONBOARDING_ROUTES[nextScreen("channels", "PERSONAL") ?? "first"]);
   };
 
   const rows: { id: SetupStep; label: string }[] = [
     { id: "places", label: copy.settingUpPlaces(picked.map((c) => c.label)) },
-    { id: "categories", label: copy.settingUpCategories },
-    { id: "home", label: copy.settingUpHome },
+    { id: "categories", label: forBusiness ? words.settingUpCategories : copy.settingUpCategories },
+    { id: "home", label: forBusiness ? words.settingUpHome : copy.settingUpHome },
   ];
 
   const nextButton = (
     <View className="gap-2.5">
-      <Button variant="stage-primary" label={copy.settingUpReady} onPress={goOn} testID={ready ? "setting-up-next" : undefined} disabled={!ready} />
+      <Button variant="stage-primary" label={forBusiness ? words.settingUpReady : copy.settingUpReady} onPress={goOn} testID={ready ? "setting-up-next" : undefined} disabled={!ready} />
       <Text variant="body-sm" className="text-center text-pp-outline-strong">
         {copy.settingUpNoSignal}
       </Text>
@@ -111,8 +129,17 @@ export default function SettingUp() {
       progress={{ step, total, label: copy.settingUpProgress(step, total) }}
       footer={footer}
     >
-      <SetupTitle title={copy.settingUpTitle(name)} hint={copy.settingUpHint} />
-      <BuildingCard copy={copy} picked={picked} calm={calm} />
+      {forBusiness ? (
+        <>
+          <SetupTitle title={businessName ? words.settingUpTitle(businessName, name) : copy.settingUpTitle(name)} hint={words.settingUpHint} />
+          <BusinessBuildingCard business={businessName ?? ""} picked={picked} words={words} lang={lang} calm={calm} />
+        </>
+      ) : (
+        <>
+          <SetupTitle title={copy.settingUpTitle(name)} hint={copy.settingUpHint} />
+          <BuildingCard copy={copy} picked={picked} calm={calm} />
+        </>
+      )}
       <View className="mt-12 gap-1" accessibilityLiveRegion="polite" testID="setting-up-checklist">
         {rows.map(({ id, label }) => (
           <ChecklistRow key={id} label={label} shown={shown(id)} stateWords={copy.settingUpRowState[shown(id)]} calm={calm} testID={`setting-up-${id}`} />

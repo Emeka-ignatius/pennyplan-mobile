@@ -188,7 +188,7 @@ export function StageSkeleton({ label }: { label: string }) {
 }
 
 /** A quiet text button on the stage ("I'll do it later"): white words, 48 px tall, no box (as drawn). */
-export function StageTextButton({ label, onPress, disabled = false, testID }: { label: string; onPress: () => void; disabled?: boolean; testID?: string }) {
+export function StageTextButton({ label, onPress, disabled = false, testID, accent = false }: { label: string; onPress: () => void; disabled?: boolean; testID?: string; accent?: boolean }) {
   return (
     <Pressable
       onPress={disabled ? undefined : onPress}
@@ -199,7 +199,7 @@ export function StageTextButton({ label, onPress, disabled = false, testID }: { 
       accessibilityState={{ disabled }}
       className={`h-touch items-center justify-center rounded-pp-md active:opacity-80 ${disabled ? "opacity-40" : ""}`}
     >
-      <Text variant="label-lg" className="text-pp-on-hero">
+      <Text variant="label-lg" className={accent ? "text-pp-brand-on-dark" : "text-pp-on-hero"}>
         {label}
       </Text>
     </Pressable>

@@ -11,6 +11,7 @@ import { businessCopy } from "@/lib/messages/business-copy";
 import { statementCopy } from "@/lib/messages/statement-copy";
 import { businessNativeCopyEnglish as W } from "@/lib/messages-native/business-copy";
 import { businessScreenCopyEnglish as SC } from "@/lib/messages-native/business-screens-copy";
+import { businessOnboardingCopy } from "@/lib/messages-native/business-onboarding-copy";
 import type { PennyPlanDb } from "@/lib/offline-sync/db";
 import { createEntry, type NewEntry } from "@/lib/offline-sync/outbox";
 import { saveBusiness } from "@/lib/offline-sync/saved-business";
@@ -42,11 +43,16 @@ jest.mock("expo-router", () => {
     usePathname: () => "/business",
   };
 });
+const mockKv = new Map<string, string>();
+jest.mock("expo-sqlite/kv-store", () => ({
+  Storage: { getItemSync: (k: string) => mockKv.get(k) ?? null, setItemSync: (k: string, v: string) => void mockKv.set(k, v), removeItemSync: (k: string) => void mockKv.delete(k) },
+}));
 const mockOpenEmail = jest.fn();
 jest.mock("@/lib/auth/email-app", () => ({ openEmailApp: (...a: unknown[]) => mockOpenEmail(...a) }));
 
 const BUSINESS = { name: "Ike's Kitchen", startedOn: "2026-11-01", openingCashKobo: null, paused: false, createdAt: "2026-11-01T08:00:00.000Z" };
 const EN = businessCopy;
+const B = businessOnboardingCopy("EN");
 const S = statementCopy;
 
 const realFetch = globalThis.fetch;
@@ -72,6 +78,7 @@ beforeEach(async () => {
   mockPush.mockClear();
   mockNavigate.mockClear();
   mockOpenEmail.mockClear();
+  mockKv.clear();
   mockParams.value = {};
   goodDay(mockApi);
   useFor("BOTH");
@@ -146,7 +153,7 @@ describe("Business home, someone with both", () => {
   });
 
   it("offline: the phone's memory of the business opens the screen, the numbers still count, the amber banner shows", async () => {
-    await saveBusiness(mockDiary.db!, "user-ada", { name: BUSINESS.name, startedOn: BUSINESS.startedOn, openingCashKobo: null, paused: false });
+    await saveBusiness(mockDiary.db!, "user-ada", { name: BUSINESS.name, startedOn: BUSINESS.startedOn, openingCashKobo: null, paused: false, sells: null });
     await aGoodDay();
     mockNetwork.online = false;
     onlineManager.setOnline(false); // a read with no signal pauses (it never fails): the phone's memory must answer
@@ -156,7 +163,7 @@ describe("Business home, someone with both", () => {
   });
 
   it("problem: the server can't answer, so the phone's memory is used", async () => {
-    await saveBusiness(mockDiary.db!, "user-ada", { name: BUSINESS.name, startedOn: BUSINESS.startedOn, openingCashKobo: null, paused: false });
+    await saveBusiness(mockDiary.db!, "user-ada", { name: BUSINESS.name, startedOn: BUSINESS.startedOn, openingCashKobo: null, paused: false, sells: null });
     mockApi.routes["GET /v1/business"] = () => ({ status: 500, body: { code: "INTERNAL" } });
     await aGoodDay();
     await render(wrap(<BusinessHome />));
@@ -169,6 +176,70 @@ describe("Business home, someone with both", () => {
     expect(await screen.findByTestId("biz-paused")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("biz-paused-settings"));
     expect(mockPush).toHaveBeenCalledWith("/business/settings");
+  });
+});
+
+describe("Business home: what you sell, asked once for a business set up before the question (owner, 29 Dec 2026)", () => {
+  it("asks calmly under the bar, never blocks logging, and Save sends PATCH { sells }; then it is gone", async () => {
+    let current: Record<string, unknown> = { ...BUSINESS, sells: null };
+    mockApi.routes["GET /v1/business"] = () => ({ status: 200, body: current });
+    mockApi.routes["PATCH /v1/business"] = (body) => {
+      current = { ...current, ...(body as object) };
+      return { status: 200, body: current };
+    };
+    await render(wrap(<BusinessHome />));
+    expect(await screen.findByText(B.askTitle("Ike's Kitchen"))).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("penny-bar")); // logging still works while it asks
+    expect(mockPush).toHaveBeenCalledWith("/business/add");
+    expect(screen.getByTestId("sells-ask-save").props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.press(screen.getByTestId("sells-FOOD"));
+    await fireEvent.press(screen.getByTestId("sells-ask-save"));
+    await waitFor(() => expect(mockApi.called("PATCH /v1/business")[0]?.body).toEqual({ sells: "FOOD" }));
+    await waitFor(() => expect(screen.queryByTestId("sells-ask")).toBeNull());
+  });
+
+  it("Not now hides it for good on this phone", async () => {
+    mockApi.routes["GET /v1/business"] = () => ({ status: 200, body: { ...BUSINESS, sells: null } });
+    const first = await render(wrap(<BusinessHome />));
+    await fireEvent.press(await screen.findByTestId("sells-ask-later"));
+    expect(screen.queryByTestId("sells-ask")).toBeNull();
+    expect(mockApi.called("PATCH /v1/business")).toHaveLength(0);
+    await first.unmount();
+    await render(wrap(<BusinessHome />));
+    expect(await screen.findByTestId("biz-home")).toBeTruthy();
+    await waitFor(() => expect(mockApi.called("GET /v1/business").length).toBeGreaterThan(0));
+    expect(screen.queryByTestId("sells-ask")).toBeNull();
+  });
+
+  it("no signal: the pick stays and it says a connection is needed", async () => {
+    mockApi.routes["GET /v1/business"] = () => ({ status: 200, body: { ...BUSINESS, sells: null } });
+    await render(wrap(<BusinessHome />));
+    await fireEvent.press(await screen.findByTestId("sells-BEAUTY"));
+    mockApi.setOffline(true);
+    await fireEvent.press(screen.getByTestId("sells-ask-save"));
+    expect(await screen.findByText(B.askNeedsConnection)).toBeTruthy();
+    expect(screen.getByTestId("sells-BEAUTY").props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it("a business that already said is never asked", async () => {
+    mockApi.routes["GET /v1/business"] = () => ({ status: 200, body: { ...BUSINESS, sells: "FASHION" } });
+    await render(wrap(<BusinessHome />));
+    expect(await screen.findByTestId("biz-home")).toBeTruthy();
+    await waitFor(() => expect(mockApi.called("GET /v1/business").length).toBeGreaterThan(0));
+    expect(screen.queryByTestId("sells-ask")).toBeNull();
+  });
+});
+
+describe("Business home: the first-run tour (B3-BusinessTour)", () => {
+  it("rings the quick-capture bar once with the business card; Got it remembers it on the account", async () => {
+    mockApi.routes["GET /v1/business"] = () => ({ status: 200, body: { ...BUSINESS, sells: "FOOD" } });
+    mockApi.routes["PATCH /v1/me"] = (body) => ({ status: 200, body: { ...ME, useFor: "BOTH", ...(body as object) } });
+    await render(wrap(<BusinessHome />));
+    expect(await screen.findByText(B.tourTitle, {}, { timeout: 4000 })).toBeTruthy();
+    expect(screen.getByText(B.tourBody)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("home-tour-done"));
+    await waitFor(() => expect(mockApi.called("PATCH /v1/me")[0]?.body).toEqual({ toursSeen: ["home", "business"] }));
+    expect(screen.queryByText(B.tourTitle)).toBeNull();
   });
 });
 

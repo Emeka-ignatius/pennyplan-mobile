@@ -5,12 +5,17 @@
  */
 export type UseFor = "PERSONAL" | "BUSINESS" | "BOTH";
 
-/** name: name, language, the question · business: your business · money: your own money (Both) · first / sale: log the first one */
-export type SetupScreen = "name" | "income" | "channels" | "first" | "business" | "money" | "sale";
+/**
+ * name: name, language, the question (B3-Start) · business: your business and what it sells (B2-SetupBusiness) · places: where
+ * sales and costs go (B3-Channels, My business) · money: how money comes in and where it lives (B3-BothStep3, Both) · first /
+ * sale: log the first one (B2-FirstSale for the business paths)
+ */
+export type SetupScreen = "name" | "income" | "channels" | "first" | "business" | "places" | "money" | "sale";
 
+/** Every path is four screens, as the designer drew them ("1 of 4" on B3-Start for all three answers). */
 const SCREENS: Record<UseFor, SetupScreen[]> = {
   PERSONAL: ["name", "income", "channels", "first"],
-  BUSINESS: ["name", "business", "sale"],
+  BUSINESS: ["name", "business", "places", "sale"],
   BOTH: ["name", "business", "money", "sale"],
 };
 
@@ -21,8 +26,6 @@ export const setupScreens = (useFor: UseFor | null | undefined): SetupScreen[] =
  * Where each setup screen lives. Every one is inside `app/onboarding/`, because while setup is unfinished the gate
  * (lib/auth/gate.ts) offers no other routes.
  *
- * `business` and `sale` are the Business agent's screens (B2-SetupBusiness, B2-FirstSale), still placeholders here.
- * TODO(Business agent): build `app/onboarding/business.tsx` and `app/onboarding/sale.tsx` (see their comments).
  */
 export const ONBOARDING_ROUTES = {
   name: "/onboarding",
@@ -30,18 +33,19 @@ export const ONBOARDING_ROUTES = {
   channels: "/onboarding/channels",
   first: "/onboarding/first",
   business: "/onboarding/business",
+  places: "/onboarding/places",
   money: "/onboarding/money",
   sale: "/onboarding/sale",
 } as const satisfies Record<SetupScreen, string>;
 
 /**
- * P1-SettingUp: not a step of its own (it asks nothing, so the counter still reads "of 4"), but the screen shown while
- * the personal setup is saved, between "Finish setup" on `channels` and `nextScreen("channels")` (the first spend). It
- * does the saving itself (components/onboarding/setting-up.ts). The business paths do not pass through it.
+ * P1-SettingUp / B3-SettingUp: not a step of its own (it asks nothing, so the counter still reads "of 4"), but the screen shown
+ * while step 3 is saved, between step 3 and the last screen: `channels` → first spend (My spending), `places` → first sale (My
+ * business), `money` → first sale (Both). It does the saving itself (components/onboarding/setting-up.ts).
  */
 export const SETTING_UP_ROUTE = "/onboarding/setting-up";
 
-/** The route of business setup (B2-SetupBusiness), the one hook the business fork leaves for the Business agent. */
+/** The route of business setup (B2-SetupBusiness). */
 export const BUSINESS_SETUP_ROUTE = ONBOARDING_ROUTES.business;
 
 /**
@@ -71,5 +75,5 @@ export function nextScreen(screen: SetupScreen, useFor: UseFor | null | undefine
 export function resumeAt({ useFor, hasBusiness }: { useFor: UseFor | null | undefined; hasBusiness: boolean }): { step: number; stamp: boolean } {
   if (!useFor || useFor === "PERSONAL") return { step: 1, stamp: false };
   if (!hasBusiness) return { step: 2, stamp: false };
-  return { step: 3, stamp: useFor === "BUSINESS" }; // business only: the first sale · both: their own money
+  return { step: 3, stamp: useFor === "BUSINESS" }; // business only: where sales go (setup is already finished) · both: their own money
 }

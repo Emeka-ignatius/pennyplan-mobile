@@ -2,21 +2,14 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { CHANNELS, customChannel, isCustom, isPicked, toggleChannel, withChannel, type Channel } from "@/components/onboarding/channels";
-import { BackButton, ChannelPill, DashedPill, GroupLabel, SetupTitle } from "@/components/onboarding/parts";
+import { BackButton, SetupTitle } from "@/components/onboarding/parts";
+import { PlacePicker } from "@/components/onboarding/place-picker";
 import { useSetup } from "@/components/onboarding/setup-context";
 import { SETTING_UP_ROUTE, stepOf } from "@/components/onboarding/setup-path";
 import { StageScreen } from "@/components/pp/stage-screen";
 import { Notice } from "@/components/shell/notice";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
-import { TextField } from "@/components/ui/text-field";
-
-const GROUPS = [
-  { group: "WALLET", title: "groupWallets" },
-  { group: "BANK", title: "groupBanks" },
-  { group: "OFF", title: "groupOff" },
-] as const;
 
 /**
  * P1-Onboard3: where money lives, any number of places (labels for tagging spends; PennyPlan never connects to them).
@@ -30,23 +23,9 @@ const GROUPS = [
  */
 export default function Channels() {
   const setup = useSetup();
-  const { copy, lang, picked } = setup;
+  const { copy, picked } = setup;
   const { step, total } = stepOf("channels", "PERSONAL");
-  const [adding, setAdding] = useState<Channel["group"] | null>(null);
-  const [typed, setTyped] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
-
-  const setPicked = (next: Channel[]) => setup.set({ picked: next });
-
-  function addTyped() {
-    if (!adding) return;
-    const next = customChannel(typed, adding); // filed by the section it was typed in: a bank stays a bank
-    if (!next) return setProblem(copy.addNeedsName);
-    setProblem(null);
-    setPicked(withChannel(picked, next));
-    setTyped("");
-    setAdding(null);
-  }
 
   function finish() {
     if (!setup.income) return router.back(); // how money comes in is needed first
@@ -66,46 +45,7 @@ export default function Channels() {
   return (
     <StageScreen top={<BackButton label={copy.back} onPress={() => router.back()} />} progress={{ step, total, label: copy.stepOf(step, total) }} footer={footer}>
       <SetupTitle title={copy.channelsTitle} hint={copy.channelsHint} />
-      {GROUPS.map(({ group, title }) => (
-        <View key={group} accessibilityLabel={copy[title]}>
-          <GroupLabel>{copy[title]}</GroupLabel>
-          <View className="mt-2 flex-row flex-wrap gap-2">
-            {[...CHANNELS.filter((c) => c.group === group), ...picked.filter((c) => isCustom(c) && c.group === group)].map((c) => (
-              <ChannelPill key={c.name} label={c.label} selected={isPicked(picked, c.name)} onPress={() => setPicked(toggleChannel(picked, c))} testID={`setup-channel-${c.name}`} />
-            ))}
-            {adding !== group ? (
-              <DashedPill
-                label={copy.addAnother}
-                accessibilityLabel={`${copy.addAnother}: ${copy[title]}`}
-                onPress={() => {
-                  setProblem(null);
-                  setTyped("");
-                  setAdding(group);
-                }}
-                testID={`setup-add-${group}`}
-              />
-            ) : null}
-          </View>
-          {adding === group ? (
-            <View className="mt-2 flex-row items-end gap-2">
-              <TextField
-                tone="stage"
-                className="flex-1"
-                label={`${copy.addAnother}: ${copy[title]}`}
-                value={typed}
-                onChangeText={setTyped}
-                placeholder={copy.addPlaceholder[group]}
-                maxLength={40}
-                autoFocus
-                returnKeyType="done"
-                onSubmitEditing={addTyped}
-                testID="setup-add-input"
-              />
-              <Button variant="stage-secondary" label={copy.addButton} fullWidth={false} onPress={addTyped} testID="setup-add-save" />
-            </View>
-          ) : null}
-        </View>
-      ))}
+      <PlacePicker copy={copy} picked={picked} onChange={(next) => setup.set({ picked: next })} onProblem={setProblem} />
     </StageScreen>
   );
 }

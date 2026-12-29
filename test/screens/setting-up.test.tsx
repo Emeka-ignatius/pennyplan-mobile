@@ -10,6 +10,7 @@ import { CHANNELS } from "@/components/onboarding/channels";
 import { SetupProvider, useSetup, type SetupState } from "@/components/onboarding/setup-context";
 import { REVEAL_AT } from "@/components/onboarding/use-setting-up";
 import { Text } from "@/components/ui/text";
+import { businessOnboardingCopy } from "@/lib/messages-native/business-onboarding-copy";
 import { onboardingText } from "@/lib/messages-native/onboarding-copy";
 import type { Me } from "@/lib/queries/onboarding";
 import { ApiProblem } from "@/lib/query/api";
@@ -48,6 +49,7 @@ import SettingUp from "@/app/onboarding/setting-up";
 /* eslint-enable import/first */
 
 const EN = onboardingText("EN");
+const B = businessOnboardingCopy("EN");
 const opay = CHANNELS.find((c) => c.name === "OPay")!;
 const access = CHANNELS.find((c) => c.name === "Access")!;
 const cash = CHANNELS.find((c) => c.name === "Cash")!;
@@ -264,3 +266,47 @@ it("speaks Pidgin when that was chosen", async () => {
   await advance(3000);
   expect(screen.getByText(onboardingText("PCM").settingUpReady)).toBeTruthy();
 });
+
+describe("the business paths (B3-SettingUp)", () => {
+  const business = { name: "De-Foodies", startedOn: "2026-11-01", openingCashKobo: null, sells: "FOOD" as const, paused: false, createdAt: "2026-11-01T08:00:00.000Z" };
+  const withBusiness = (ui: ReactElement, setup: Partial<SetupState>) => {
+    const tree = wrap(ui, setup);
+    client.setQueryData(keys.business, { available: true, business });
+    return tree;
+  };
+
+  it("My business: the business card and rows, no income question, keeps the stamp the business screen got, then the first sale", async () => {
+    mockMotion.calm = true;
+    const stamped = { ...ME, useFor: "BUSINESS", onboardedAt: "2026-12-29T00:00:00.000Z" } as unknown as Me;
+    await render(withBusiness(<SettingUp />, { name: "Ada Obi", answer: "BUSINESS", income: null, picked: [opay, cash], finished: stamped }));
+    await flush();
+    expect(screen.getByText(B.settingUpTitle("De-Foodies", "Ada"))).toBeTruthy();
+    expect(screen.getByText(B.settingUpCategories)).toBeTruthy();
+    expect(screen.getByText(B.settingUpHome)).toBeTruthy();
+    expect(screen.getByTestId("setting-up-business", { includeHiddenElements: true })).toBeTruthy();
+    expect(tick("home")).toBeTruthy();
+    expect(mockApi.createAccount).toHaveBeenCalledTimes(2);
+    expect(mockApi.saveMe).not.toHaveBeenCalled(); // no income for a business-only person, and the stamp is already there
+    expect(mockBack).not.toHaveBeenCalled();
+    expect(screen.getByText(B.settingUpReady)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("setting-up-next"));
+    expect(mockPush).toHaveBeenCalledWith("/onboarding/sale");
+  });
+
+  it("My business with no stamp yet (came back): stamps setup as the last step", async () => {
+    mockMotion.calm = true;
+    await render(withBusiness(<SettingUp />, { name: "Ada", answer: "BUSINESS", income: null, picked: [] }));
+    await flush();
+    expect(mockApi.saveMe).toHaveBeenCalledWith({ onboarded: true });
+  });
+
+  it("Both: saves how money comes in last, then the first sale", async () => {
+    mockMotion.calm = true;
+    await render(withBusiness(<SettingUp />, { name: "Ada", answer: "BOTH", income: "WEEKLY", picked: [opay] }));
+    await flush();
+    expect(mockApi.saveMe).toHaveBeenLastCalledWith({ incomePattern: "WEEKLY" });
+    await fireEvent.press(screen.getByTestId("setting-up-next"));
+    expect(mockPush).toHaveBeenCalledWith("/onboarding/sale");
+  });
+});
+
