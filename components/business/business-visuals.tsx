@@ -58,12 +58,16 @@ export const KIND_VISUALS: Record<Exclude<BusinessKind, "COST">, BusinessVisual>
 export const businessVisual = (e: { businessKind?: BusinessKind | null; businessCategory?: BusinessCategory | null }): BusinessVisual =>
   e.businessKind === "COST" || !e.businessKind ? COST_VISUALS[e.businessCategory ?? "OTHER"] : KIND_VISUALS[e.businessKind];
 
+/** Fixed sizes in style, not classes: a squeezed parent must never narrow the square (seen on the phone, 29 Dec 2026). */
+const ICON_32 = { width: 32, height: 32, flexShrink: 0 } as const;
+const ICON_40 = { width: 40, height: 40, flexShrink: 0 } as const;
+
 /** The 40 px rounded tile of a business row. Decorative: the row says what it is in words. */
 export const BusinessTile = memo(function BusinessTile({ visual }: { visual: BusinessVisual }) {
   const { colour, tint, tileAlpha } = usePalette();
   const Icon = visual.icon;
   return (
-    <View accessible={false} importantForAccessibility="no-hide-descendants" className="h-10 w-10 items-center justify-center rounded-pp-md" style={{ backgroundColor: tint(visual.colour, tileAlpha) }}>
+    <View accessible={false} importantForAccessibility="no-hide-descendants" className="items-center justify-center rounded-pp-md" style={[ICON_40, { backgroundColor: tint(visual.colour, tileAlpha) }]}>
       <Icon size={22} strokeWidth={1.75} color={colour(visual.colour)} />
     </View>
   );
@@ -86,7 +90,7 @@ export const CostTile = memo(function CostTile({ category, label, selected, onPi
       className={`h-16 items-center justify-center gap-[3px] rounded-pp-md px-0.5 ${selected ? "border-2 border-pp-navy bg-pp-sunken dark:border-pp-selected-border dark:bg-pp-navy" : `border bg-pp-surface active:bg-pp-sunken ${warn ? "border-pp-warning" : "border-pp-outline"}`}`}
       testID={`biz-cat-${category}`}
     >
-      <View className="h-8 w-8 items-center justify-center rounded-pp-sm" style={{ backgroundColor: tint(visual.colour, tileAlpha) }}>
+      <View className="items-center justify-center rounded-pp-sm" style={[ICON_32, { backgroundColor: tint(visual.colour, tileAlpha) }]}>
         <Icon size={18} strokeWidth={1.75} color={colour(visual.colour)} />
       </View>
       <Text variant="label-sm" weight="semibold" numberOfLines={1} className={selected ? "text-pp-ink dark:text-pp-on-navy" : "text-pp-ink"}>
