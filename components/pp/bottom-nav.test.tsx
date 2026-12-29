@@ -48,4 +48,23 @@ describe("BottomNav", () => {
     await fireEvent.press(screen.getByTestId("nav-activity"));
     expect(onNavigate).toHaveBeenCalledWith("activity");
   });
+
+  it("business with both sides: Home · Activity · ＋ · Report · Personal (owner, 29 Dec 2026); Personal is never lit", async () => {
+    const onNavigate = jest.fn();
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <BottomNav variant="business" active="personal" onNavigate={onNavigate} onAdd={jest.fn()} />
+      </SafeAreaProvider>,
+    );
+    expect(NAV_ITEMS.business).toEqual(["home", "activity", "report", "personal"]);
+    expect(screen.queryByTestId("nav-insights")).toBeNull();
+    expect(screen.queryByTestId("nav-budgets")).toBeNull();
+    expect(screen.getByTestId("nav-personal").props.accessibilityState).toEqual({ selected: false });
+    await fireEvent.press(screen.getByTestId("nav-report"));
+    expect(onNavigate).toHaveBeenCalledWith("report");
+    await fireEvent.press(screen.getByTestId("nav-personal"));
+    expect(onNavigate).toHaveBeenCalledWith("personal");
+  });
+
+  it("business only keeps Home · Activity · ＋ · Report · Settings", () => expect(NAV_ITEMS["business-only"]).toEqual(["home", "activity", "report", "settings"]));
 });

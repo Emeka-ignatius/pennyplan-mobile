@@ -23,8 +23,8 @@ const ACTIVE: Record<string, NavKey> = { index: "home", activity: "activity" };
 
 /**
  * Where each business nav item goes, as the artboards draw it (owner, Dec 2026):
- *  - both (B1-BusinessHome):           Home · Activity · ＋ · Insights · Budgets. Insights is the business report (the business side's
- *    insights); Budgets is the personal Budgets (a business has no budgets), so it crosses to the personal side.
+ *  - both:                              Home · Activity · ＋ · Report · Personal (owner decision, 29 Dec 2026, replacing the artboard's
+ *    Insights · Budgets). Report is the business report; Personal crosses to the personal Home, as the header switch does.
  *  - business-only (B2-BusinessOnlyHome): Home · Activity · ＋ · Report · Settings (Business settings, B2-BusinessSettings).
  * The report and Business settings are pages above the tabs (a back arrow, no bottom bar), as B2-Report draws them.
  */
@@ -35,19 +35,16 @@ export function businessNavTarget(key: NavKey): string {
     case "activity":
       return "/business/activity";
     case "report":
-    case "insights":
       return "/business/report";
     case "settings":
       return "/business/settings";
-    case "budgets":
-      return "/budgets";
-    default:
+    default: // "personal" (and anything personal-only): the personal side
       return "/home";
   }
 }
 
 /** Pages pushed above the tabs (the back arrow returns); the rest are tabs, switched in place. */
-const PUSHED = new Set<NavKey>(["report", "insights", "settings"]);
+const PUSHED = new Set<NavKey>(["report", "settings"]);
 
 /**
  * The frame around the business screens: the AppHeader (the Personal | Business switch on the business Home for someone with both,
