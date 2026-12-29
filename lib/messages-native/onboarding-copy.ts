@@ -92,7 +92,28 @@ const NATIVE_EN: OnboardingNative = {
 
 const EN: OnboardingText = { ...onboardingCopy, ...NATIVE_EN };
 
+/** Business-onboarding lines the web added on 29 Dec 2026: no Pidgin first pass yet, so they show in English (per-line fallback). */
+const WEB_NEW_EN = {
+  bizSells: onboardingCopy.bizSells,
+  bizSellsNeeded: onboardingCopy.bizSellsNeeded,
+  bizMoneySkip: onboardingCopy.bizMoneySkip,
+  bizChannelsTitle: onboardingCopy.bizChannelsTitle,
+  bizChannelsHint: onboardingCopy.bizChannelsHint,
+  moneyIncome: onboardingCopy.moneyIncome,
+  moneyWhereHint: onboardingCopy.moneyWhereHint,
+  setupTitle: onboardingCopy.setupTitle,
+  setupBody: onboardingCopy.setupBody,
+  setupPlaces: onboardingCopy.setupPlaces,
+  setupCategories: onboardingCopy.setupCategories,
+  setupHome: onboardingCopy.setupHome,
+  setupDone: onboardingCopy.setupDone,
+  setupOffline: onboardingCopy.setupOffline,
+  saleRead: onboardingCopy.saleRead,
+  saleSkip: onboardingCopy.saleSkip,
+};
+
 const PCM: OnboardingText = {
+  ...WEB_NEW_EN,
   stepOf: (n, total) => `${n} of ${total}`,
   back: "Back",
   continue: "Continue",

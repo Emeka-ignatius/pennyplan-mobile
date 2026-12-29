@@ -84,7 +84,7 @@
     {
       "path": "lib/messages/business-copy.ts",
       "source": "penny-plan/lib/messages/business-copy.ts",
-      "sha256": "ee130a8526376db0cf4e51a6e027e8e8527f3339c3e95e2f24af083f59957e18"
+      "sha256": "5ac07ce59ee26f32e2774927a1e575248642b67a0f5890e7abb99f82060ecbaa"
     },
     {
       "path": "lib/messages/copy.ts",
@@ -114,7 +114,7 @@
     {
       "path": "lib/messages/onboarding-copy.ts",
       "source": "penny-plan/lib/messages/onboarding-copy.ts",
-      "sha256": "a281180328fee499225de2728e5412278c53116bb9b57d810810481af6b28d18"
+      "sha256": "972b6a809c27c264d308b1f3a1f676ceda08ce7a9fee84367a032b0f5e8529f4"
     },
     {
       "path": "lib/messages/passkey-copy.ts",
@@ -149,12 +149,12 @@
     {
       "path": "lib/messages/tour-copy.ts",
       "source": "penny-plan/lib/messages/tour-copy.ts",
-      "sha256": "0bf929d693cbe37a86b3913cfba2396ca6e2080f3359a177bba783bbe540f3fd"
+      "sha256": "de805df66372a34bad7aeb122055f933b59713a3f57899a84eaca4407b730a70"
     },
     {
       "path": "lib/i18n/areas/business.ts",
       "source": "penny-plan/lib/i18n/areas/business.ts",
-      "sha256": "e7bf94aca02b257492031d4993ab083e7074596b07520fd3756c1860c78eed76"
+      "sha256": "4f0c60121de3542bad3f8d5bc892f53cb0819afc488d06c58db981fa34f5e201"
     },
     {
       "path": "lib/i18n/areas/debts.ts",
@@ -179,7 +179,7 @@
     {
       "path": "lib/i18n/areas/onboarding.ts",
       "source": "penny-plan/lib/i18n/areas/onboarding.ts",
-      "sha256": "ef1e0169061b4e6885e5c50d3b430cfa84da775e69751d447fb0141380bda1fe"
+      "sha256": "78558b108e0465d8a64903a22bc553e29567fa3e7eadfe7d437b36c1f26d2f2e"
     },
     {
       "path": "lib/i18n/areas/passkey.ts",
@@ -254,7 +254,7 @@
     {
       "path": "lib/i18n/locales/en.areas.json",
       "source": "penny-plan/lib/i18n/locales/en.areas.json",
-      "sha256": "5355831cae0f4a7e2227932ff1556f08e45333c7e5b86a6c91475871f4c569ab"
+      "sha256": "2cbe0d0985af9c4281c6339bdfe87b308d0a296afe95f2ea5005f132ce9e6ab8"
     },
     {
       "path": "lib/i18n/locales/pcm.json",
@@ -309,7 +309,7 @@
     {
       "path": "lib/messages/business-copy.test.ts",
       "source": "penny-plan/lib/messages/business-copy.test.ts",
-      "sha256": "c3bf9a79af7da58b5924d735801cf2bbd1ea2eb60dfe2781a0b93487fbcb7696"
+      "sha256": "06d4721bba38a349ba3eef1be54bf186758cc002ec438654463e388e44b66117"
     },
     {
       "path": "lib/messages/copy.test.ts",
