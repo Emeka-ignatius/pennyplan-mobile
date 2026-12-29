@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { checkBusinessDetails, currentUse, dayBoxText, dayWords, detailsProblemText, NAME_MAX, planUseForChange, readDay, type BusinessNow, type DetailsProblem, type UseFor } from "@/components/business/business-logic";
 import { SellsChips } from "@/components/business/sells-chips";
@@ -261,7 +261,8 @@ export function BusinessSettings() {
                   accessibilityState={{ checked: on, disabled: !!busy }}
                   disabled={!!busy}
                   onPress={() => choose(value)}
-                  className={`min-h-[84px] flex-1 rounded-pp-md border px-1.5 py-2.5 ${on ? "border-pp-selected-border bg-pp-navy" : "border-pp-outline bg-pp-surface active:bg-pp-sunken"}`}
+                  style={USE_TILE}
+                  className={`flex-1 rounded-pp-md border ${on ? "border-pp-selected-border bg-pp-navy" : "border-pp-outline bg-pp-surface active:bg-pp-sunken"}`}
                   testID={`business-use-${value}`}
                 >
                   <Text variant="label-lg" className={on ? "text-pp-on-navy" : "text-pp-ink"}>
@@ -320,3 +321,6 @@ export function BusinessSettings() {
     </SettingsPage>
   );
 }
+
+/** The use tiles' size and inner spacing in style: the class versions didn't apply on the phone and the words sat on the border (29 Dec 2026). */
+const USE_TILE = StyleSheet.create({ t: { minHeight: 84, paddingHorizontal: 12, paddingVertical: 10 } }).t;

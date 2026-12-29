@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Chip } from "@/components/ui/chip";
 import { Check } from "@/components/ui/icons";
@@ -36,7 +36,7 @@ export const SellsChips = memo(function SellsChips({ value, onChange, lang, tone
     );
   }
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" className="-mx-4" contentContainerClassName="gap-2 px-4" accessibilityRole="radiogroup" accessibilityLabel={words.sellsLabel}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={S.row} contentContainerStyle={S.rowContent} accessibilityRole="radiogroup" accessibilityLabel={words.sellsLabel}>
       {BUSINESS_SELLS.map((s) => {
         const on = value === s;
         return (
@@ -47,7 +47,8 @@ export const SellsChips = memo(function SellsChips({ value, onChange, lang, tone
             accessibilityRole="radio"
             accessibilityLabel={words.sellsNames[s]}
             accessibilityState={{ checked: on, disabled }}
-            className={`h-touch justify-center rounded-full border px-[18px] active:opacity-90 ${on ? "border-transparent bg-pp-brand-on-dark" : "border-pp-ink-muted bg-pp-hero"}`}
+            style={S.pill}
+            className={`h-touch justify-center rounded-full border active:opacity-90 ${on ? "border-transparent bg-pp-brand-on-dark" : "border-pp-ink-muted bg-pp-hero"}`}
             testID={`sells-${s}`}
           >
             <Text variant="label-lg" className={on ? "text-pp-navy" : "text-pp-on-hero"} numberOfLines={1}>
@@ -58,4 +59,11 @@ export const SellsChips = memo(function SellsChips({ value, onChange, lang, tone
       })}
     </ScrollView>
   );
+});
+
+/** Sizes in style, not classes: the class versions didn't apply on the phone and the words touched the pill edges (29 Dec 2026). The row bleeds to the screen edge and its first pill lines up with the fields. */
+const S = StyleSheet.create({
+  row: { marginHorizontal: -24, flexGrow: 0 }, // the stage screen pads 24 (px-6)
+  rowContent: { gap: 8, paddingHorizontal: 24 },
+  pill: { paddingHorizontal: 18, flexShrink: 0 },
 });
