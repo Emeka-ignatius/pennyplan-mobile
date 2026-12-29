@@ -81,3 +81,19 @@ export { default as SunMoon } from "lucide-react-native/icons/sun-moon"; // Appe
 
 // Sign-in (M5). Not in DESIGN.md's approved map yet (owner to approve): the web's sign-in uses it too.
 export { default as MailCheck } from "lucide-react-native/icons/mail-check";
+
+// Business mode (B1-AddCost tiles, B1-BusinessActivity rows, the add sheet). Drawn on the designer's artboards; to add to
+// DESIGN.md's approved map (owner to approve).
+export { default as Package } from "lucide-react-native/icons/package"; // Stock
+export { default as ShoppingBag } from "lucide-react-native/icons/shopping-bag"; // Packaging
+export { default as Truck } from "lucide-react-native/icons/truck"; // Transport (business)
+export { default as Flame } from "lucide-react-native/icons/flame"; // Gas & fuel
+export { default as Wrench } from "lucide-react-native/icons/wrench"; // Equipment
+export { default as Megaphone } from "lucide-react-native/icons/megaphone"; // Marketing
+export { default as CirclePercent } from "lucide-react-native/icons/circle-percent"; // Fees
+export { default as ArrowDownToLine } from "lucide-react-native/icons/arrow-down-to-line"; // Money put in
+export { default as ArrowUpFromLine } from "lucide-react-native/icons/arrow-up-from-line"; // Money taken out
+export { default as Info } from "lucide-react-native/icons/info"; // Info box
+export { default as Calendar } from "lucide-react-native/icons/calendar"; // When (the add sheet's date row)
+export { default as Mail } from "lucide-react-native/icons/mail"; // Email the statement
+export { default as ChevronLeft } from "lucide-react-native/icons/chevron-left"; // Back

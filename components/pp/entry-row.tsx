@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 
 import { CloudOff, TriangleAlert } from "@/components/ui/icons";
@@ -38,6 +38,10 @@ export interface EntryRowProps {
   refused?: boolean;
   /** hide the category tile (a business entry has no personal category) */
   showTile?: boolean;
+  /** a tile of the screen's own in place of the category tile (the business rows' kind and cost tiles) */
+  tile?: ReactNode;
+  /** draw the amount as money in (green, "+") or not; by default it follows `type` (a business's money put in is not a sale) */
+  moneyIn?: boolean;
   /** draw the 4 px orange edge of a row that was just added (Saved artboard) */
   justAdded?: boolean;
   divided?: boolean;
@@ -57,6 +61,8 @@ export const EntryRow = memo(function EntryRow({
   pending = false,
   refused = false,
   showTile = true,
+  tile,
+  moneyIn,
   justAdded = false,
   divided = false,
   onPress,
@@ -65,8 +71,8 @@ export const EntryRow = memo(function EntryRow({
   const { colour } = usePalette();
   const words = uiCopy(lang);
   const amount = formatNaira(amountKobo);
-  const income = type === "INCOME";
-  const spoken = [(income ? words.spokenReceived : words.spokenSpent)(amount, title), detail, channel, time, refused ? words.entryNeedsLook : pending ? words.entryWaiting : null].filter(Boolean).join(", ");
+  const income = moneyIn ?? type === "INCOME";
+  const spoken = [(type === "INCOME" ? words.spokenReceived : words.spokenSpent)(amount, title), detail, channel, time, refused ? words.entryNeedsLook : pending ? words.entryWaiting : null].filter(Boolean).join(", ");
   return (
     <Pressable
       accessibilityRole={onPress ? "button" : undefined}
@@ -76,7 +82,7 @@ export const EntryRow = memo(function EntryRow({
       className={`min-h-row flex-row items-center gap-3 bg-pp-surface px-3.5 py-2.5 active:bg-pp-sunken ${divided ? "border-t border-pp-outline" : ""} ${justAdded ? "border-l-4 border-l-pp-brand" : ""}`}
       testID={`entry-${id}`}
     >
-      {showTile ? <CategoryTile categoryId={categoryId} type={type} /> : null}
+      {tile ?? (showTile ? <CategoryTile categoryId={categoryId} type={type} /> : null)}
       <View className="min-w-0 flex-1">
         <Text variant="body-md" weight="semibold" numberOfLines={1}>
           {title}

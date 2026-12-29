@@ -10,6 +10,7 @@ import { StatementSent } from "@/components/business/statement-sent";
 import { businessCopy } from "@/lib/messages/business-copy";
 import { statementCopy } from "@/lib/messages/statement-copy";
 import { businessNativeCopyEnglish as W } from "@/lib/messages-native/business-copy";
+import { businessScreenCopyEnglish as SC } from "@/lib/messages-native/business-screens-copy";
 import type { PennyPlanDb } from "@/lib/offline-sync/db";
 import { createEntry, type NewEntry } from "@/lib/offline-sync/outbox";
 import { saveBusiness } from "@/lib/offline-sync/saved-business";
@@ -108,9 +109,15 @@ describe("Business home, someone with both", () => {
     expect(within(today).getByText("rice")).toBeTruthy();
     expect(within(today).queryByText("bus")).toBeNull();
     expect(screen.getByTestId("biz-week")).toBeTruthy();
-    expect(screen.getByTestId("biz-cash")).toBeTruthy();
+    expect(screen.getByTestId("biz-put-in")).toBeTruthy();
+    expect(screen.getByTestId("biz-tip")).toBeTruthy(); // Penny's tip: when the money put in is all back at this pace
+    expect(screen.getByText(W.seeAllCount(2))).toBeTruthy();
     await fireEvent.press(screen.getByTestId("penny-bar"));
     expect(mockPush).toHaveBeenCalledWith("/business/add");
+    // the mic on the quick-capture bar opens the sheet listening
+    expect(screen.getByLabelText(SC.speakSaleOrCost)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("penny-bar-mic"));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: "/business/add", params: { speak: "1" } });
   });
 
   it("an entry opens in the business card to change", async () => {
@@ -120,10 +127,13 @@ describe("Business home, someone with both", () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: "/business/add", params: { entry: sale.id } });
   });
 
-  it("empty: one way to log the first sale", async () => {
+  it("empty: the Home keeps its shape at ₦0, with the way to log the first sale where today's list goes", async () => {
     await render(wrap(<BusinessHome />));
     expect(await screen.findByTestId("biz-empty")).toBeTruthy();
-    expect(screen.queryByTestId("biz-hero")).toBeNull();
+    expect(screen.getByTestId("biz-hero-amount").props.children).toBe("₦0");
+    expect(screen.getByTestId("biz-week")).toBeTruthy();
+    expect(screen.getByTestId("penny-bar-mic")).toBeTruthy();
+    expect(screen.queryByTestId("biz-put-in")).toBeNull();
     await fireEvent.press(screen.getByTestId("biz-empty-add"));
     expect(mockPush).toHaveBeenCalledWith("/business/add");
   });
@@ -173,29 +183,31 @@ describe("Business home, a business-only account", () => {
     expect(screen.getByTestId("biz-sold").props.children).toBe("₦15,000");
     expect(screen.getByTestId("biz-costs").props.children).toBe("₦6,000");
     expect(screen.queryByTestId("biz-range")).toBeNull();
-    await fireEvent.press(screen.getByTestId("biz-report-pill"));
-    expect(mockNavigate).toHaveBeenCalledWith("/business/report");
+    await fireEvent.press(screen.getByTestId("biz-hero"));
+    expect(mockPush).toHaveBeenCalledWith("/business/report");
   });
 });
 
 describe("Business activity", () => {
-  it("normal: business entries only, filters by kind, totals for what shows", async () => {
+  it("normal: business entries only, a day heading with the day's profit, filters by kind", async () => {
     await aGoodDay();
     await render(wrap(<BusinessActivity />));
     expect(await screen.findByText("jollof")).toBeTruthy();
     expect(screen.queryByText("bus")).toBeNull();
-    await fireEvent.press(screen.getByTestId("biz-filter-COST"));
+    expect(screen.getByText(SC.dayProfit("₦9,000"))).toBeTruthy();
+    expect(screen.getByText(SC.newestFirst("Ike's Kitchen"))).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("biz-filter-costs"));
     await waitFor(() => expect(screen.queryByText("jollof")).toBeNull());
     expect(screen.getByText("rice")).toBeTruthy();
   });
 
-  it("no match: says so, and one tap clears the filters", async () => {
+  it("no match: says so, and All brings everything back", async () => {
     await aGoodDay();
     await render(wrap(<BusinessActivity />));
     await screen.findByText("jollof");
-    await fireEvent.changeText(screen.getByPlaceholderText(EN.activitySearch), "zzz");
+    await fireEvent.press(screen.getByTestId("biz-filter-out"));
     expect(await screen.findByTestId("biz-no-match")).toBeTruthy();
-    await fireEvent.press(screen.getByTestId("biz-clear-filters"));
+    await fireEvent.press(screen.getByTestId("biz-filter-all"));
     expect(await screen.findByText("jollof")).toBeTruthy();
   });
 
@@ -210,7 +222,11 @@ describe("Business report and the emailed PDF", () => {
     await aGoodDay();
     mockApi.routes["POST /v1/business/statements"] = () => ({ status: 200, body: { sent: true, period: "THIS_MONTH", entries: 3, salesKobo: 1_500_000, costsKobo: 600_000, netProfitKobo: 900_000, marginPercent: 60, emailedTo: "a***@example.com" } });
     await render(wrap(<BusinessReport />));
-    expect((await screen.findByTestId("report-net-amount")).props.children).toBe("₦9,000");
+    expect(within(await screen.findByTestId("report-lead")).getByText(SC.leadProfit("₦9,000"))).toBeTruthy();
+    expect(screen.getByText(SC.keepOf("₦60"))).toBeTruthy();
+    expect(screen.getByTestId("report-costs")).toBeTruthy();
+    expect(within(screen.getByTestId("report-items")).getByText("jollof")).toBeTruthy();
+    expect(screen.getByTestId("report-tip")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("report-send"));
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith({ pathname: "/business/statement-sent", params: expect.objectContaining({ email: "a***@example.com", name: "Ike's Kitchen", profit: "₦9,000" }) }));
     expect(mockApi.called("POST /v1/business/statements")[0].body).toEqual({ period: "THIS_MONTH" });
@@ -229,19 +245,21 @@ describe("Business report and the emailed PDF", () => {
     await aGoodDay();
     mockNetwork.online = false;
     await render(wrap(<BusinessReport />));
-    expect((await screen.findByTestId("report-net-amount")).props.children).toBe("₦9,000");
+    expect(within(await screen.findByTestId("report-lead")).getByText(SC.leadProfit("₦9,000"))).toBeTruthy();
     expect(screen.getByTestId("report-offline")).toBeTruthy();
     expect(screen.getByTestId("report-send").props.accessibilityState.disabled).toBe(true);
   });
 
-  it("custom days: asks for both days, reads them day first", async () => {
+  it("other days: last month is empty here, and all time asks for the days since the start", async () => {
     await aGoodDay();
+    mockApi.routes["POST /v1/business/statements"] = () => ({ status: 200, body: { sent: true, period: "CUSTOM", entries: 3, salesKobo: 1_500_000, costsKobo: 600_000, netProfitKobo: 900_000, marginPercent: 60, emailedTo: "a***@example.com" } });
     await render(wrap(<BusinessReport />));
-    await fireEvent.press(await screen.findByTestId("report-CUSTOM"));
-    expect(screen.getByTestId("report-problem")).toBeTruthy();
-    await fireEvent.changeText(screen.getByTestId("report-from"), "1/11/2026");
-    await fireEvent.changeText(screen.getByTestId("report-to"), "30/11/2026");
+    await fireEvent.press(await screen.findByTestId("report-last"));
     expect(await screen.findByTestId("report-empty")).toBeTruthy(); // nothing logged in November
+    await fireEvent.press(screen.getByTestId("report-all"));
+    expect(within(await screen.findByTestId("report-lead")).getByText(SC.leadProfit("₦9,000"))).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("report-send"));
+    await waitFor(() => expect(mockApi.called("POST /v1/business/statements")[0].body).toMatchObject({ period: "CUSTOM", from: "2026-11-01" }));
   });
 
   it("empty: nothing on those days", async () => {

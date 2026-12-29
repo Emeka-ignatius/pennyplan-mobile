@@ -3,7 +3,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import { __clearAllDrafts } from "@/components/ui/sheet";
-import { businessCopy } from "@/lib/messages/business-copy";
+import { businessScreenCopyEnglish as S } from "@/lib/messages-native/business-screens-copy";
 import { homeCopyEnglish } from "@/lib/messages/copy";
 import type { PennyPlanDb } from "@/lib/offline-sync/db";
 import { createEntry } from "@/lib/offline-sync/outbox";
@@ -42,7 +42,6 @@ jest.mock("expo-router", () => ({
 import AddRoute from "@/app/(app)/business/add";
 
 const BUSINESS = { name: "Ike's Kitchen", startedOn: "2026-11-01", openingCashKobo: null, paused: false, createdAt: "2026-11-01T08:00:00.000Z" };
-const EN = businessCopy;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const realFetch = globalThis.fetch;
@@ -86,7 +85,9 @@ describe("adding to the business", () => {
   it("a sale: in SQLite with a client UUID and both business fields BEFORE any network call, then one send asked for", async () => {
     await render(wrap(<AddRoute />));
     await fireEvent.changeText(await screen.findByTestId("biz-amount"), "15000");
-    await fireEvent.changeText(screen.getByTestId("biz-note"), "jollof");
+    await press("biz-new-item");
+    await fireEvent.changeText(await screen.findByTestId("biz-new-item-text"), "jollof");
+    await press("biz-new-item-add");
     await press("biz-log");
     await waitFor(() => expect(mockRequestSync).toHaveBeenCalledTimes(1));
     const { item, entry } = await onlyEntry();
@@ -97,7 +98,8 @@ describe("adding to the business", () => {
     expect(mockSyncSeen[0]).toMatchObject({ entries: 1, outbox: 1 });
     expect(mockSyncSeen[0].calls.filter((r) => r.includes("/v1/sync") || r.includes("/v1/entries"))).toEqual([]);
     expect(mockApi.calls.map((c) => c.route).filter((r) => r.startsWith("POST"))).toEqual([]); // the screen never sends anything itself
-    expect(await screen.findByText(homeCopyEnglish.savedOnPhone)).toBeTruthy();
+    expect(await screen.findByText(S.saved("Sale", "₦15,000"))).toBeTruthy();
+    expect(screen.getByTestId("toast-tick", { includeHiddenElements: true })).toBeTruthy();
     expect(mockBack).toHaveBeenCalled();
   });
 
@@ -114,32 +116,69 @@ describe("adding to the business", () => {
     await render(wrap(<AddRoute />));
     await press("biz-kind-COST");
     await fireEvent.changeText(await screen.findByTestId("biz-amount"), "6000");
-    await fireEvent.changeText(screen.getByTestId("biz-note"), "rice");
+    expect(screen.getByText(S.saveCost)).toBeTruthy();
     await press("biz-log");
-    expect((await screen.findByTestId("biz-cat-problem")).props.children).toBe(EN.costForProblem);
+    expect((await screen.findByTestId("biz-cat-problem")).props.children).toBe(S.costPick);
     expect(await peek.outboxCount(mockDiary.db!)).toBe(0);
     expect(screen.getByTestId("biz-amount").props.value).toBe("6000");
+    await press("biz-cat-STOCK");
+    expect(screen.getByTestId("biz-cogs")).toBeTruthy();
+    await press("biz-cat-RENT");
+    expect(screen.getByTestId("biz-running")).toBeTruthy();
     await press("biz-cat-STOCK");
     await press("biz-log");
     await waitFor(() => expect(mockRequestSync).toHaveBeenCalledTimes(1));
     expect((await onlyEntry()).entry).toMatchObject({ type: "EXPENSE", businessKind: "COST", businessCategory: "STOCK" });
   });
 
-  it("money taken out is saved as such and says it also counts as money received", async () => {
+  it("money taken out shows its personal twin before saving, and is saved as such", async () => {
     await render(wrap(<AddRoute />));
     await press("biz-kind-OWNER_DRAW");
     await fireEvent.changeText(await screen.findByTestId("biz-amount"), "5000");
+    expect(screen.getByTestId("biz-twin")).toBeTruthy();
+    expect(screen.getByText(S.drawTwinTitle)).toBeTruthy();
+    expect(screen.getByTestId("biz-draw-note")).toBeTruthy();
+    await press("biz-why-Rent");
     await press("biz-log");
-    expect(await screen.findByText(EN.savedTakenOut)).toBeTruthy();
-    expect((await onlyEntry()).entry).toMatchObject({ type: "EXPENSE", businessKind: "OWNER_DRAW", businessCategory: null });
+    expect(await screen.findByText(S.saved(S.kindTookOutShort, "₦5,000"))).toBeTruthy();
+    expect((await onlyEntry()).entry).toMatchObject({ type: "EXPENSE", businessKind: "OWNER_DRAW", businessCategory: null, note: "Rent" });
   });
 
-  it("typed words fill the card on the phone; nothing is saved until Log it", async () => {
+  it("money put in: where it came from, and what is left to earn back after it", async () => {
     await render(wrap(<AddRoute />));
-    await fireEvent.changeText(await screen.findByTestId("biz-words"), "sold 12500");
-    await press("biz-fill");
-    expect(screen.getByTestId("biz-amount").props.value).toBe("12500");
+    await press("biz-kind-CAPITAL_IN");
+    expect(screen.getByText(S.putInAmountLabel)).toBeTruthy();
+    await fireEvent.changeText(await screen.findByTestId("biz-amount"), "50000");
+    await press("biz-source-My savings");
+    await waitFor(() => expect(screen.getByText(S.putInBody("₦50,000"), { exact: false })).toBeTruthy());
+    await press("biz-log");
+    expect((await onlyEntry()).entry).toMatchObject({ type: "INCOME", businessKind: "CAPITAL_IN", note: "My savings" });
+  });
+
+  it("is worded the artboards' way: Put in · Took out, the day row, one Save button and the privacy line", async () => {
+    await render(wrap(<AddRoute />));
+    expect(await screen.findByText(S.tabPutIn)).toBeTruthy();
+    expect(screen.getByText(S.tabTookOut)).toBeTruthy();
+    expect(screen.getByTestId("biz-when-words").props.children).toMatch(/^Today, /);
+    expect(screen.getByText(S.saveSale)).toBeTruthy();
+    expect(screen.getByText(S.onlyYou)).toBeTruthy();
+    expect(screen.getByTestId("biz-mic")).toBeTruthy();
+    expect(screen.queryByText("Log it and add another")).toBeNull();
+  });
+
+  it("typed words fill the card as you type, on the phone; nothing is saved until Save", async () => {
+    await render(wrap(<AddRoute />));
+    await fireEvent.changeText(await screen.findByTestId("biz-words"), "sold 5 jollof packs 12500");
+    expect(screen.getByTestId("biz-amount").props.value).toBe("12,500");
+    expect(screen.getByTestId("biz-filled")).toBeTruthy();
+    expect(screen.getByTestId("biz-item-5 jollof packs").props.accessibilityState).toEqual({ selected: true });
     expect(await peek.outboxCount(mockDiary.db!)).toBe(0);
+    // words naming a cost move a sale to Cost, with the tile picked
+    await fireEvent.changeText(screen.getByTestId("biz-words"), "rice and oil 20000");
+    expect(screen.getByTestId("biz-cat-STOCK").props.accessibilityState).toEqual({ checked: true });
+    await press("biz-log");
+    await waitFor(() => expect(mockRequestSync).toHaveBeenCalledTimes(1));
+    expect((await onlyEntry()).entry).toMatchObject({ businessKind: "COST", businessCategory: "STOCK", amountKobo: 2_000_000, note: "rice and oil" });
   });
 
   it("closing keeps the draft for next time", async () => {

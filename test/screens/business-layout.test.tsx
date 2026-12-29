@@ -66,7 +66,8 @@ const routes = {
   "(app)/business/(tabs)/_layout": BusinessTabsLayout,
   "(app)/business/(tabs)/index": page("business home"),
   "(app)/business/(tabs)/activity": page("business activity"),
-  "(app)/business/(tabs)/report": page("business report"),
+  "(app)/business/report": page("business report"),
+  "(app)/business/settings": page("business settings"),
   "(app)/settings/index": page("settings"),
 };
 
@@ -136,7 +137,22 @@ describe("layouts", () => {
     await act(async () => fireEvent.press(screen.getByTestId("mode-business")));
     expect(await screen.findByText("business home", {}, { timeout: 5000 })).toBeTruthy();
     expect(r.getPathname()).toBe("/business");
-    expect(navKeys()).toEqual(["nav-home", "nav-activity", "nav-report", "nav-personal"]);
+    // B1-BusinessHome: the same five places as the personal side; the header's switch is the way between the sides
+    expect(navKeys()).toEqual(["nav-home", "nav-activity", "nav-insights", "nav-budgets"]);
+    expect(screen.getByTestId("mode-switch")).toBeTruthy();
+    // Insights on the business side is the business report
+    await act(async () => fireEvent.press(screen.getByTestId("nav-insights")));
+    expect(await screen.findByText("business report", {}, { timeout: 5000 })).toBeTruthy();
+    expect(r.getPathname()).toBe("/business/report");
+  });
+
+  it("both: Budgets from the business side opens the personal Budgets", async () => {
+    person("BOTH", BUSINESS);
+    const r = await open("/business");
+    expect(await screen.findByText("business home", {}, { timeout: 5000 })).toBeTruthy();
+    await act(async () => fireEvent.press(screen.getByTestId("nav-budgets")));
+    expect(await screen.findByText("budgets", {}, { timeout: 5000 })).toBeTruthy();
+    expect(r.getPathname()).toBe("/budgets");
   });
 
   it("business only: lands on the business screens with Home · Activity · ＋ · Report · Settings, no switch", async () => {

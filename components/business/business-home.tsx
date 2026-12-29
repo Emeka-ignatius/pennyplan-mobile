@@ -7,18 +7,17 @@ import { dateLine } from "@/components/home/entry-words";
 import { useLang, useOnline } from "@/components/home/hooks";
 import { OfflineBanner } from "@/components/home/offline-banner";
 import { PennyBar } from "@/components/home/penny-bar";
-import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
 import { usePhone } from "@/lib/auth/phone";
 import { businessNativeCopy, businessWords } from "@/lib/messages-native/business-copy";
-import { formatNaira } from "@/lib/money";
+import { businessScreenCopy } from "@/lib/messages-native/business-screens-copy";
 import { useBusinessEntries } from "@/lib/queries/business";
 import { useAccountNames } from "@/lib/queries/lookups";
 import { keys } from "@/lib/query/keys";
 
-import { homeFigures, keepOf100, salesAndCosts, type HomeRange } from "./business-logic";
-import { BusinessEmpty, CashCard, ProfitHero, PutInCard, ReportPill, TodaySection, WeekBars, RangeChips } from "./home-parts";
+import { homeFigures, keepOf100, paceTip, salesAndCosts, type HomeRange } from "./business-logic";
+import { FirstSaleCard, MonthHero, ProfitHero, PutInCard, RangeChips, SoldCosts, TodaySection, WeekBars } from "./home-parts";
 import { BusinessPausedScreen } from "./business-paused";
 import { useAppSide } from "./use-app-side";
 
@@ -26,15 +25,19 @@ import { useAppSide } from "./use-app-side";
  * The Business home. Every number is worked out on the phone from the business entries it holds, with the same maths as the API
  * (the web's way), so it works with no signal and counts an entry the moment it is logged. It never calls anything a balance.
  *
- *  - Someone with both (B1-BusinessHome): Today · This week · Month, the profit hero with "paid back", the business Penny Bar,
- *    profit this week, money put in, today's entries, the cash estimate.
+ *  - Someone with both (B1-BusinessHome): Today · This week · Month, the profit hero with the "paid back" ring, the quick-capture
+ *    bar with the mic, profit this week, money put in with Penny's tip, then today's entries.
  *  - A business-only account (B2-BusinessOnlyHome): the date and the business's name, this month's profit with "Report" and
- *    "You keep ₦35 of every ₦100", Sold and Costs, the Penny Bar, today's entries, the cash estimate.
+ *    "You keep ₦35 of every ₦100", Sold and Costs, the quick-capture bar, today's entries.
+ *
+ * With nothing logged yet the screen keeps the same shape at ₦0, and the place of today's list says how to log the first sale
+ * (B2-FirstSale's words), so a new business never sees a near-empty screen.
  */
 export function BusinessHome() {
   const lang = useLang();
   const b = businessWords(lang);
   const w = businessNativeCopy(lang);
+  const s = businessScreenCopy(lang);
   const queryClient = useQueryClient();
   const phone = usePhone();
   const online = useOnline();
@@ -53,36 +56,45 @@ export function BusinessHome() {
   );
 
   const openingCash = my.status === "on" ? my.business.openingCashKobo : null;
+  const startedOn = my.status === "on" ? my.business.startedOn : "";
   const f = useMemo(() => (entries.data ? homeFigures(entries.data, openingCash, now) : null), [entries.data, openingCash, now]);
+  const tip = useMemo(() => (f?.allTime ? paceTip(f.allTime, startedOn, now) : null), [f, startedOn, now]);
   const add = useCallback(() => router.push("/business/add"), []);
+  const speak = useCallback(() => router.push({ pathname: "/business/add", params: { speak: "1" } }), []);
   const openEntry = useCallback((id: string) => router.push({ pathname: "/business/add", params: { entry: id } }), []);
   const seeAll = useCallback(() => router.navigate("/business/activity"), []);
+  const report = useCallback(() => router.push("/business/report"), []);
   const offline = online === false || phone.sync === "offline";
 
   if (my.status === "paused") return <BusinessPausedScreen />;
 
   if (my.status !== "on" || !f) {
     return (
-      <View accessible accessibilityRole="progressbar" accessibilityLabel={b.loadingLabel} className="gap-4 p-4" testID="biz-loading">
-        <Skeleton className="h-12 rounded-pp-md" />
+      <View accessible accessibilityRole="progressbar" accessibilityLabel={b.loadingLabel} className="gap-2 px-4 pt-2" testID="biz-loading">
+        <Skeleton className="h-12 rounded-full" />
         <Skeleton className="h-28 rounded-pp-xl" />
         <Skeleton className="h-14 rounded-pp-lg" />
-        <Skeleton className="h-24 rounded-pp-lg" />
+        <Skeleton className="h-28 rounded-pp-lg" />
+        <Skeleton className="h-20 rounded-pp-lg" />
       </View>
     );
   }
 
   const only = side === "business-only";
   const today = salesAndCosts(f.todayEntries);
-  const bar = <PennyBar onOpen={add} label={w.barLabel} example={w.barExample} lang={lang} />;
-  const todaySection = <TodaySection entries={f.todayEntries} salesKobo={today.salesKobo} channelName={accountName} onOpen={openEntry} onSeeAll={seeAll} lang={lang} />;
-  const cash = f.allTime ? <CashCard cashKobo={f.allTime.cashEstimateKobo} lang={lang} /> : null;
+  const bar = <PennyBar onOpen={add} onSpeak={speak} speakLabel={s.speakSaleOrCost} micFilled label={w.barLabel} example={w.barExample} lang={lang} />;
+  const list = f.isEmpty ? (
+    <FirstSaleCard onAdd={add} lang={lang} />
+  ) : (
+    <TodaySection entries={f.todayEntries} salesKobo={today.salesKobo} channelName={accountName} onOpen={openEntry} onSeeAll={seeAll} lang={lang} look={only ? "activity" : "home"} max={only ? 3 : 5} />
+  );
 
-  return (
-    <View className="flex-1 bg-pp-canvas">
-      {offline ? <OfflineBanner pending={phone.pending} lang={lang} /> : null}
-      <ScrollView contentContainerClassName={only ? "gap-4 px-4 pb-8 pt-4" : "gap-2 px-4 pb-8 pt-2"} testID="biz-home">
-        {only ? (
+  if (only) {
+    const month = f.ranges.month;
+    return (
+      <View className="flex-1 bg-pp-canvas">
+        {offline ? <OfflineBanner pending={phone.pending} lang={lang} /> : null}
+        <ScrollView contentContainerClassName="gap-4 px-4 pb-8 pt-4" testID="biz-home">
           <View>
             <Text variant="body-sm" className="text-pp-ink-muted">
               {dateLine(now)}
@@ -91,81 +103,33 @@ export function BusinessHome() {
               {my.business.name}
             </Text>
           </View>
-        ) : (
-          <RangeChips value={range} onChange={setRange} lang={lang} />
-        )}
+          <MonthHero netProfitKobo={month.netProfitKobo} keep={keepOf100(month)} onReport={report} lang={lang} />
+          <SoldCosts salesKobo={month.salesKobo} costsKobo={month.costOfGoodsKobo + month.operatingCostsKobo} lang={lang} />
+          {bar}
+          {list}
+        </ScrollView>
+      </View>
+    );
+  }
 
-        {f.isEmpty ? (
-          <>
-            {only ? null : (
-              <Text variant="headline-md" accessibilityRole="header" testID="biz-name">
-                {my.business.name}
-              </Text>
-            )}
-            <BusinessEmpty onAdd={add} lang={lang} />
-          </>
-        ) : only ? (
-          <>
-            <Card variant="hero" testID="biz-hero">
-              <View className="flex-row items-start justify-between gap-3">
-                <View className="min-w-0 flex-1">
-                  <Text variant="overline" className="uppercase text-pp-on-hero">
-                    {w.heroMonth(f.monthName)}
-                  </Text>
-                  <Text variant={f.ranges.month.netProfitKobo < 0 ? "headline-md" : "amount-hero"} className="mt-2 text-pp-on-hero" tabular testID="biz-hero-amount">
-                    {f.ranges.month.netProfitKobo < 0 ? w.underBy(formatNaira(-f.ranges.month.netProfitKobo)) : formatNaira(f.ranges.month.netProfitKobo)}
-                  </Text>
-                </View>
-                <ReportPill label={b.navReport} onPress={() => router.navigate("/business/report")} />
-              </View>
-              {keepOf100(f.ranges.month) !== null ? (
-                <Text variant="body-sm" className="mt-2.5 text-pp-brand-on-dark" tabular testID="biz-keep">
-                  {w.keepOf100(formatNaira((keepOf100(f.ranges.month) ?? 0) * 100))}
-                </Text>
-              ) : f.ranges.month.netProfitKobo < 0 ? (
-                <Text variant="body-sm" className="mt-2.5 text-pp-brand-on-dark">
-                  {b.lossMonth}
-                </Text>
-              ) : null}
-            </Card>
-            <View className="flex-row gap-3">
-              <Card className="flex-1 px-3.5 py-3">
-                <Text variant="body-sm" className="text-pp-ink-muted">
-                  {w.sold}
-                </Text>
-                <Text variant="title-md" tabular className="mt-0.5" testID="biz-sold">
-                  {formatNaira(f.ranges.month.salesKobo)}
-                </Text>
-              </Card>
-              <Card className="flex-1 px-3.5 py-3">
-                <Text variant="body-sm" className="text-pp-ink-muted">
-                  {w.costs}
-                </Text>
-                <Text variant="title-md" tabular className="mt-0.5" testID="biz-costs">
-                  {formatNaira(f.ranges.month.costOfGoodsKobo + f.ranges.month.operatingCostsKobo)}
-                </Text>
-              </Card>
-            </View>
-          </>
-        ) : (
-          <ProfitHero
-            label={range === "today" ? w.heroToday : range === "week" ? w.heroWeek : w.heroMonth(f.monthName)}
-            netProfitKobo={f.ranges[range].netProfitKobo}
-            salesKobo={f.ranges[range].salesKobo}
-            paidBackPercent={f.paidBackPercent}
-            onPress={() => router.navigate("/business/report")}
-            lang={lang}
-          />
-        )}
-
+  const showPutIn = f.allTime !== null && f.allTime.capitalInKobo > 0 && f.paidBackPercent !== null;
+  return (
+    <View className="flex-1 bg-pp-canvas">
+      {offline ? <OfflineBanner pending={phone.pending} lang={lang} /> : null}
+      <ScrollView contentContainerClassName="gap-2 px-4 pb-8 pt-2" testID="biz-home">
+        <RangeChips value={range} onChange={setRange} lang={lang} />
+        <ProfitHero
+          label={range === "today" ? w.heroToday : range === "week" ? w.heroWeek : w.heroMonth(f.monthName)}
+          netProfitKobo={f.ranges[range].netProfitKobo}
+          salesKobo={f.ranges[range].salesKobo}
+          paidBackPercent={f.paidBackPercent}
+          onPress={seeAll}
+          lang={lang}
+        />
         {bar}
-
-        {!f.isEmpty && !only ? <WeekBars bars={f.week} totalKobo={f.ranges.week.netProfitKobo} lang={lang} /> : null}
-        {!f.isEmpty && !only && f.allTime && f.allTime.capitalInKobo > 0 && f.paidBackPercent !== null ? (
-          <PutInCard earnedKobo={f.allTime.earnedBackKobo ?? 0} capitalKobo={f.allTime.capitalInKobo} percent={f.paidBackPercent} lang={lang} />
-        ) : null}
-        {f.isEmpty ? null : todaySection}
-        {f.isEmpty ? null : cash}
+        <WeekBars bars={f.week} totalKobo={f.ranges.week.netProfitKobo} lang={lang} />
+        {showPutIn && f.allTime ? <PutInCard earnedKobo={f.allTime.earnedBackKobo ?? 0} capitalKobo={f.allTime.capitalInKobo} percent={f.paidBackPercent ?? 0} tip={tip} lang={lang} /> : null}
+        {list}
       </ScrollView>
     </View>
   );
