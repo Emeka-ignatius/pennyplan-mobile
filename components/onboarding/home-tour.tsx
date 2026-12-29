@@ -17,14 +17,17 @@
  *   <HomeTour targetRef={pennyBarRef} blocked={sheetOpen} />
  *
  * `targetRef` is a ref on the Penny Bar's outer <View> (the tour rings it and puts its card under it); `blocked` is true
- * while a sheet or entry detail is open (optional). It renders nothing once the person has seen it. Personal Home only:
- * a business-only Home has its own tour (the Business agent's).
+ * while a sheet or entry detail is open (optional). It renders nothing once the person has seen it.
+ *
+ * The business Home mounts the same card with `tour="business"` (B3-BusinessTour): it rings the quick-capture bar with "Log a sale
+ * the way you'd say it." The web's business tour has four stops; the artboard draws one, and the phone follows the artboard.
  */
 import { useEffect, useState, type RefObject } from "react";
 import { Modal, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
+import { businessOnboardingCopy } from "@/lib/messages-native/business-onboarding-copy";
 import { langOf, onboardingText } from "@/lib/messages-native/onboarding-copy";
 import { useMe } from "@/lib/queries/me";
 import { padBox, placeCard, type Box } from "@/lib/tour/tour-logic";
@@ -41,6 +44,8 @@ export interface HomeTourProps {
   targetRef?: RefObject<Measurable | null>;
   /** a sheet or the entry detail is open: wait */
   blocked?: boolean;
+  /** which first-run card: the personal Home's (P1-HomeTour) or the business Home's (B3-BusinessTour) */
+  tour?: "home" | "business";
   /** tests only */
   store?: TourStore;
   delayMs?: number;
@@ -51,10 +56,13 @@ export interface HomeTourProps {
  * 'airtime 500'."). One card over a dimmed Home, pointing at the Penny Bar, with "Skip tour" and "Got it"; both count
  * as seen. Android's back button skips it too. No animation (cheap phones; DESIGN.md "Motion").
  */
-export function HomeTour({ targetRef, blocked = false, store, delayMs }: HomeTourProps) {
-  const tour = useHomeTour({ blocked, store, delayMs });
+export function HomeTour({ targetRef, blocked = false, store, delayMs, tour: which = "home" }: HomeTourProps) {
+  const tour = useHomeTour({ blocked, store, delayMs, tour: which });
   const me = useMe();
-  const copy = onboardingText(langOf(me.data?.language));
+  const lang = langOf(me.data?.language);
+  const copy = onboardingText(lang);
+  const title = which === "business" ? businessOnboardingCopy(lang).tourTitle : copy.homeTourTitle;
+  const body = which === "business" ? businessOnboardingCopy(lang).tourBody : copy.homeTourBody;
   const viewport = useWindowDimensions();
   const [target, setTarget] = useState<Box | null>(null);
   const [cardHeight, setCardHeight] = useState(0);
@@ -97,10 +105,10 @@ export function HomeTour({ targetRef, blocked = false, store, delayMs }: HomeTou
             <View pointerEvents="none" className="absolute -top-[7px] left-7 h-3.5 w-3.5 bg-pp-surface" style={{ transform: [{ rotate: "45deg" }] }} />
           ) : null}
           <Text variant="title-md" weight="bold" accessibilityRole="header">
-            {copy.homeTourTitle}
+            {title}
           </Text>
           <Text variant="body-md" className="mt-1 text-pp-ink-muted">
-            {copy.homeTourBody}
+            {body}
           </Text>
           <View className="mt-3 flex-row items-center justify-end gap-2">
             <Button variant="ghost" label={copy.tourSkip} fullWidth={false} onPress={tour.finish} testID="home-tour-skip" />

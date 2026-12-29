@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import type { BusinessSells } from "@/lib/business/business-sells";
 import type { Lang } from "@/lib/lang/messages";
 import { langOf, onboardingText, type OnboardingText } from "@/lib/messages-native/onboarding-copy";
 import type { Me, MeChanges } from "@/lib/queries/onboarding";
@@ -22,6 +23,8 @@ export interface SetupState {
   /** the answer tapped on screen 1 (null until tapped; the saved answer is `me.useFor`) */
   answer: UseFor | null;
   income: Income | null;
+  /** what the business sells (B2-SetupBusiness), required on the business paths; null until tapped */
+  sells: BusinessSells | null;
   picked: Channel[];
   /** the places saved on the account when the personal setup finished (for tagging the first spend) */
   accounts: SavedAccount[];
@@ -40,7 +43,7 @@ interface SetupContextValue extends SetupState {
 
 const SetupContext = createContext<SetupContextValue | null>(null);
 
-const START: SetupState = { name: "", language: "EN", answer: null, income: null, picked: [], accounts: [], finished: null };
+const START: SetupState = { name: "", language: "EN", answer: null, income: null, sells: null, picked: [], accounts: [], finished: null };
 
 export function SetupProvider({ children, initial }: { children: ReactNode; initial?: Partial<SetupState> }) {
   const [state, setState] = useState<SetupState>({ ...START, ...initial });

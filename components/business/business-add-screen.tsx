@@ -23,13 +23,15 @@ import { useToast } from "@/components/ui/toast";
 import { formatElapsed } from "@/lib/capture/voice";
 import type { BusinessCategory, BusinessKind } from "@/lib/business/business-fields";
 import { COST_OF_GOODS } from "@/lib/business/business-math";
+import { saleSuggestions } from "@/lib/business/business-sells";
 import { homeCopy } from "@/lib/lang/words";
 import { businessNativeCopy, businessWords } from "@/lib/messages-native/business-copy";
+import { suggestionName } from "@/lib/messages-native/business-onboarding-copy";
 import { businessScreenCopy } from "@/lib/messages-native/business-screens-copy";
 import { formatNaira, parseNairaInput } from "@/lib/money";
 import { deleteEntry, saveEntryChange, useLocalEntry } from "@/lib/queries/activity";
 import { useAccountList } from "@/lib/queries/add-lists";
-import { saveBusinessEntry, useBusinessEntries, useBusinessState } from "@/lib/queries/business";
+import { saveBusinessEntry, useBusinessEntries, useBusinessState, useMyBusiness } from "@/lib/queries/business";
 import type { CaptureResponse } from "@/lib/queries/capture";
 import { usePalette } from "@/theme/palette";
 import { FAMILY } from "@/theme/fonts";
@@ -43,6 +45,7 @@ import {
   homeFigures,
   isEditableBusinessEntry,
   recentItems,
+  saleItemChips,
   withBusinessKind,
   type BusinessForm,
   type BusinessFormProblem,
@@ -134,6 +137,9 @@ export function BusinessAddScreen() {
   const params = useLocalSearchParams<{ entry?: string; kind?: string; speak?: string }>();
   const editId = typeof params.entry === "string" && params.entry ? params.entry : null;
   const state = useBusinessState();
+  // what the business sells, remembered on the phone too, so the suggestions are there with no signal
+  const my = useMyBusiness();
+  const sells = "business" in my ? my.business.sells : null;
   const accounts = useAccountList();
   const entries = useBusinessEntries();
   const existing = useLocalEntry(editId);
@@ -207,6 +213,7 @@ export function BusinessAddScreen() {
   };
 
   const items = useMemo(() => recentItems(entries.data ?? []), [entries.data]);
+  const suggestions = useMemo(() => saleSuggestions(sells).map((item) => suggestionName(lang, item)), [sells, lang]);
   const figures = useMemo(() => (entries.data ? homeFigures(entries.data, null) : null), [entries.data]);
 
   async function save() {
@@ -302,8 +309,9 @@ export function BusinessAddScreen() {
       onPick: (day) => patch({ when: day === today ? "today" : day === yesterday ? "yesterday" : day }),
     });
 
-  // Sale: "What was sold". The item is what the sale is called (its note); recent ones come back as chips.
-  const itemChips = kind === "SALE" ? [...(form.note.trim() && !items.some((i) => sameItem(i, form.note)) ? [form.note.trim()] : []), ...items] : [];
+  // Sale: "What was sold". The item is what the sale is called (its note): the person's own recent ones first, then the suggestions
+  // for what the business sells, never twice; "+ New item" always stays.
+  const itemChips = kind === "SALE" ? saleItemChips({ current: form.note, recent: items, suggestions }) : [];
   const pickNote = (value: string) => patch({ note: sameItem(form.note, value) ? "" : value });
 
   // Put in: what the business still has to earn back after this one.
@@ -348,7 +356,8 @@ export function BusinessAddScreen() {
                 value={draft.text}
                 onChangeText={(t) => typeWords(t.replace(/\s*[\r\n]+\s*/g, " ").slice(0, 200))}
                 placeholder={example}
-                placeholderTextColor={colour("ink-subtle")}
+                // ink-muted, so the example reads as a hint next to the ink of typed words (owner, dark screenshots)
+                placeholderTextColor={colour("ink-muted")}
                 accessibilityLabel={b.typeLabel}
                 autoComplete="off"
                 autoCorrect={false}
@@ -396,7 +405,8 @@ export function BusinessAddScreen() {
               </View>
             ) : null}
           </View>
-          <View className={`h-14 justify-center rounded-pp-md px-3.5 ${amountProblem ? "border border-pp-error bg-pp-error-container" : "border border-pp-input-border bg-pp-surface"}`}>
+          {/* A problem is the error border and the words under it on the field's own background (owner, 29 Dec 2026: the dark red fill was too heavy). */}
+          <View className={`h-14 justify-center rounded-pp-md bg-pp-surface px-3.5 ${amountProblem ? "border-2 border-pp-error" : "border border-pp-input-border"}`} testID="biz-amount-box">
             <TextInput
               value={draft.filled && !editing ? grouped(form.amountText) : form.amountText}
               onChangeText={(amountText) => patch({ amountText })}

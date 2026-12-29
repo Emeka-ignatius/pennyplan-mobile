@@ -83,7 +83,7 @@ describe("one sync cycle", () => {
 
 describe("the business the phone remembers", () => {
   it("is saved from the server's answer, and 'none' is remembered too", async () => {
-    const ikes = { name: "Ike's Kitchen", startedOn: "2026-09-01", openingCashKobo: 5_000_000, paused: false };
+    const ikes = { name: "Ike's Kitchen", startedOn: "2026-09-01", openingCashKobo: 5_000_000, paused: false, sells: null };
     expect(await rememberBusiness(db, ME, async () => ikes)).toEqual(ikes);
     expect(await savedBusiness(db)).toEqual({ business: ikes });
     await rememberBusiness(db, ME, async () => null);
@@ -91,7 +91,7 @@ describe("the business the phone remembers", () => {
   });
 
   it("keeps what it had when the server cannot be reached", async () => {
-    const ikes = { name: "Ike's Kitchen", startedOn: "2026-09-01", openingCashKobo: null, paused: true };
+    const ikes = { name: "Ike's Kitchen", startedOn: "2026-09-01", openingCashKobo: null, paused: true, sells: null };
     await rememberBusiness(db, ME, async () => ikes);
     await expect(rememberBusiness(db, ME, async () => Promise.reject(new TypeError("Network request failed")))).rejects.toThrow();
     expect(await savedBusiness(db)).toEqual({ business: ikes });

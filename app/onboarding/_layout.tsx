@@ -9,8 +9,9 @@ import { RouteError } from "@/components/shell/route-error";
  * step; `SetupProvider` keeps what was chosen across them. Paths (components/onboarding/setup-path.ts):
  *   My spending: index (name, language, use) → income → channels → setting-up → first
  *                (setting-up, P1-SettingUp: does the saving while showing it; not counted as a step)
- *   My business: index → business → sale            (business, sale: the Business agent's screens)
- *   Both:        index → business → money → sale
+ *   My business: index → business → places → setting-up → sale     (B3-Start, B2-SetupBusiness, B3-Channels, B3-SettingUp, B2-FirstSale)
+ *   Both:        index → business → money → setting-up → sale      (… B3-BothStep3 …)
+ *                "What you sell" on `business` is required (owner decision 29 Dec 2026)
  * When setup is done, `finishSetup()` (components/onboarding/setup-actions.ts) refreshes GET /v1/me and the gate moves
  * to the tabs by itself. Never navigate there by hand.
  */

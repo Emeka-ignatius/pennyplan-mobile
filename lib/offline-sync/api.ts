@@ -2,7 +2,7 @@ import { api, ApiProblem, unwrap } from "@/lib/query/api";
 
 import type { OutboxError, ServerDebt } from "./db";
 import type { FetchChanges } from "./pull";
-import type { SavedBusiness } from "./saved-business";
+import { readSells, type SavedBusiness } from "./saved-business";
 import type { DebtSyncResult, SendDebtsFn, SendFn, SyncResult } from "./sync";
 
 /**
@@ -51,7 +51,7 @@ export const fetchDebts = async (): Promise<ServerDebt[]> => (await unwrap(api.G
 export const fetchBusiness = async (): Promise<SavedBusiness | null> => {
   try {
     const b = await unwrap(api.GET("/v1/business"));
-    return { name: b.name, startedOn: b.startedOn, openingCashKobo: b.openingCashKobo, paused: b.paused };
+    return { name: b.name, startedOn: b.startedOn, openingCashKobo: b.openingCashKobo, paused: b.paused, sells: readSells(b.sells) };
   } catch (problem) {
     if (problem instanceof ApiProblem && problem.status === 404) return null;
     throw problem;

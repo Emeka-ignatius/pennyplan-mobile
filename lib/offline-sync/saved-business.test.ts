@@ -13,7 +13,7 @@ afterEach(async () => {
   await db.close().catch(() => undefined);
 });
 
-const ikes = { name: "Ike's Kitchen", startedOn: "2026-09-01", openingCashKobo: 5_000_000, paused: false };
+const ikes = { name: "Ike's Kitchen", startedOn: "2026-09-01", openingCashKobo: 5_000_000, paused: false, sells: "FOOD" as const };
 
 describe("the business the phone remembers", () => {
   it("knows nothing until it is told, then remembers a business, or that there is none", async () => {
@@ -43,6 +43,15 @@ describe("the business the phone remembers", () => {
     await saveBusiness(db, "ada", ikes);
     expect(await switchOwner(db, "tunde")).toBe("ok");
     expect(await savedBusiness(db)).toBeNull(); // Tunde never sees Ada's business, even with no signal
+  });
+
+  it("remembers what the business sells, and reads a row saved before it was asked (or an unknown value) as not said", async () => {
+    await saveBusiness(db, "ada", { ...ikes, sells: "PHONES_GADGETS" });
+    expect((await savedBusiness(db))?.business?.sells).toBe("PHONES_GADGETS");
+    await peek.putMeta(db, "business", JSON.stringify({ business: { name: "Old", startedOn: "2026-01-01", openingCashKobo: null, paused: false } }));
+    expect((await savedBusiness(db))?.business?.sells).toBeNull();
+    await peek.putMeta(db, "business", JSON.stringify({ business: { name: "Old", startedOn: "2026-01-01", sells: "CARS" } }));
+    expect((await savedBusiness(db))?.business?.sells).toBeNull();
   });
 
   it("reads a damaged row as 'not told yet'", async () => {

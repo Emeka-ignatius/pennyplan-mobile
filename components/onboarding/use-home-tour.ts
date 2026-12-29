@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMe } from "@/lib/queries/me";
 import { saveToursSeen } from "@/lib/queries/onboarding";
 import { keys } from "@/lib/query/keys";
-import { isTourSeen, needsSync, readDeviceSeen, rememberSeenOnDevice, unionSeen } from "@/lib/tour/tour-logic";
+import { isTourSeen, needsSync, readDeviceSeen, rememberSeenOnDevice, unionSeen, type TourId } from "@/lib/tour/tour-logic";
 
 import { useOnline } from "./parts";
 
@@ -16,6 +16,8 @@ import { useOnline } from "./parts";
  * never while `blocked` (a sheet or the entry detail is open). Finishing or skipping both count as seen.
  */
 export const HOME_TOUR = "home";
+/** B3-BusinessTour: the business Home's first-run card (the web's tour id for the business pages) */
+export const BUSINESS_TOUR = "business";
 /** the web waits 900 ms after the page opens */
 export const TOUR_DELAY_MS = 900;
 
@@ -36,7 +38,7 @@ export interface HomeTourState {
   finish: () => void;
 }
 
-export function useHomeTour({ blocked = false, store = deviceTourStore, delayMs = TOUR_DELAY_MS }: { blocked?: boolean; store?: TourStore; delayMs?: number } = {}): HomeTourState {
+export function useHomeTour({ blocked = false, store = deviceTourStore, delayMs = TOUR_DELAY_MS, tour = HOME_TOUR }: { blocked?: boolean; store?: TourStore; delayMs?: number; tour?: Extract<TourId, "home" | "business"> } = {}): HomeTourState {
   const queryClient = useQueryClient();
   const me = useMe();
   const online = useOnline();
@@ -70,7 +72,7 @@ export function useHomeTour({ blocked = false, store = deviceTourStore, delayMs 
     tell(next);
   }, [userId, device, account, online, tell]);
 
-  const eligible = !!userId && device !== null && finishedFor !== userId && !isTourSeen(HOME_TOUR, account, device) && !blocked;
+  const eligible = !!userId && device !== null && finishedFor !== userId && !isTourSeen(tour, account, device) && !blocked;
   // Starts after a pause; anything that blocks it (a sheet opening) ends it quietly, not counted as seen.
   useEffect(() => {
     if (!eligible) return;
@@ -84,12 +86,12 @@ export function useHomeTour({ blocked = false, store = deviceTourStore, delayMs 
   const finish = useCallback(() => {
     setActive(false);
     if (!userId) return;
-    const next = unionSeen(account, device, [HOME_TOUR]);
+    const next = unionSeen(account, device, [tour]);
     rememberSeenOnDevice(store, userId, next);
     setFinishedFor(userId);
     setWritten((n) => n + 1);
     if (online) tell(next);
-  }, [userId, account, device, store, online, tell]);
+  }, [userId, account, device, store, online, tell, tour]);
 
   return { show: active && eligible, finish };
 }

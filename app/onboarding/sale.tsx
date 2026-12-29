@@ -8,11 +8,11 @@ import { businessScreenCopy } from "@/lib/messages-native/business-screens-copy"
 import { ChannelPill, SetupHeading, StageTextButton } from "@/components/onboarding/parts";
 import { finishSetup } from "@/components/onboarding/setup-actions";
 import { useSetup } from "@/components/onboarding/setup-context";
-import { ONBOARDING_ROUTES, stepOf } from "@/components/onboarding/setup-path";
+import { ONBOARDING_ROUTES } from "@/components/onboarding/setup-path";
 import { StageScreen } from "@/components/pp/stage-screen";
 import { Notice } from "@/components/shell/notice";
 import { Button } from "@/components/ui/button";
-import { ShieldCheck } from "@/components/ui/icons";
+import { Check, ShieldCheck } from "@/components/ui/icons";
 import { Text } from "@/components/ui/text";
 import { TextField } from "@/components/ui/text-field";
 import { useToast } from "@/components/ui/toast";
@@ -21,11 +21,11 @@ import { BUSINESS_CATEGORIES, type BusinessCategory, type BusinessKind } from "@
 import { homeCopy } from "@/lib/lang/words";
 import { friendlyError } from "@/lib/lang/messages";
 import { businessWords } from "@/lib/messages-native/business-copy";
+import { businessOnboardingCopy } from "@/lib/messages-native/business-onboarding-copy";
 import { formatNaira, parseNairaInput } from "@/lib/money";
 import { removeEntry } from "@/lib/offline-sync/outbox";
 import { getDb } from "@/lib/offline-sync/runtime";
 import { saveBusinessEntry } from "@/lib/queries/business";
-import { useMe } from "@/lib/queries/me";
 import { useBusinessState } from "@/lib/queries/onboarding";
 import { paletteFor } from "@/theme/palette";
 
@@ -43,6 +43,8 @@ const INCOME_ON_STAGE = paletteFor("dark").colour("income");
  * end setup with `finishSetup`, and the gate moves on by itself (never by hand). Nothing is queued unless the server has confirmed the
  * business: without it they go back to the business screen.
  *
+ * As B2-FirstSale draws it, the top is "<business> is set up" (no step bar: setup is done), and the way out is "Skip for now".
+ *
  * Not built here (reported): the "Say it" microphone (the quick-add agent's recording module).
  */
 export default function FirstSale() {
@@ -52,10 +54,9 @@ export default function FirstSale() {
   const setup = useSetup();
   const { copy, lang } = setup;
   const b = businessWords(lang);
-  const me = useMe();
   const business = useBusinessState();
-  const path = setup.answer ?? me.data?.useFor ?? "BUSINESS";
-  const { step, total } = stepOf("sale", path);
+  const bw = businessOnboardingCopy(lang);
+  const businessName = business.data?.business?.name ?? null;
 
   const [text, setText] = useState("");
   const [tab, setTab] = useState<BusinessKind | null>(null); // the toggle, once they have touched it
@@ -112,7 +113,7 @@ export default function FirstSale() {
     <View className="gap-1">
       {problem ? <Notice text={problem} testID="setup-problem" /> : null}
       <Button variant="stage-primary" label={copy.logIt} busyLabel={copy.logging} busy={saving} disabled={leaving} onPress={() => void log()} testID="sale-log" />
-      <StageTextButton label={copy.later} onPress={() => void later()} disabled={saving || leaving} testID="sale-later" />
+      <StageTextButton label={bw.saleSkip} onPress={() => void later()} disabled={saving || leaving} testID="sale-later" />
       <View className="flex-row items-center justify-center gap-2">
         <ShieldCheck size={16} strokeWidth={1.75} color={colour("outline-strong")} />
         <Text variant="body-sm" className="text-center text-pp-outline-strong">
@@ -123,7 +124,7 @@ export default function FirstSale() {
   );
 
   return (
-    <StageScreen progress={{ step, total, label: copy.stepOf(step, total) }} footer={footer}>
+    <StageScreen top={businessName ? <SetUpBadge label={bw.saleSetUp(businessName)} /> : undefined} footer={footer}>
       <Text variant="headline-lg" weight="extrabold" accessibilityRole="header" className="text-pp-on-hero">
         {copy.saleTitleLead}
         <Text variant="headline-lg" weight="extrabold" className="text-pp-brand-on-dark">
@@ -180,5 +181,19 @@ export default function FirstSale() {
         </>
       ) : null}
     </StageScreen>
+  );
+}
+
+/** "De-Foodies is set up": the green tick in a Deep Blue pill at the top (B2-FirstSale). */
+function SetUpBadge({ label }: { label: string }) {
+  return (
+    <View className="h-touch flex-row items-center gap-2.5 self-start rounded-full border border-pp-ink-muted bg-pp-hero pl-1.5 pr-[18px]" accessibilityRole="header" testID="sale-set-up">
+      <View className="items-center justify-center rounded-full" style={{ width: 34, height: 34, flexShrink: 0, backgroundColor: INCOME_ON_STAGE }}>
+        <Check size={18} strokeWidth={2.5} color={STAGE.colour("navy")} />
+      </View>
+      <Text variant="label-lg" className="text-pp-on-hero">
+        {label}
+      </Text>
+    </View>
   );
 }

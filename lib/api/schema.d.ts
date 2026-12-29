@@ -1825,6 +1825,11 @@ export interface components {
             startedOn: string;
             /** @description Whole kobo, optional */
             openingCashKobo?: number | null;
+            /**
+             * @description What the business sells. Required; OTHER when none fits
+             * @enum {string}
+             */
+            sells: "FOOD" | "FASHION" | "BEAUTY" | "PHONES_GADGETS" | "PROVISIONS" | "SERVICES" | "OTHER";
         };
         BusinessResponse: {
             /** @example Ike's Kitchen */
@@ -1836,6 +1841,11 @@ export interface components {
             startedOn: string;
             /** @description Whole kobo. Cash the business had when the person started logging it */
             openingCashKobo: number | null;
+            /**
+             * @description What the business sells, for sale suggestions. null for a business set up before it was asked
+             * @enum {string|null}
+             */
+            sells: "FOOD" | "FASHION" | "BEAUTY" | "PHONES_GADGETS" | "PROVISIONS" | "SERVICES" | "OTHER" | null;
             /** @description true when Business mode is turned off. The data is kept */
             paused: boolean;
             /** Format: date-time */
@@ -1847,6 +1857,11 @@ export interface components {
             startedOn?: string;
             /** @description Whole kobo; null clears it */
             openingCashKobo?: number | null;
+            /**
+             * @description What the business sells. Can be changed, not cleared
+             * @enum {string}
+             */
+            sells?: "FOOD" | "FASHION" | "BEAUTY" | "PHONES_GADGETS" | "PROVISIONS" | "SERVICES" | "OTHER";
             /** @description true turns Business mode off (the data is kept); false turns it back on */
             paused?: boolean;
         };

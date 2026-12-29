@@ -48,12 +48,18 @@ export interface SettingUpDeps extends SetupApi {
 export const readCategoriesWith = (queryClient: QueryClient) => () => queryClient.fetchQuery({ ...categoriesQuery, retry: false });
 
 /**
+ * What the work is given. The personal path and Both: how money comes in, saved last (`saveIncome`). My business: no income
+ * question; `finish` stamps setup as finished instead (or hands back the stamp the business screen already got).
+ */
+export type SettingUpInput = { picked: Channel[]; income: Income; finish?: undefined } | { picked: Channel[]; income?: Income | null; finish: () => Promise<Me> };
+
+/**
  * Runs every step not done yet, in order, telling `onStep` as each starts and ends. Resolves with all three results;
  * throws the first problem, after telling `onStep` which step stopped (the later ones stay "waiting"). `progress` is
  * updated as each step finishes (through `onProgress`), so the caller keeps what is done even when a later step stops.
  */
 export async function runSettingUp(
-  input: { income: Income; picked: Channel[] },
+  input: SettingUpInput,
   start: SetupProgress,
   deps: SettingUpDeps,
   hooks: { onStep: (step: SetupStep, state: StepState) => void; onProgress: (progress: SetupProgress) => void },
@@ -77,7 +83,7 @@ export async function runSettingUp(
     await deps.readyCategories();
     return true as const;
   });
-  await step("home", "me", () => saveIncome(input.income, deps));
+  await step("home", "me", () => (input.finish ? input.finish() : saveIncome(input.income, deps)));
   return progress;
 }
 

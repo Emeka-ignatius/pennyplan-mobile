@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "react-native-reanimated";
 
 import type { Lang } from "@/lib/lang/messages";
-import type { MeChanges } from "@/lib/queries/onboarding";
+import type { Me, MeChanges } from "@/lib/queries/onboarding";
 
 import type { Channel } from "./channels";
-import { NOTHING_DONE, runSettingUp, SETUP_STEPS, type SettingUpDeps, type SetupProgress, type SetupStep, type StepState } from "./setting-up";
+import { NOTHING_DONE, runSettingUp, SETUP_STEPS, type SettingUpDeps, type SettingUpInput, type SetupProgress, type SetupStep, type StepState } from "./setting-up";
 import { setupProblem } from "./setup-actions";
 
 type Income = NonNullable<MeChanges["incomePattern"]>;
@@ -39,6 +39,7 @@ const ALL_PASSED = { places: true, categories: true, home: true, ready: true };
  */
 export function useSettingUpRun({
   income,
+  finish,
   picked,
   deps,
   lang,
@@ -46,6 +47,8 @@ export function useSettingUpRun({
   onProgress,
 }: {
   income: Income | null;
+  /** My business: what ends setup instead of saving how money comes in (see `SettingUpInput`) */
+  finish?: () => Promise<Me>;
   picked: Channel[];
   deps: SettingUpDeps;
   lang: Lang;
@@ -59,19 +62,20 @@ export function useSettingUpRun({
   const inFlight = useRef(false);
   const alive = useRef(true);
   // the latest of each, read when a run starts (the run itself is started from an effect and a button)
-  const latest = useRef({ income, picked, deps, lang, couldNotSave, onProgress });
+  const latest = useRef({ income, finish, picked, deps, lang, couldNotSave, onProgress });
   useEffect(() => {
-    latest.current = { income, picked, deps, lang, couldNotSave, onProgress };
+    latest.current = { income, finish, picked, deps, lang, couldNotSave, onProgress };
   });
 
   const start = useCallback(async () => {
     const now = latest.current;
-    if (inFlight.current || !now.income) return;
+    const input: SettingUpInput | null = now.finish ? { picked: now.picked, income: now.income, finish: now.finish } : now.income ? { picked: now.picked, income: now.income } : null;
+    if (inFlight.current || !input) return;
     inFlight.current = true;
     setRunning(true);
     setProblem(null);
     try {
-      await runSettingUp({ income: now.income, picked: now.picked }, progress.current, now.deps, {
+      await runSettingUp(input, progress.current, now.deps, {
         onStep: (step, state) => alive.current && setSteps((s) => (s[step] === state ? s : { ...s, [step]: state })),
         onProgress: (next) => {
           progress.current = next;

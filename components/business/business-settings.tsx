@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { checkBusinessDetails, currentUse, dayBoxText, dayWords, detailsProblemText, NAME_MAX, planUseForChange, readDay, type BusinessNow, type DetailsProblem, type UseFor } from "@/components/business/business-logic";
+import { SellsChips } from "@/components/business/sells-chips";
 import { PageLoading, ReadProblem, SettingsPage, useProblemToast, useSettingsLang } from "@/components/settings/parts";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -18,7 +19,9 @@ import { usePalette } from "@/theme/palette";
 import { onboardingText } from "@/lib/messages-native/onboarding-copy";
 import { dayKey } from "@/components/add/add-logic";
 import { keys } from "@/lib/query/keys";
-import { createBusiness, updateBusiness, useBusinessState } from "@/lib/queries/business";
+import type { BusinessSells } from "@/lib/business/business-sells";
+import { businessOnboardingCopy } from "@/lib/messages-native/business-onboarding-copy";
+import { createBusiness, sellsOf, updateBusiness, useBusinessState } from "@/lib/queries/business";
 import { useMe } from "@/lib/queries/me";
 import { saveMe } from "@/lib/queries/onboarding";
 
@@ -26,12 +29,15 @@ const USES = ["PERSONAL", "BUSINESS", "BOTH"] as const satisfies readonly UseFor
 type Field = "name" | "startedOn" | "cash";
 
 /**
- * "I run a business" (B2-BusinessSettings), as the web's BusinessScreen: turn Business mode on (a name, the day you started, and
- * optionally the cash the business has now), change those, and turn it off and on again. Turning it off hides the business screens
+ * "I run a business" (B2-BusinessSettings), as the web's BusinessScreen: turn Business mode on (a name, what it sells, the day you
+ * started, and optionally the cash the business has now), change those, and turn it off and on again. Turning it off hides the business screens
  * and keeps every entry. Under it, "What I use PennyPlan for" (the web keeps that card on the profile page; the phone's profile page
  * belongs to Settings, so it sits here). Anyone on a server without Business mode is sent back to Settings.
  *
  * What was typed is never overwritten after the boxes are first filled, and stays when a save does not go through.
+ *
+ * What it sells (owner decision 29 Dec 2026) is required to turn it on and can be changed, never cleared; a business made before the
+ * question shows it unpicked, and saving the other details does not need it (only turning on does).
  */
 export function BusinessSettings() {
   const lang = useSettingsLang();
@@ -39,6 +45,7 @@ export function BusinessSettings() {
   const s = businessScreenCopy(lang);
   const b = businessWords(lang);
   const w = businessNativeCopy(lang);
+  const words = businessOnboardingCopy(lang);
   const t = settingsCopy(lang);
   const uses = onboardingText(lang).uses;
   const queryClient = useQueryClient();
@@ -52,6 +59,8 @@ export function BusinessSettings() {
   const [name, setName] = useState("");
   const [dayText, setDayText] = useState("");
   const [cashText, setCashText] = useState("");
+  const [sells, setSells] = useState<BusinessSells | null>(null);
+  const [sellsMissing, setSellsMissing] = useState(false);
   const [problems, setProblems] = useState<Partial<Record<Field, DetailsProblem | "day-unreadable">>>({});
   const [busy, setBusy] = useState<null | "details" | "pause" | "use">(null);
   // "My business" or "Both" picked before a business exists: saved together with the business when it is turned on.
@@ -65,6 +74,7 @@ export function BusinessSettings() {
     setName(business?.name ?? "");
     setDayText(dayBoxText(business?.startedOn ?? dayKey(new Date())));
     setCashText(business?.openingCashKobo != null ? String(business.openingCashKobo / 100) : "");
+    setSells(sellsOf(business));
   }
 
   // A server without Business mode has nothing to show here.
@@ -96,19 +106,23 @@ export function BusinessSettings() {
   async function submit() {
     if (busy) return;
     const checked = checkBusinessDetails({ name, startedOn: day ?? "", cashText });
+    const noSells = !business && !sells; // turning on needs it; Other is the way out
+    setSellsMissing(noSells);
     if (!checked.ok || (!day && dayText.trim())) {
       const next: typeof problems = checked.ok ? {} : { ...checked.problems };
       if (!day && dayText.trim()) next.startedOn = "day-unreadable";
       return setProblems(next);
     }
     setProblems({});
+    if (noSells) return;
     setBusy("details");
     try {
       if (business) {
-        await updateBusiness(queryClient, checked.value);
+        await updateBusiness(queryClient, { ...checked.value, ...(sells && { sells }) });
         say(b.saved);
       } else {
-        await createBusiness(queryClient, { name: checked.value.name, startedOn: checked.value.startedOn, ...(checked.value.openingCashKobo !== null && { openingCashKobo: checked.value.openingCashKobo }) });
+        if (!sells) return;
+        await createBusiness(queryClient, { name: checked.value.name, startedOn: checked.value.startedOn, sells, ...(checked.value.openingCashKobo !== null && { openingCashKobo: checked.value.openingCashKobo }) });
         say(b.turnedOn);
         // They picked "My business" or "Both" below (or came with ?use=): the answer is saved now the business exists.
         if (wantUse) {
@@ -186,6 +200,24 @@ export function BusinessSettings() {
       ) : (
         <Card className="gap-4">
           <TextField label={b.nameLabel} value={name} onChangeText={setName} placeholder={b.namePlaceholder} maxLength={NAME_MAX + 20} autoComplete="organization" problem={problemOf("name")} testID="business-name" />
+          <View testID="business-sells">
+            <Text variant="label-md" className="mb-2">
+              {words.sellsLabel}
+            </Text>
+            <SellsChips
+              value={sells}
+              onChange={(next) => {
+                setSells(next);
+                setSellsMissing(false);
+              }}
+              lang={lang}
+            />
+            {sellsMissing ? (
+              <Text variant="body-sm" className="mt-1.5 text-pp-error" accessibilityLiveRegion="polite" testID="business-sells-problem">
+                {words.sellsNeeded}
+              </Text>
+            ) : null}
+          </View>
           <TextField
             label={b.startedLabel}
             value={dayText}

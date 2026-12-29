@@ -137,22 +137,21 @@ describe("layouts", () => {
     await act(async () => fireEvent.press(screen.getByTestId("mode-business")));
     expect(await screen.findByText("business home", {}, { timeout: 5000 })).toBeTruthy();
     expect(r.getPathname()).toBe("/business");
-    // B1-BusinessHome: the same five places as the personal side; the header's switch is the way between the sides
-    expect(navKeys()).toEqual(["nav-home", "nav-activity", "nav-insights", "nav-budgets"]);
+    // owner decision 29 Dec 2026: Home · Activity · ＋ · Report · Personal on the business side; the header switch stays too
+    expect(navKeys()).toEqual(["nav-home", "nav-activity", "nav-report", "nav-personal"]);
     expect(screen.getByTestId("mode-switch")).toBeTruthy();
-    // Insights on the business side is the business report
-    await act(async () => fireEvent.press(screen.getByTestId("nav-insights")));
+    await act(async () => fireEvent.press(screen.getByTestId("nav-report")));
     expect(await screen.findByText("business report", {}, { timeout: 5000 })).toBeTruthy();
     expect(r.getPathname()).toBe("/business/report");
   });
 
-  it("both: Budgets from the business side opens the personal Budgets", async () => {
+  it("both: Personal in the business bar goes back to the personal Home, like the header switch", async () => {
     person("BOTH", BUSINESS);
     const r = await open("/business");
     expect(await screen.findByText("business home", {}, { timeout: 5000 })).toBeTruthy();
-    await act(async () => fireEvent.press(screen.getByTestId("nav-budgets")));
-    expect(await screen.findByText("budgets", {}, { timeout: 5000 })).toBeTruthy();
-    expect(r.getPathname()).toBe("/budgets");
+    await act(async () => fireEvent.press(screen.getByTestId("nav-personal")));
+    expect(await screen.findByText("personal home", {}, { timeout: 5000 })).toBeTruthy();
+    expect(r.getPathname()).toBe("/home");
   });
 
   it("business only: lands on the business screens with Home · Activity · ＋ · Report · Settings, no switch", async () => {

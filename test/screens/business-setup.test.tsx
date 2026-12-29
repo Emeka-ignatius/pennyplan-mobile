@@ -13,6 +13,7 @@ import { BusinessSettingsRow } from "@/components/settings/business-slot";
 import { businessCopy } from "@/lib/messages/business-copy";
 import { businessNativeCopyEnglish as W } from "@/lib/messages-native/business-copy";
 import { businessScreenCopyEnglish as S } from "@/lib/messages-native/business-screens-copy";
+import { businessOnboardingCopy } from "@/lib/messages-native/business-onboarding-copy";
 import { onboardingText } from "@/lib/messages-native/onboarding-copy";
 import type { PennyPlanDb } from "@/lib/offline-sync/db";
 import { createEntry } from "@/lib/offline-sync/outbox";
@@ -56,7 +57,8 @@ import FirstSale from "@/app/onboarding/sale";
 
 const EN = businessCopy;
 const O = onboardingText("EN");
-const BUSINESS = { name: "Ike's Kitchen", startedOn: "2026-11-01", openingCashKobo: null, paused: false, createdAt: "2026-11-01T08:00:00.000Z" };
+const B = businessOnboardingCopy("EN");
+const BUSINESS = { name: "Ike's Kitchen", startedOn: "2026-11-01", openingCashKobo: null, sells: "FOOD", paused: false, createdAt: "2026-11-01T08:00:00.000Z" };
 const NOT_ON = { status: 404, body: { code: "NOT_FOUND", details: { reason: "NOT_TURNED_ON" } } };
 
 const realFetch = globalThis.fetch;
@@ -118,10 +120,11 @@ describe("setup: your business (B2-SetupBusiness)", () => {
     await fireEvent.changeText(await screen.findByTestId("setup-biz-name"), "Ike's Kitchen");
     await fireEvent.changeText(screen.getByTestId("setup-biz-started"), "1/11/2026");
     await press("setup-biz-chip-50000");
+    await press("sells-FOOD");
     await press("setup-continue");
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/onboarding/sale"));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/onboarding/places"));
     expect(order).toEqual(["create", "queue", "stamp"]);
-    expect(mockApi.called("POST /v1/business")[0].body).toEqual({ name: "Ike's Kitchen", startedOn: "2026-11-01" });
+    expect(mockApi.called("POST /v1/business")[0].body).toEqual({ name: "Ike's Kitchen", startedOn: "2026-11-01", sells: "FOOD" });
     const outbox = await peek.outbox(mockDiary.db!);
     expect(outbox).toHaveLength(1);
     expect(outbox[0].payload).toMatchObject({ amountKobo: 5_000_000, businessKind: "CAPITAL_IN", businessCategory: null });
@@ -134,8 +137,10 @@ describe("setup: your business (B2-SetupBusiness)", () => {
     mockApi.routes["POST /v1/business"] = () => ({ status: 201, body: BUSINESS });
     await render(inSetup(<BusinessSetup />, { answer: "BOTH" }));
     await fireEvent.changeText(await screen.findByTestId("setup-biz-name"), "Ike's Kitchen");
+    await press("sells-OTHER"); // Other is the way out: no suggestions, still a business
     await press("setup-continue");
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/onboarding/money"));
+    expect(mockApi.called("POST /v1/business")[0].body).toMatchObject({ sells: "OTHER" });
     expect(mockApi.called("PATCH /v1/me")).toHaveLength(0);
     expect(await peek.outboxCount(mockDiary.db!)).toBe(0);
   });
@@ -144,11 +149,13 @@ describe("setup: your business (B2-SetupBusiness)", () => {
     await render(inSetup(<BusinessSetup />, { answer: "BUSINESS" }));
     await fireEvent.changeText(await screen.findByTestId("setup-biz-name"), "Ike's Kitchen");
     await fireEvent.changeText(screen.getByTestId("setup-biz-money"), "50000");
+    await press("sells-BEAUTY");
     onlineManager.setOnline(false);
     await press("setup-continue");
     expect(await screen.findByText(O.bizNeedsConnection)).toBeTruthy();
     expect(screen.getByTestId("setup-biz-name").props.value).toBe("Ike's Kitchen");
     expect(screen.getByTestId("setup-biz-money").props.value).toBe("50000");
+    expect(screen.getByTestId("sells-BEAUTY").props.accessibilityState).toMatchObject({ checked: true }); // the pick is kept too
     expect(mockApi.called("POST /v1/business")).toHaveLength(0);
     expect(await peek.outboxCount(mockDiary.db!)).toBe(0);
   });
@@ -156,6 +163,7 @@ describe("setup: your business (B2-SetupBusiness)", () => {
   it("a name too short, or a day it can't read, is asked about kindly; nothing is sent", async () => {
     await render(inSetup(<BusinessSetup />, { answer: "BUSINESS" }));
     await fireEvent.changeText(await screen.findByTestId("setup-biz-name"), "I");
+    await press("sells-FOOD");
     await press("setup-continue");
     expect(await screen.findByText(EN.nameShort)).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId("setup-biz-name"), "Ike's Kitchen");
@@ -169,6 +177,7 @@ describe("setup: your business (B2-SetupBusiness)", () => {
     mockApi.routes["POST /v1/business"] = () => ({ status: 500, body: { code: "INTERNAL" } });
     await render(inSetup(<BusinessSetup />, { answer: "BUSINESS" }));
     await fireEvent.changeText(await screen.findByTestId("setup-biz-name"), "Ike's Kitchen");
+    await press("sells-FOOD");
     await press("setup-continue");
     expect(await screen.findByTestId("setup-problem")).toBeTruthy();
     expect(screen.getByTestId("setup-biz-name").props.value).toBe("Ike's Kitchen");
@@ -183,8 +192,59 @@ describe("setup: your business (B2-SetupBusiness)", () => {
     mockApi.routes["GET /v1/business"] = () => ({ status: 200, body: BUSINESS });
     await render(inSetup(<BusinessSetup />, { answer: "BOTH" }));
     expect(await screen.findByText(O.bizAlready("Ike's Kitchen"))).toBeTruthy();
+    expect(screen.queryByTestId("setup-biz-sells")).toBeNull(); // it already said what it sells
     await press("setup-continue");
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/onboarding/money"));
+    expect(mockApi.called("POST /v1/business")).toHaveLength(0);
+    expect(mockApi.called("PATCH /v1/business")).toHaveLength(0);
+  });
+
+  it("what you sell is required (owner, 29 Dec 2026): Continue waits and says why; picking one lets it go", async () => {
+    mockApi.routes["POST /v1/business"] = (body) => ({ status: 201, body: { ...BUSINESS, ...(body as object) } });
+    await render(inSetup(<BusinessSetup />, { answer: "BOTH" }));
+    await fireEvent.changeText(await screen.findByTestId("setup-biz-name"), "Ike's Kitchen");
+    expect(screen.getByText(B.sellsLabel)).toBeTruthy();
+    for (const s of ["FOOD", "FASHION", "BEAUTY", "PHONES_GADGETS", "PROVISIONS", "SERVICES", "OTHER"]) expect(screen.getByTestId(`sells-${s}`)).toBeTruthy();
+    expect(screen.getByTestId("setup-continue").props.accessibilityState).toMatchObject({ disabled: true });
+    expect(screen.getByText(B.sellsHint)).toBeTruthy();
+    await press("setup-continue");
+    expect(mockApi.called("POST /v1/business")).toHaveLength(0);
+    await press("sells-PHONES_GADGETS");
+    expect(screen.queryByText(B.sellsHint)).toBeNull();
+    await press("setup-continue");
+    await waitFor(() => expect(mockApi.called("POST /v1/business")[0]?.body).toMatchObject({ sells: "PHONES_GADGETS" }));
+  });
+
+  it("the money is optional: '(optional)', and 'Skip, add it later' empties it so nothing is queued", async () => {
+    mockApi.routes["POST /v1/business"] = (body) => ({ status: 201, body: { ...BUSINESS, ...(body as object) } });
+    await render(inSetup(<BusinessSetup />, { answer: "BOTH" }));
+    await fireEvent.changeText(await screen.findByTestId("setup-biz-name"), "Ike's Kitchen");
+    expect(screen.getByText(`${O.bizMoney} ${B.optional}`)).toBeTruthy();
+    await press("setup-biz-chip-250000");
+    expect(screen.getByTestId("setup-biz-money").props.value).toBe("250000");
+    await press("setup-biz-money-skip");
+    expect(screen.getByTestId("setup-biz-money").props.value).toBe("");
+    await press("sells-FOOD");
+    await press("setup-continue");
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/onboarding/money"));
+    expect(await peek.outboxCount(mockDiary.db!)).toBe(0);
+  });
+
+  it("a business made before the question (no answer): asked here too, and saved with PATCH before going on", async () => {
+    let current = { ...BUSINESS, sells: null as string | null };
+    mockApi.routes["GET /v1/business"] = () => ({ status: 200, body: current });
+    mockApi.routes["PATCH /v1/business"] = (body) => {
+      current = { ...current, ...(body as object) };
+      return { status: 200, body: current };
+    };
+    await render(inSetup(<BusinessSetup />, { answer: "BOTH" }));
+    expect(await screen.findByText(O.bizAlready("Ike's Kitchen"))).toBeTruthy();
+    expect(screen.getByTestId("setup-biz-sells")).toBeTruthy();
+    expect(screen.getByTestId("setup-continue").props.accessibilityState).toMatchObject({ disabled: true });
+    await press("sells-SERVICES");
+    await press("setup-continue");
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/onboarding/money"));
+    expect(mockApi.called("PATCH /v1/business")[0].body).toEqual({ sells: "SERVICES" });
     expect(mockApi.called("POST /v1/business")).toHaveLength(0);
   });
 });
@@ -239,6 +299,7 @@ describe("setup: the first sale (B2-FirstSale)", () => {
   it("I'll do it later: ends setup too", async () => {
     firstReadOnly();
     await render(inSetup(<FirstSale />, { answer: "BUSINESS", finished: finished as never }));
+    expect(screen.getByText(B.saleSkip)).toBeTruthy();
     await press("sale-later");
     await waitFor(() => expect(client.getQueryData(keys.me)).toMatchObject({ onboardedAt: finished.onboardedAt }));
   });
@@ -270,9 +331,15 @@ describe("Settings › I run a business (B2-BusinessSettings)", () => {
     await fireEvent.changeText(screen.getByTestId("business-started"), "1/11/2026");
     await fireEvent.changeText(screen.getByTestId("business-cash"), "20k");
     await press("business-use-BUSINESS");
+    // what it sells is required to turn it on
+    await press("business-submit");
+    expect(await screen.findByTestId("business-sells-problem")).toBeTruthy();
+    expect(mockApi.called("POST /v1/business")).toHaveLength(0);
+    await press("sells-PROVISIONS");
+    expect(screen.queryByTestId("business-sells-problem")).toBeNull();
     await press("business-submit");
     expect(await screen.findByText(EN.turnedOn)).toBeTruthy();
-    expect(mockApi.called("POST /v1/business")[0].body).toEqual({ name: "Ike's Kitchen", startedOn: "2026-11-01", openingCashKobo: 2_000_000 });
+    expect(mockApi.called("POST /v1/business")[0].body).toEqual({ name: "Ike's Kitchen", startedOn: "2026-11-01", sells: "PROVISIONS", openingCashKobo: 2_000_000 });
     await waitFor(() => expect(mockApi.called("PATCH /v1/me")[0]?.body).toEqual({ useFor: "BUSINESS" }));
   });
 
@@ -289,7 +356,7 @@ describe("Settings › I run a business (B2-BusinessSettings)", () => {
     await fireEvent.changeText(screen.getByTestId("business-name"), "Ike's Place");
     await press("business-submit");
     expect(await screen.findByText(EN.saved)).toBeTruthy();
-    expect(mockApi.called("PATCH /v1/business")[0].body).toEqual({ name: "Ike's Place", startedOn: "2026-11-01", openingCashKobo: null });
+    expect(mockApi.called("PATCH /v1/business")[0].body).toEqual({ name: "Ike's Place", startedOn: "2026-11-01", openingCashKobo: null, sells: "FOOD" });
     await press("business-turn-off");
     expect(await screen.findByTestId("business-paused-card")).toBeTruthy();
     await press("business-turn-on-again");
@@ -301,9 +368,25 @@ describe("Settings › I run a business (B2-BusinessSettings)", () => {
     mockApi.routes["POST /v1/business"] = () => ({ status: 500, body: { code: "INTERNAL" } });
     await render(withClient(<BusinessSettings />));
     await fireEvent.changeText(await screen.findByTestId("business-name"), "Ike's Kitchen");
+    await press("sells-FOOD");
     await press("business-submit");
     await waitFor(() => expect(mockApi.called("POST /v1/business")).toHaveLength(1));
     expect(screen.getByTestId("business-name").props.value).toBe("Ike's Kitchen");
+  });
+
+  it("what it sells can be changed in Business settings (and saved with the rest)", async () => {
+    let current = { ...BUSINESS };
+    mockApi.routes["GET /v1/business"] = () => ({ status: 200, body: current });
+    mockApi.routes["PATCH /v1/business"] = (body) => {
+      current = { ...current, ...(body as object) };
+      return { status: 200, body: current };
+    };
+    await render(withClient(<BusinessSettings />));
+    expect((await screen.findByTestId("sells-FOOD")).props.accessibilityState).toMatchObject({ selected: true });
+    await press("sells-FASHION");
+    await press("business-submit");
+    expect(await screen.findByText(EN.saved)).toBeTruthy();
+    expect(mockApi.called("PATCH /v1/business")[0].body).toMatchObject({ sells: "FASHION" });
   });
 
   it("choosing 'My spending' while it is on asks first, then turns it off", async () => {
