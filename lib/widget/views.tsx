@@ -7,6 +7,7 @@ import { FlexWidget, SvgWidget, TextWidget } from "react-native-android-widget";
 import { homeCopy } from "@/lib/messages/copy";
 import type { Lang } from "@/lib/messages/messages";
 import { widgetCopy } from "@/lib/messages-native/widget-copy";
+import { wholeNaira } from "@/components/budgets/budget-logic";
 import { formatNaira } from "@/lib/money";
 
 import type { WidgetInput, WidgetSnapshot } from "./snapshot";
@@ -76,7 +77,8 @@ function figureView(s: WidgetSnapshot, hide: boolean, lang: Lang, updated: strin
   const copy = homeCopy(lang);
   const setLimit = s.basis !== "budget";
   if (hide) return { state: "figure", amount: null, line: null, setLimit, updated, hidden: true };
-  const amount = s.leftTodayKobo !== null ? formatNaira(s.leftTodayKobo) : null;
+  // Whole naira, rounded DOWN, exactly as Home and Budgets show the daily figure: never kobo, never a little more than there is.
+  const amount = s.leftTodayKobo !== null ? formatNaira(wholeNaira(s.leftTodayKobo)) : null;
   const line = s.remainingKobo !== null && !setLimit ? copy.leftFor(formatNaira(s.remainingKobo), s.period, s.daysLeft) : null;
   return { state: "figure", amount, line, setLimit, updated, hidden: false };
 }

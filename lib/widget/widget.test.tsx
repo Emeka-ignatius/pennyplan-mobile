@@ -89,6 +89,12 @@ describe("the 4×2 widget (safe to spend today)", () => {
     expect(none.texts).toContain(homeCopyEnglish.setLimit);
   });
 
+  it("shows the daily figure in whole naira, rounded down like Home and Budgets", () => {
+    const w = describeWidget(SAFE_TO_SPEND_WIDGET, input({ snapshot: snap({ leftTodayKobo: 285_714 }) }));
+    expect(w.texts).toContain("₦2,857");
+    expect(w.texts.join(" ")).not.toContain("₦2,857.14");
+  });
+
   it("speaks the last language the app knew", () => {
     const w = describeWidget(SAFE_TO_SPEND_WIDGET, input({ lang: "PCM" }));
     expect(w.texts).toContain(widgetCopy("PCM").logSpend);
