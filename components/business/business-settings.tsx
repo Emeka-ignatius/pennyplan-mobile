@@ -1,18 +1,20 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { checkBusinessDetails, currentUse, dayBoxText, dayWords, detailsProblemText, NAME_MAX, planUseForChange, readDay, type BusinessNow, type DetailsProblem, type UseFor } from "@/components/business/business-logic";
 import { PageLoading, ReadProblem, SettingsPage, useProblemToast, useSettingsLang } from "@/components/settings/parts";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Chip } from "@/components/ui/chip";
 import { Text } from "@/components/ui/text";
 import { TextField } from "@/components/ui/text-field";
 import { useToast } from "@/components/ui/toast";
 import { settingsCopy } from "@/lib/lang/words";
 import { businessNativeCopy, businessWords } from "@/lib/messages-native/business-copy";
+import { businessScreenCopy } from "@/lib/messages-native/business-screens-copy";
+import { ChevronRight } from "@/components/ui/icons";
+import { usePalette } from "@/theme/palette";
 import { onboardingText } from "@/lib/messages-native/onboarding-copy";
 import { dayKey } from "@/components/add/add-logic";
 import { keys } from "@/lib/query/keys";
@@ -33,6 +35,8 @@ type Field = "name" | "startedOn" | "cash";
  */
 export function BusinessSettings() {
   const lang = useSettingsLang();
+  const { colour } = usePalette();
+  const s = businessScreenCopy(lang);
   const b = businessWords(lang);
   const w = businessNativeCopy(lang);
   const t = settingsCopy(lang);
@@ -72,14 +76,14 @@ export function BusinessSettings() {
 
   if (state.isError && !state.data) {
     return (
-      <SettingsPage title={b.title} lang={lang} testID="business-settings">
+      <SettingsPage title={s.settingsTitle} lang={lang} testID="business-settings">
         <ReadProblem error={state.error} lang={lang} onRetry={() => void state.refetch()} retrying={state.isFetching} />
       </SettingsPage>
     );
   }
   if (!state.data || !state.data.available) {
     return (
-      <SettingsPage title={b.title} lang={lang} testID="business-settings">
+      <SettingsPage title={s.settingsTitle} lang={lang} testID="business-settings">
         <PageLoading lang={lang} />
       </SettingsPage>
     );
@@ -169,7 +173,7 @@ export function BusinessSettings() {
   };
 
   return (
-    <SettingsPage title={b.title} lang={lang} testID="business-settings">
+    <SettingsPage title={s.settingsTitle} lang={lang} testID="business-settings">
       <Text variant="body-md" className="mb-4 text-pp-ink-muted">
         {b.intro}
       </Text>
@@ -208,22 +212,44 @@ export function BusinessSettings() {
         {b.personalUnchanged}
       </Text>
 
-      {business && !paused ? (
-        <View className="mt-4">
-          <Button variant="secondary" label={b.turnOff} busyLabel={b.turningOff} busy={busy === "pause"} disabled={!!busy} onPress={() => void setPaused(true)} testID="business-turn-off" />
-        </View>
-      ) : null}
 
       {me.data ? (
         <Card className="mt-6 gap-3" testID="business-use-for">
           <Text variant="label-md" accessibilityRole="header">
             {b.useLabel}
           </Text>
-          <View className="flex-row flex-wrap gap-2" accessibilityLabel={b.useLabel}>
-            {USES.map((value) => (
-              <Chip key={value} label={uses[value].label} selected={current === value} disabled={!!busy} onPress={() => choose(value)} testID={`business-use-${value}`} />
-            ))}
+          <View className="flex-row gap-2" accessibilityRole="radiogroup" accessibilityLabel={b.useLabel}>
+            {USES.map((value) => {
+              const on = current === value;
+              return (
+                <Pressable
+                  key={value}
+                  accessibilityRole="radio"
+                  accessibilityLabel={`${uses[value].label}. ${uses[value].hint}`}
+                  accessibilityState={{ checked: on, disabled: !!busy }}
+                  disabled={!!busy}
+                  onPress={() => choose(value)}
+                  className={`min-h-[84px] flex-1 rounded-pp-md border px-1.5 py-2.5 ${on ? "border-pp-selected-border bg-pp-navy" : "border-pp-outline bg-pp-surface active:bg-pp-sunken"}`}
+                  testID={`business-use-${value}`}
+                >
+                  <Text variant="label-lg" className={on ? "text-pp-on-navy" : "text-pp-ink"}>
+                    {uses[value].label}
+                  </Text>
+                  <Text variant="body-sm" className={`mt-0.5 ${on ? "text-pp-on-navy" : "text-pp-ink-muted"}`}>
+                    {uses[value].hint}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
+          {current === "BUSINESS" && !asking ? (
+            <Button variant="ghost" label={s.trackOwnToo} disabled={!!busy} onPress={() => choose("BOTH")} testID="business-track-own" />
+          ) : null}
+          {current !== "BUSINESS" && business && !asking ? (
+            <Text variant="body-sm" className="text-pp-ink-muted" accessibilityLiveRegion="polite" testID="business-use-note">
+              {current === "BOTH" ? s.useNoteBoth : s.useNotePersonal}
+            </Text>
+          ) : null}
           {asking ? (
             <View className="gap-2 rounded-pp-md bg-pp-sunken p-3" accessibilityLiveRegion="polite" testID="business-use-ask">
               <Text variant="title-md">{asking.kind === "off" ? b.useOffTitle : b.useResumeTitle}</Text>
@@ -243,6 +269,20 @@ export function BusinessSettings() {
               )}
             </View>
           ) : null}
+        </Card>
+      ) : null}
+
+      {business && !paused ? (
+        <Card variant="list" className="mt-6">
+          <Pressable onPress={() => void setPaused(true)} disabled={!!busy} accessibilityRole="button" accessibilityLabel={`${b.turnOff}. ${s.turnOffHint}`} accessibilityState={{ busy: busy === "pause", disabled: !!busy }} className="min-h-row flex-row items-center gap-3 px-4 py-3 active:bg-pp-sunken" testID="business-turn-off">
+            <View className="min-w-0 flex-1">
+              <Text variant="label-lg">{busy === "pause" ? b.turningOff : b.turnOff}</Text>
+              <Text variant="body-sm" className="mt-0.5 text-pp-ink-muted">
+                {s.turnOffHint}
+              </Text>
+            </View>
+            <ChevronRight size={20} strokeWidth={1.75} color={colour("ink-subtle")} />
+          </Pressable>
         </Card>
       ) : null}
     </SettingsPage>

@@ -12,6 +12,7 @@ import { SetupProvider, type SetupState } from "@/components/onboarding/setup-co
 import { BusinessSettingsRow } from "@/components/settings/business-slot";
 import { businessCopy } from "@/lib/messages/business-copy";
 import { businessNativeCopyEnglish as W } from "@/lib/messages-native/business-copy";
+import { businessScreenCopyEnglish as S } from "@/lib/messages-native/business-screens-copy";
 import { onboardingText } from "@/lib/messages-native/onboarding-copy";
 import type { PennyPlanDb } from "@/lib/offline-sync/db";
 import { createEntry } from "@/lib/offline-sync/outbox";
@@ -201,7 +202,8 @@ describe("setup: the first sale (B2-FirstSale)", () => {
     firstReadOnly();
     await render(inSetup(<FirstSale />, { answer: "BUSINESS", finished: finished as never }));
     await fireEvent.changeText(await screen.findByTestId("sale-words"), "sold 15000");
-    expect(screen.getByTestId("sale-read").props.children).toBe(`₦15,000 · ${EN.kindSale}`);
+    expect(screen.getByTestId("sale-amount").props.children).toBe("+₦15,000");
+    expect(screen.getByTestId("sale-read").props.children).toBe(`${EN.kindSale} · Today`);
     await waitFor(() => expect(mockApi.called("GET /v1/business").length).toBeGreaterThan(0));
     await press("sale-log");
     await waitFor(() => expect(client.getQueryData(keys.me)).toMatchObject({ onboardedAt: finished.onboardedAt }));
@@ -317,6 +319,18 @@ describe("Settings › I run a business (B2-BusinessSettings)", () => {
     expect(mockApi.called("PATCH /v1/business")[0].body).toEqual({ paused: true });
   });
 
+  it("business only: 'Track your own spending too' switches to Both; with Both chosen it says what the switch does", async () => {
+    mockApi.routes["GET /v1/me"] = () => ({ status: 200, body: { ...ME, useFor: "BUSINESS", toursSeen: ["home"] } });
+    mockApi.routes["GET /v1/business"] = () => ({ status: 200, body: BUSINESS });
+    mockApi.routes["PATCH /v1/me"] = (body) => ({ status: 200, body: { ...ME, ...(body as object) } });
+    await render(withClient(<BusinessSettings />));
+    expect(await screen.findByText(S.settingsTitle)).toBeTruthy();
+    expect(screen.queryByTestId("business-use-note")).toBeNull();
+    await press("business-track-own");
+    await waitFor(() => expect(mockApi.called("PATCH /v1/me")[0]?.body).toEqual({ useFor: "BOTH" }));
+    expect(mockApi.called("PATCH /v1/business")).toHaveLength(0);
+  });
+
   it("a server without Business mode sends them back to Settings", async () => {
     mockApi.routes["GET /v1/business"] = () => ({ status: 404, body: { code: "NOT_FOUND" } });
     await render(withClient(<BusinessSettings />));
@@ -329,6 +343,8 @@ describe("'Business mode is new' (B2-Announce)", () => {
     const store = memoryStore();
     await render(withClient(<BusinessAnnouncement store={store} delayMs={0} />));
     expect(await screen.findByText(EN.announceIntro)).toBeTruthy();
+    expect(screen.getByTestId("business-announce-banner", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText("+₦12,500 today", { includeHiddenElements: true })).toBeTruthy();
     await press("business-announce-cta");
     expect(mockPush).toHaveBeenCalledWith("/business/settings");
     expect(JSON.parse(store.data["pp-announce-business:user-ada"])).toEqual({ done: true });

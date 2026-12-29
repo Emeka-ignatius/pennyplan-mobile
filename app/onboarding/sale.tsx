@@ -3,7 +3,8 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { blankBusinessForm, canQueueBusinessEntry, categoryName, checkBusinessForm, fillFromWords } from "@/components/business/business-logic";
+import { applyWords, blankBusinessForm, canQueueBusinessEntry, categoryName, checkBusinessForm, fillFromWords } from "@/components/business/business-logic";
+import { businessScreenCopy } from "@/lib/messages-native/business-screens-copy";
 import { ChannelPill, SetupHeading, StageTextButton } from "@/components/onboarding/parts";
 import { finishSetup } from "@/components/onboarding/setup-actions";
 import { useSetup } from "@/components/onboarding/setup-context";
@@ -32,6 +33,8 @@ import { paletteFor } from "@/theme/palette";
 const STAGE = paletteFor("light");
 
 const MAX_CHARS = 200;
+/** A sale's amount on the stage is the light green the artboard uses (the dark theme's income colour reads on navy). */
+const INCOME_ON_STAGE = paletteFor("dark").colour("income");
 
 /**
  * "Now log your first sale" (B2-FirstSale), the last screen on the My business and Both paths, as the web's FirstSale. Setup is
@@ -61,13 +64,18 @@ export default function FirstSale() {
   const [leaving, setLeaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
-  const read = fillFromWords(blankBusinessForm(tab ?? "SALE"), text);
+  const filled = fillFromWords(blankBusinessForm(tab ?? "SALE"), text);
+  // "sold 5 packs 12500": the money is the biggest number, the 5 is a count (applyWords reads it so; fillFromWords would give up)
+  const words = applyWords(blankBusinessForm(tab ?? "SALE"), text).form;
+  const read = { ...filled, form: { ...filled.form, amountText: filled.form.amountText || words.amountText, note: words.note } };
   // Words that say capital or money taken out win: "invested 200k" must not be saved as a sale.
   const said = read.found.kind && (read.form.kind === "CAPITAL_IN" || read.form.kind === "OWNER_DRAW") ? read.form.kind : null;
   const kind: BusinessKind = said ?? tab ?? read.form.kind;
   const category = kind === "COST" ? (chosen ?? read.form.category) : null;
   const amount = parseNairaInput(read.form.amountText);
   const kindWord = { SALE: b.kindSale, COST: b.tabCost, CAPITAL_IN: b.kindCapital, OWNER_DRAW: b.kindTakenOut }[kind];
+  const sc = businessScreenCopy(lang);
+  const readLine = [kindWord, category ? categoryName(b, category) : words.note || null, homeCopy(lang).dateToday].filter(Boolean).join(" · ");
 
   async function log() {
     if (saving) return;
@@ -143,9 +151,23 @@ export default function FirstSale() {
         onSubmitEditing={() => void log()}
         testID="sale-words"
       />
-      <Text variant="label-lg" tabular className="mt-2 min-h-6 text-pp-on-hero" accessibilityLiveRegion="polite" testID="sale-read">
-        {amount.ok ? [formatNaira(amount.kobo), kindWord, category ? categoryName(b, category) : null].filter(Boolean).join(" · ") : ""}
-      </Text>
+      {amount.ok ? (
+        <View accessibilityLiveRegion="polite" className="mt-3 flex-row items-center justify-between gap-3 rounded-pp-lg border border-pp-ink-muted bg-pp-hero px-4 py-3.5" testID="sale-read-card">
+          <View className="min-w-0 flex-1">
+            <Text variant="headline-lg" tabular style={{ color: kind === "SALE" ? INCOME_ON_STAGE : colour("on-hero") }} testID="sale-amount">
+              {kind === "SALE" ? `+${formatNaira(amount.kobo)}` : formatNaira(amount.kobo)}
+            </Text>
+            <Text variant="body-sm" className="mt-1 text-pp-outline-strong" numberOfLines={1} testID="sale-read">
+              {readLine}
+            </Text>
+          </View>
+          <View className="h-7 justify-center rounded-full px-2.5" style={{ backgroundColor: STAGE.tint("brand-on-dark", 0.15) }}>
+            <Text variant="label-sm" weight="bold" className="text-pp-brand-on-dark">
+              {sc.weRead}
+            </Text>
+          </View>
+        </View>
+      ) : null}
 
       {kind === "COST" ? (
         <>

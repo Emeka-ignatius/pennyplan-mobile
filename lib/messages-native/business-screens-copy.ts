@@ -120,6 +120,22 @@ export interface BusinessScreenCopy {
   emailStatement: string;
   emailNote: string;
   allTimeTooLong: string;
+  // Business settings (B2-BusinessSettings)
+  settingsTitle: string;
+  trackOwnToo: string;
+  useNoteBoth: string;
+  useNotePersonal: string;
+  turnOffHint: string;
+  // the "Business mode is new" picture (B2-Announce): sample figures, drawn as a picture
+  bannerBrand: string;
+  bannerBusiness: string;
+  bannerProfit: string;
+  bannerAmount: string;
+  bannerToday: (amount: string) => string;
+  bannerChat: (typed: string) => string;
+  bannerTime: string;
+  /** B2-FirstSale: the label on what the words were read as */
+  weRead: string;
 }
 
 const EN: BusinessScreenCopy = {
@@ -226,6 +242,19 @@ const EN: BusinessScreenCopy = {
   emailStatement: "Email me the PDF statement",
   emailNote: "It goes to the email on your account. A record of what you logged, not accounting or tax advice.",
   allTimeTooLong: "A statement covers up to a year. Pick a shorter time to have it emailed.",
+  settingsTitle: "Your business",
+  trackOwnToo: "Track your own spending too",
+  useNoteBoth: "Your own money shows next to the business. Past money you took out is already there as income.",
+  useNotePersonal: "Your business can be paused instead, so its entries stay saved. Nothing is deleted.",
+  turnOffHint: "Hides the business. Entries are kept.",
+  bannerBrand: "PennyPlan",
+  bannerBusiness: "Business",
+  bannerProfit: "Profit this month",
+  bannerAmount: "₦65,200",
+  bannerToday: (amount) => `+${amount} today`,
+  bannerChat: (typed) => `b sold ${typed}`,
+  bannerTime: "10:41 ✓✓",
+  weRead: "We read",
 };
 
 // PCM first pass (all of it)
@@ -333,6 +362,19 @@ const PCM: BusinessScreenCopy = {
   emailStatement: "Email me the PDF statement",
   emailNote: "E go go the email wey dey your account. Na record of wetin you log, e no be accounting or tax advice.",
   allTimeTooLong: "One statement fit cover only one year. Pick shorter time make we email am.",
+  settingsTitle: "Your business",
+  trackOwnToo: "Track your own spending too",
+  useNoteBoth: "Your own money go show beside the business. Money wey you don comot before don already dey there as income.",
+  useNotePersonal: "You fit off the business instead, so all its entries go still dey. We no go delete anything.",
+  turnOffHint: "E go hide the business. All the entries go still dey.",
+  bannerBrand: "PennyPlan",
+  bannerBusiness: "Business",
+  bannerProfit: "Profit this month",
+  bannerAmount: "₦65,200",
+  bannerToday: (amount) => `+${amount} today`,
+  bannerChat: (typed) => `b sold ${typed}`,
+  bannerTime: "10:41 ✓✓",
+  weRead: "We read am",
 };
 
 export const businessScreenCopyEnglish: BusinessScreenCopy = EN;

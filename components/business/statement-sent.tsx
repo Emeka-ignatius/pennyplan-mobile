@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLang } from "@/components/home/hooks";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ChevronRight, CircleCheckBig } from "@/components/ui/icons";
+import { ChevronLeft, CircleCheckBig } from "@/components/ui/icons";
 import { Text } from "@/components/ui/text";
 import { openEmailApp } from "@/lib/auth/email-app";
 import { businessNativeCopy, businessWords } from "@/lib/messages-native/business-copy";
@@ -36,9 +36,7 @@ export function StatementSent() {
     <View className="flex-1 bg-pp-canvas" style={{ paddingTop: insets.top, paddingBottom: insets.bottom + 16 }} testID="statement-sent">
       <View className="h-14 flex-row items-center gap-1 border-b border-pp-outline bg-pp-surface px-1">
         <Pressable onPress={back} accessibilityRole="button" accessibilityLabel={w.backToReport} className="h-touch w-touch items-center justify-center rounded-full active:bg-pp-sunken">
-          <View style={{ transform: [{ rotate: "180deg" }] }}>
-            <ChevronRight size={22} strokeWidth={1.75} color={colour("ink")} />
-          </View>
+          <ChevronLeft size={24} strokeWidth={1.75} color={colour("ink")} />
         </Pressable>
         <Text variant="title-md">{b.reportTitle}</Text>
       </View>
