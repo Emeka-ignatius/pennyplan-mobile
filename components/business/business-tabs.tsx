@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppHeader } from "@/components/pp/app-header";
 import { BottomNav, type NavKey } from "@/components/pp/bottom-nav";
 import { useLang } from "@/components/home/hooks";
+import { syncPressFor } from "@/components/shell/sync-press";
 import { usePhone } from "@/lib/auth/phone";
 import { useMe } from "@/lib/queries/me";
 
@@ -66,6 +67,8 @@ export function BusinessTabs() {
         <AppHeader
           sync={phone.sync}
           pending={phone.pending}
+          refused={phone.refused}
+          onSyncPress={syncPressFor(phone.sync)}
           initials={initialsOf(me.data?.name)}
           onAccountPress={() => router.push("/settings")}
           leading={only || my.status !== "on" || pathname !== "/business" ? undefined : <ModeSwitch current="business" onPersonal={() => router.navigate("/home")} onBusiness={() => router.navigate("/business")} lang={lang} />}

@@ -76,7 +76,8 @@ export function HomeScreen() {
   // A sync ran (the header's mark changed): the diary may hold new entries, and the server's numbers may have moved.
   useEffect(() => {
     void queryClient.invalidateQueries({ queryKey: keys.diary });
-    if (phone.sync === "saved") void queryClient.invalidateQueries({ queryKey: keys.derived });
+    // Everything that could go has gone: "saved", or "check" with nothing waiting (a refused entry stays on the phone, but the rest reached the server).
+    if (phone.sync === "saved" || (phone.sync === "check" && phone.pending === 0)) void queryClient.invalidateQueries({ queryKey: keys.derived });
   }, [phone.sync, phone.pending, queryClient]);
 
   // The diary was read again: anything quick add saved that the server now has says "saved" and is confirmed.

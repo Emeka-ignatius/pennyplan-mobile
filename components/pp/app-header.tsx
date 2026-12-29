@@ -1,7 +1,7 @@
 import { memo, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 
-import { CircleCheckBig, CloudOff, RefreshCw, WifiOff, type LucideIcon } from "@/components/ui/icons";
+import { CircleCheckBig, CloudOff, RefreshCw, TriangleAlert, WifiOff, type LucideIcon } from "@/components/ui/icons";
 import { Text } from "@/components/ui/text";
 import { homeCopy } from "@/lib/messages/copy";
 import { friendlyError, type Lang } from "@/lib/messages/messages";
@@ -12,14 +12,18 @@ import { colour, type TokenColour } from "@/theme/colors";
  * Personal | Business switch), then the sync mark and the account avatar, each a 48 px target with a spoken label.
  *
  * The sync mark is small and honest and never blocks anything (DESIGN.md "States"): all saved (green tick), sending,
- * waiting to send (n), or offline. Offline and waiting are amber, never red. Words come from `lib/messages`.
+ * waiting to send (n), offline, or "check this" (an entry the server could not take is kept on the phone and needs a look:
+ * DESIGN.md "Check this `TriangleAlert`"). Offline, waiting and check are amber, never red. Words come from `lib/messages`.
+ * Which state shows is decided in `lib/auth/phone.ts` (`syncMarkFor`).
  */
-export type SyncState = "saved" | "sending" | "waiting" | "offline";
+export type SyncState = "saved" | "sending" | "waiting" | "offline" | "check";
 
 export interface AppHeaderProps {
   sync: SyncState;
   /** how many entries are still on the phone */
   pending?: number;
+  /** how many changes the server could not take (kept on the phone, waiting for a fix): the "check" state's words */
+  refused?: number;
   /** the person's initials for the avatar ("AO") */
   initials: string;
   onAccountPress: () => void;
@@ -35,13 +39,15 @@ interface Mark {
   label: string;
 }
 
-export function syncMark(sync: SyncState, pending: number, lang: Lang): Mark {
+export function syncMark(sync: SyncState, pending: number, lang: Lang, refused = 0): Mark {
   const copy = homeCopy(lang);
   switch (sync) {
     case "offline":
       return { icon: WifiOff, tone: "warning", label: friendlyError({ offline: true }, lang).title };
     case "sending":
       return { icon: RefreshCw, tone: "ink-muted", label: copy.waitingToSend(Math.max(pending, 1)) };
+    case "check":
+      return { icon: TriangleAlert, tone: "warning", label: copy.needLook(Math.max(refused, 1)) };
     case "waiting":
       return { icon: CloudOff, tone: "warning", label: copy.waitingToSend(Math.max(pending, 1)) };
     default:
@@ -69,8 +75,8 @@ export function Logo({ onDark = false }: { onDark?: boolean }) {
   );
 }
 
-export const AppHeader = memo(function AppHeader({ sync, pending = 0, initials, onAccountPress, onSyncPress, leading, lang = "EN" }: AppHeaderProps) {
-  const mark = syncMark(sync, pending, lang);
+export const AppHeader = memo(function AppHeader({ sync, pending = 0, refused = 0, initials, onAccountPress, onSyncPress, leading, lang = "EN" }: AppHeaderProps) {
+  const mark = syncMark(sync, pending, lang, refused);
   const Icon = mark.icon;
   return (
     <View className="h-14 flex-row items-center justify-between border-b border-pp-outline bg-pp-surface pl-4 pr-1">

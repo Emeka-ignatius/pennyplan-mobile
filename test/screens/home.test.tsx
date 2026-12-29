@@ -165,6 +165,25 @@ describe("Home", () => {
     expect(screen.getByTestId("safe-was").props.children).toBe(homeNativeCopyEnglish.wasBefore("₦3,200"));
     expect(screen.getByText(homeCopyEnglish.leftFor("₦8,100", "WEEK", 3))).toBeTruthy();
   });
+
+  it("safe to spend is in whole naira, rounded down like Budgets: ₦20,000 over 7 days shows ₦2,857, never ₦2,857.14", async () => {
+    goodDay(mockApi);
+    mockApi.routes["GET /v1/budgets/safe-to-spend"] = () => ({ status: 200, body: { ...SAFE, dailyAllowanceKobo: 285_714, leftTodayKobo: 285_714, remainingInPeriodKobo: 2_000_000, daysLeft: 7 } });
+    await render(wrap(<Home />));
+    await waitFor(() => expect(screen.getByTestId("safe-amount").props.children).toBe("₦2,857"));
+    expect(screen.getByText(homeCopyEnglish.leftFor("₦20,000", "WEEK", 7))).toBeTruthy();
+  });
+
+  it("just after a spend, the number and what it was are both in whole naira", async () => {
+    goodDay(mockApi);
+    mockApi.routes["GET /v1/budgets/safe-to-spend"] = () => ({ status: 200, body: { ...SAFE, leftTodayKobo: 285_799 } });
+    const rice = await createEntry(mockDiary.db!, { type: "EXPENSE", amountKobo: 150_050, categoryId: "cat_food", note: "rice" });
+    await act(async () => noteSaved({ id: rice.id, amountKobo: rice.amountKobo, type: rice.type, name: "Rice", captureId: null }, 10_000));
+    await render(wrap(<Home />));
+    // 285,799 − 150,050 = 135,749 kobo → ₦1,357 (down); before it: 285,799 → ₦2,857
+    await waitFor(() => expect(screen.getByTestId("safe-amount").props.children).toBe("₦1,357"));
+    expect(screen.getByTestId("safe-was").props.children).toBe(homeNativeCopyEnglish.wasBefore("₦2,857"));
+  });
 });
 
 describe("Home: the Penny Bar's mic and Paste", () => {

@@ -5,14 +5,15 @@ jest.mock("expo-file-system", () => ({ File: jest.fn() }));
 
 /* eslint-disable import/first */
 import type { PennyPlanDb } from "@/lib/offline-sync/db";
-import { createEntry, unsyncedCount } from "@/lib/offline-sync/outbox";
+import { createDebt } from "@/lib/offline-sync/debts";
+import { createEntry, editEntry, removeEntry, unsyncedCount } from "@/lib/offline-sync/outbox";
 import { bindOwner, ownerOf } from "@/lib/offline-sync/owner";
 import { openTestDiary } from "@/test/diary";
 
-import type { SyncOutcome } from "@/lib/offline-sync/sync";
+import { syncOutbox, type SyncOutcome } from "@/lib/offline-sync/sync";
 import { startSyncTriggers } from "@/lib/offline-sync/triggers";
 
-import { clearOtherPersonsWork, getPhone, requestSync, resetPhone, startPhone, subscribeSyncChanges, type PhoneDeps } from "./phone";
+import { clearOtherPersonsWork, getPhone, requestSync, resetPhone, startPhone, subscribeSyncChanges, syncMarkFor, type PhoneDeps } from "./phone";
 import { getSession, getUserId, resetSessionForTests, setProfile, startSession } from "./session";
 /* eslint-enable import/first */
 
@@ -231,5 +232,104 @@ describe("subscribeSyncChanges: refreshing what is worked out from the diary", (
     expect(getPhone().sync).toBe("saved");
     a();
     b();
+  });
+});
+
+// The server's answer for every item in a batch: refused (kept on the phone, status "rejected") or taken (removed from the queue).
+const refuseAll = async () =>
+  syncOutbox(
+    db,
+    async (entries) => ({ status: 200, results: entries.map((e) => ({ id: e.id, status: "rejected" as const, error: { code: "BAD_REQUEST", message: "no" } })) }),
+    async (items) => ({ status: 200, results: items.map(() => ({ id: null, kind: null, status: "rejected" as const, error: { code: "BAD_REQUEST", message: "no" } })) }),
+  );
+const takeAll = async () =>
+  syncOutbox(db, async (entries) => ({ status: 200, results: entries.map((e) => ({ id: e.id, status: "created" as const })) }), async (items) => ({ status: 200, results: items.map(() => ({ id: null, kind: null, status: "created" as const })) }));
+
+describe("the sync mark when the server refused something (\"check this\")", () => {
+  beforeEach(async () => {
+    await bindOwner(db, "user-ada");
+  });
+
+  it("a refused entry makes the mark 'check' after the cycle, never 'all saved'", async () => {
+    await startPhone(db, "user-ada", deps);
+    await createEntry(db, { type: "EXPENSE", amountKobo: 30_000 });
+    const outcome = await refuseAll();
+    expect(outcome).toMatchObject({ state: "synced", rejected: 1 });
+    outcomeOf()(outcome);
+    await tick();
+    expect(getPhone()).toMatchObject({ sync: "check", pending: 0, refused: 1 });
+    expect(await unsyncedCount(db)).toBe(1); // still on the phone
+  });
+
+  it("fixing it (an edit drops the refused copy) moves the mark at once to 'waiting', then 'all saved' once the server takes it", async () => {
+    await startPhone(db, "user-ada", deps);
+    const e = await createEntry(db, { type: "EXPENSE", amountKobo: 30_000 });
+    outcomeOf()(await refuseAll());
+    await tick();
+    expect(getPhone().sync).toBe("check");
+
+    await editEntry(db, e.id, { amountKobo: 35_000 });
+    await requestSync();
+    expect(getPhone()).toMatchObject({ sync: "waiting", pending: 1, refused: 0 });
+
+    outcomeOf()(await takeAll());
+    await tick();
+    expect(getPhone()).toMatchObject({ sync: "saved", pending: 0, refused: 0 });
+  });
+
+  it("deleting the refused entry also clears it", async () => {
+    await startPhone(db, "user-ada", deps);
+    const e = await createEntry(db, { type: "EXPENSE", amountKobo: 30_000 });
+    outcomeOf()(await refuseAll());
+    await tick();
+    await removeEntry(db, e.id);
+    await requestSync();
+    expect(getPhone()).toMatchObject({ sync: "waiting", refused: 0 });
+  });
+
+  it("a refused debt change counts too", async () => {
+    await startPhone(db, "user-ada", deps);
+    await createDebt(db, { personName: "Tunde", initialKobo: 100_000 });
+    const outcome = await refuseAll();
+    outcomeOf()(outcome);
+    await tick();
+    expect(getPhone()).toMatchObject({ sync: "check", refused: 1 });
+  });
+
+  it("'check' beats 'waiting'; 'offline' still comes first; the refused count stays right meanwhile", async () => {
+    await startPhone(db, "user-ada", deps);
+    await createEntry(db, { type: "EXPENSE", amountKobo: 30_000 });
+    outcomeOf()(await refuseAll());
+    await tick();
+    await createEntry(db, { type: "EXPENSE", amountKobo: 10_000 }); // a new one, waiting
+    await requestSync();
+    expect(getPhone()).toMatchObject({ sync: "check", pending: 1, refused: 1 });
+
+    outcomeOf()({ state: "offline", pending: 1 });
+    await tick();
+    expect(getPhone()).toMatchObject({ sync: "offline", pending: 1, refused: 1 });
+    await requestSync();
+    expect(getPhone().sync).toBe("offline");
+  });
+
+  it("an entry refused twice is one thing to fix (as On this phone lists it)", async () => {
+    await startPhone(db, "user-ada", deps);
+    const e = await createEntry(db, { type: "EXPENSE", amountKobo: 30_000 });
+    // two queued copies of the same entry, both refused (written straight to the outbox: no screen path makes this today)
+    await db.sql.run(`INSERT INTO outbox (entry_id, payload, created_at, status, attempts) SELECT entry_id, payload, created_at, status, attempts FROM outbox WHERE entry_id = ?`, [e.id]);
+    outcomeOf()(await refuseAll());
+    await tick();
+    expect(getPhone()).toMatchObject({ sync: "check", refused: 1 });
+  });
+});
+
+describe("syncMarkFor: which mark shows", () => {
+  it("offline, then sending, then check, then waiting, then all saved", () => {
+    expect(syncMarkFor("offline", { pending: 3, refused: 2 })).toBe("offline");
+    expect(syncMarkFor("sending", { pending: 3, refused: 2 })).toBe("sending");
+    expect(syncMarkFor(null, { pending: 3, refused: 2 })).toBe("check");
+    expect(syncMarkFor(null, { pending: 0, refused: 1 })).toBe("check");
+    expect(syncMarkFor(null, { pending: 3, refused: 0 })).toBe("waiting");
+    expect(syncMarkFor(null, { pending: 0, refused: 0 })).toBe("saved");
   });
 });

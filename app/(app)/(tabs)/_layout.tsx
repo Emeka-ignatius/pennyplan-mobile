@@ -7,6 +7,7 @@ import { usePersonalSide } from "@/components/business/personal-side";
 import { AppHeader } from "@/components/pp/app-header";
 import { BottomNav, type NavKey } from "@/components/pp/bottom-nav";
 import { RouteError } from "@/components/shell/route-error";
+import { syncPressFor } from "@/components/shell/sync-press";
 import { usePhone } from "@/lib/auth/phone";
 import type { Lang } from "@/lib/messages/messages";
 import { meQuery } from "@/lib/queries/me";
@@ -39,7 +40,7 @@ export default function TabsLayout() {
   return (
     <View className="flex-1 bg-pp-canvas">
       <View className="bg-pp-surface" style={{ paddingTop: insets.top }}>
-        <AppHeader sync={phone.sync} pending={phone.pending} initials={initialsOf(me.data?.name)} onAccountPress={() => router.push("/settings")} leading={business.leading} lang={lang} />
+        <AppHeader sync={phone.sync} pending={phone.pending} refused={phone.refused} onSyncPress={syncPressFor(phone.sync)} initials={initialsOf(me.data?.name)} onAccountPress={() => router.push("/settings")} leading={business.leading} lang={lang} />
       </View>
       <Tabs
         screenOptions={{ headerShown: false }}

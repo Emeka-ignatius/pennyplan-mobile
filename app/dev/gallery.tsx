@@ -83,7 +83,7 @@ function GalleryBody() {
 
   return (
     <View className="flex-1 bg-pp-canvas" style={{ paddingTop: insets.top }}>
-      <AppHeader sync={sync} pending={2} initials="AO" onAccountPress={() => undefined} onSyncPress={() => setSync(sync === "saved" ? "waiting" : sync === "waiting" ? "sending" : sync === "sending" ? "offline" : "saved")} />
+      <AppHeader sync={sync} pending={2} refused={1} initials="AO" onAccountPress={() => undefined} onSyncPress={() => setSync(sync === "saved" ? "waiting" : sync === "waiting" ? "sending" : sync === "sending" ? "offline" : sync === "offline" ? "check" : "saved")} />
       <ScrollView className="flex-1">
         <Section title="Type scale (Inter)">
           {TYPE_SCALE.map((v) => (
