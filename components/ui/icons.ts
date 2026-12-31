@@ -91,6 +91,14 @@ export { default as Flame } from "lucide-react-native/icons/flame"; // Gas & fue
 export { default as Wrench } from "lucide-react-native/icons/wrench"; // Equipment
 export { default as Megaphone } from "lucide-react-native/icons/megaphone"; // Marketing
 export { default as CirclePercent } from "lucide-react-native/icons/circle-percent"; // Fees
+// Added 30 Dec 2026 with the eight new cost categories (DESIGN.md's Business map; Delivery & dispatch reuses Bike above).
+export { default as Zap } from "lucide-react-native/icons/zap"; // Light & power
+export { default as Wifi } from "lucide-react-native/icons/wifi"; // Data & airtime (business)
+export { default as Hammer } from "lucide-react-native/icons/hammer"; // Repairs
+export { default as SprayCan } from "lucide-react-native/icons/spray-can"; // Supplies
+export { default as Droplet } from "lucide-react-native/icons/droplet"; // Water
+export { default as Ticket } from "lucide-react-native/icons/ticket"; // Levies & tax (not Landmark: that is Bank)
+export { default as PackageX } from "lucide-react-native/icons/package-x"; // Spoilage (not Trash2: that is Delete)
 export { default as ArrowDownToLine } from "lucide-react-native/icons/arrow-down-to-line"; // Money put in
 export { default as ArrowUpFromLine } from "lucide-react-native/icons/arrow-up-from-line"; // Money taken out
 export { default as Info } from "lucide-react-native/icons/info"; // Info box

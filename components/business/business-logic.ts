@@ -169,7 +169,26 @@ export function checkBusinessEdit(entry: LocalEntry, form: BusinessForm, now: Da
 type Words = typeof businessCopy;
 
 export const categoryName = (b: Words, c: BusinessCategory): string =>
-  ({ STOCK: b.categoryStock, PACKAGING: b.categoryPackaging, TRANSPORT: b.categoryTransport, RENT: b.categoryRent, STAFF: b.categoryStaff, UTILITIES: b.categoryUtilities, EQUIPMENT: b.categoryEquipment, MARKETING: b.categoryMarketing, FEES: b.categoryFees, OTHER: b.categoryOther })[c];
+  ({
+    STOCK: b.categoryStock,
+    PACKAGING: b.categoryPackaging,
+    SPOILAGE: b.categorySpoilage,
+    TRANSPORT: b.categoryTransport,
+    DELIVERY: b.categoryDelivery,
+    RENT: b.categoryRent,
+    STAFF: b.categoryStaff,
+    UTILITIES: b.categoryUtilities,
+    ELECTRICITY: b.categoryElectricity,
+    WATER: b.categoryWater,
+    DATA_AIRTIME: b.categoryDataAirtime,
+    EQUIPMENT: b.categoryEquipment,
+    REPAIRS: b.categoryRepairs,
+    SUPPLIES: b.categorySupplies,
+    MARKETING: b.categoryMarketing,
+    FEES: b.categoryFees,
+    LEVIES: b.categoryLevies,
+    OTHER: b.categoryOther,
+  })[c];
 
 /** What a business entry is called in a list: the cost's category, or the kind. Search looks in this too. */
 export const kindTitle = (b: Words, e: Pick<LocalEntry, "businessKind" | "businessCategory">): string =>

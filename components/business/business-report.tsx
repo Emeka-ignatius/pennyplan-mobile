@@ -235,10 +235,10 @@ export function BusinessReport() {
                     {costs.map((c, i) => {
                       const pct = costsTotal > 0 ? Math.round((c.amountKobo * 100) / costsTotal) : 0;
                       return (
-                        <View key={c.category} accessible accessibilityLabel={`${s.costNames[c.category]}: ${formatNaira(c.amountKobo)}, ${pct}%`} className="min-h-[30px] flex-row items-center gap-2.5">
+                        <View key={c.category} accessible accessibilityLabel={`${s.costNames[c.category] ?? s.costNames.OTHER}: ${formatNaira(c.amountKobo)}, ${pct}%`} className="min-h-[30px] flex-row items-center gap-2.5">
                           <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: shade(i) }} />
                           <Text variant="body-md" className="flex-1" numberOfLines={1}>
-                            {s.costNames[c.category]}
+                            {s.costNames[c.category] ?? s.costNames.OTHER}
                           </Text>
                           <Text variant="body-sm" className="text-pp-ink-subtle" tabular>
                             {`${pct}%`}

@@ -42,6 +42,26 @@
       "sha256": "0bb9dcea881e0ccb8fe24f995974fa5700ae96b5ac5a7f789f2fa0a54423c0fa"
     },
     {
+      "path": "test/fixtures/business-math.v2.json",
+      "source": "penny-plan/test/fixtures/business-math.v2.json",
+      "sha256": "2ed66b927ae1d4cb8738c305dfcf5c492701f3029c9f6b6ad764c690d0ec3f2c"
+    },
+    {
+      "path": "test/fixtures/business-math.v2.sha256",
+      "source": "penny-plan/test/fixtures/business-math.v2.sha256",
+      "sha256": "ff15cf649600c0fee2440f7bbf75110221d8659eea2f1c34e57d10926ff2577d"
+    },
+    {
+      "path": "test/fixtures/business-phrases.v2.json",
+      "source": "penny-plan/test/fixtures/business-phrases.v2.json",
+      "sha256": "0c6e064e71bcff871743b24063c6b98843981c74d67cddca9b1a1a6669736430"
+    },
+    {
+      "path": "test/fixtures/business-phrases.v2.sha256",
+      "source": "penny-plan/test/fixtures/business-phrases.v2.sha256",
+      "sha256": "a0efa49a271e54af74293e407e03a611893fa95b41539b71db156e41e42a2095"
+    },
+    {
       "path": "lib/money.ts",
       "source": "penny-plan/lib/money.ts",
       "sha256": "84c9fc29cc3836ef2d96b29f036b4469a613ae94089559787db37a9b8c4ab417"
@@ -59,17 +79,17 @@
     {
       "path": "lib/business/business-fields.ts",
       "source": "penny-plan/lib/business/business-fields.ts",
-      "sha256": "1b09b5ca61c2355e741fe38dc9d00fa165fa5b8a8ad9b2581b13f0def58a4611"
+      "sha256": "4fc799733e53c237586d62314c75a8a9c7f0bf4b5cfe445de2cd3413b746c9d5"
     },
     {
       "path": "lib/business/business-math.ts",
       "source": "penny-plan/lib/business/business-math.ts",
-      "sha256": "d24b2c0a993df58a3b7180f13a6299f5555135bcf31512dd9091667cd6878771"
+      "sha256": "0f031e88b4099b4bb6267c2372f044f2dec84c0b4b3b85eae19a42553aff6674"
     },
     {
       "path": "lib/business/business-words.ts",
       "source": "penny-plan/lib/business/business-words.ts",
-      "sha256": "fc36c9a70052274164c4ee4e579956e7ff5e3b75aa53c43b75d0bd4c782defee"
+      "sha256": "f804c1dfa24dc2b707dac81bf64a014a0d87cdc86a7b2ccd24ae0450e6a14dc8"
     },
     {
       "path": "lib/business/business-sells.ts",
@@ -84,7 +104,7 @@
     {
       "path": "lib/messages/business-copy.ts",
       "source": "penny-plan/lib/messages/business-copy.ts",
-      "sha256": "5ac07ce59ee26f32e2774927a1e575248642b67a0f5890e7abb99f82060ecbaa"
+      "sha256": "87bd65755f963d177fc0001481835c5604622a73bf9e2493dfba8afa904fe0ac"
     },
     {
       "path": "lib/messages/copy.ts",
@@ -254,7 +274,7 @@
     {
       "path": "lib/i18n/locales/en.areas.json",
       "source": "penny-plan/lib/i18n/locales/en.areas.json",
-      "sha256": "2cbe0d0985af9c4281c6339bdfe87b308d0a296afe95f2ea5005f132ce9e6ab8"
+      "sha256": "61c766ab61108ebe8a6a3e61657b7f40d07e481297e3d7e7613cecf1e7829dc5"
     },
     {
       "path": "lib/i18n/locales/pcm.json",
@@ -294,12 +314,12 @@
     {
       "path": "lib/business/business-math.test.ts",
       "source": "penny-plan/lib/business/business-math.test.ts",
-      "sha256": "5fe8c877b33692cfada5ade6ccc623cc8a0a82b4bc7f1124740285a77977702e"
+      "sha256": "0443c92341a35e67767e58fcdace04bf937594b282ec298cfe9f1ceb51cc5926"
     },
     {
       "path": "lib/business/business-words.test.ts",
       "source": "penny-plan/lib/business/business-words.test.ts",
-      "sha256": "6134d955036349849b7258ba880adbe5aafe795110223412300737ee991e752e"
+      "sha256": "5731e040c18ec9022e22066605c5a1383dc141f9d9d82e25648d84b7052db859"
     },
     {
       "path": "lib/business/business-sells.test.ts",
@@ -309,7 +329,7 @@
     {
       "path": "lib/messages/business-copy.test.ts",
       "source": "penny-plan/lib/messages/business-copy.test.ts",
-      "sha256": "06d4721bba38a349ba3eef1be54bf186758cc002ec438654463e388e44b66117"
+      "sha256": "637ffb44e7473de8c9acfb4567ddd8bb58232cf12fcef32ab4216ecf0596d6fe"
     },
     {
       "path": "lib/messages/copy.test.ts",

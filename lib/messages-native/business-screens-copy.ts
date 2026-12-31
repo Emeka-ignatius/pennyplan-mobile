@@ -1,3 +1,4 @@
+import type { BusinessCategory } from "@/lib/business/business-fields";
 import type { Lang } from "@/lib/lang";
 
 /**
@@ -9,7 +10,8 @@ import type { Lang } from "@/lib/lang";
  * Mobile-only for now, to move to the web's `lib/messages` later. Same rules: PennyPlan only keeps the record, no jargon, no
  * blame, a loss is "under by", never red words. EVERY Pidgin line is a first pass and needs a native speaker's review.
  */
-export type CostName = "STOCK" | "PACKAGING" | "TRANSPORT" | "UTILITIES" | "RENT" | "STAFF" | "EQUIPMENT" | "MARKETING" | "FEES" | "OTHER";
+/** Every cost category the API accepts (eighteen since 30 Dec 2026), so a new one cannot be left without a name. */
+export type CostName = BusinessCategory;
 export type PacePart = "early" | "mid" | "late";
 
 export interface BusinessScreenCopy {
@@ -171,10 +173,30 @@ const EN: BusinessScreenCopy = {
   howTheyPaid: "How they paid",
   howYouPaid: "How you paid",
   costFor: "What was it for?",
-  costNames: { STOCK: "Stock", PACKAGING: "Packaging", TRANSPORT: "Transport", UTILITIES: "Gas & fuel", RENT: "Rent", STAFF: "Staff", EQUIPMENT: "Equipment", MARKETING: "Marketing", FEES: "Fees", OTHER: "Other" },
+  // The eight added 30 Dec 2026 use the web's names (lib/messages/business-copy.ts).
+  costNames: {
+    STOCK: "Stock",
+    PACKAGING: "Packaging",
+    TRANSPORT: "Transport",
+    DELIVERY: "Delivery & dispatch",
+    UTILITIES: "Gas & fuel",
+    ELECTRICITY: "Light & power",
+    DATA_AIRTIME: "Data & airtime",
+    RENT: "Rent",
+    STAFF: "Staff",
+    REPAIRS: "Repairs",
+    EQUIPMENT: "Equipment",
+    SUPPLIES: "Supplies",
+    MARKETING: "Marketing",
+    WATER: "Water",
+    LEVIES: "Levies & tax",
+    FEES: "Fees",
+    SPOILAGE: "Spoilage",
+    OTHER: "Other",
+  },
   costPick: "Pick what this cost was for.",
   cogsLead: "Cost of goods.",
-  cogsBody: "Stock and packaging come off your sales first, so you see your gross profit.",
+  cogsBody: "Stock, packaging and spoilt stock come off your sales first, so you see your gross profit.",
   runningLead: "Running cost.",
   runningBody: "It comes off your profit, but not off the cost of what you sold.",
   sourceLabel: "Where did it come from?",
@@ -291,10 +313,30 @@ const PCM: BusinessScreenCopy = {
   howTheyPaid: "How dem pay",
   howYouPaid: "How you pay",
   costFor: "Wetin you use am do?",
-  costNames: { STOCK: "Stock", PACKAGING: "Packaging", TRANSPORT: "Transport", UTILITIES: "Gas & fuel", RENT: "Rent", STAFF: "Workers", EQUIPMENT: "Equipment", MARKETING: "Advert", FEES: "Charges", OTHER: "Other" },
+  // The eight added 30 Dec 2026 are a first pass like the rest: native speaker to review.
+  costNames: {
+    STOCK: "Stock",
+    PACKAGING: "Packaging",
+    TRANSPORT: "Transport",
+    DELIVERY: "Delivery & dispatch",
+    UTILITIES: "Gas & fuel",
+    ELECTRICITY: "Light",
+    DATA_AIRTIME: "Data & airtime",
+    RENT: "Rent",
+    STAFF: "Workers",
+    REPAIRS: "Repair",
+    EQUIPMENT: "Equipment",
+    SUPPLIES: "Supplies",
+    MARKETING: "Advert",
+    WATER: "Water",
+    LEVIES: "Levy & tax",
+    FEES: "Charges",
+    SPOILAGE: "Goods wey spoil",
+    OTHER: "Other",
+  },
   costPick: "Pick wetin this cost na for.",
   cogsLead: "Cost of goods.",
-  cogsBody: "Stock and packaging go first comot from your sales, so you go see your gross profit.",
+  cogsBody: "Stock, packaging and goods wey spoil go first comot from your sales, so you go see your gross profit.",
   runningLead: "Running cost.",
   runningBody: "E go comot from your profit, but e no be part of wetin the goods cost.",
   sourceLabel: "Where e come from?",
