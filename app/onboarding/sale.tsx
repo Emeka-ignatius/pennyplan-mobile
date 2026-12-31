@@ -4,6 +4,7 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { applyWords, blankBusinessForm, canQueueBusinessEntry, categoryName, checkBusinessForm, fillFromWords } from "@/components/business/business-logic";
+import { COST_TILE_ORDER } from "@/components/business/business-visuals";
 import { businessScreenCopy } from "@/lib/messages-native/business-screens-copy";
 import { ChannelPill, SetupHeading, StageTextButton } from "@/components/onboarding/parts";
 import { finishSetup } from "@/components/onboarding/setup-actions";
@@ -17,7 +18,7 @@ import { Text } from "@/components/ui/text";
 import { TextField } from "@/components/ui/text-field";
 import { useToast } from "@/components/ui/toast";
 import { requestSync } from "@/lib/auth/phone";
-import { BUSINESS_CATEGORIES, type BusinessCategory, type BusinessKind } from "@/lib/business/business-fields";
+import type { BusinessCategory, BusinessKind } from "@/lib/business/business-fields";
 import { homeCopy } from "@/lib/lang/words";
 import { friendlyError } from "@/lib/lang/messages";
 import { businessWords } from "@/lib/messages-native/business-copy";
@@ -174,7 +175,7 @@ export default function FirstSale() {
         <>
           <SetupHeading>{copy.costFor}</SetupHeading>
           <View className="mt-2 flex-row flex-wrap gap-2">
-            {BUSINESS_CATEGORIES.map((c) => (
+            {COST_TILE_ORDER.map((c) => (
               <ChannelPill key={c} label={categoryName(b, c)} selected={category === c} onPress={() => setChosen(c)} testID={`sale-cat-${c}`} />
             ))}
           </View>

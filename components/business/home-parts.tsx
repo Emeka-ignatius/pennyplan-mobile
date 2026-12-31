@@ -249,7 +249,7 @@ export const PutInCard = memo(function PutInCard({ earnedKobo, capitalKobo, perc
 /** What a business entry is called (the artboards' words): the cost's category, or Sale / Money put in / Took out. */
 export function entryName(e: Pick<LocalEntry, "businessKind" | "businessCategory">, lang: Lang): string {
   const s = businessScreenCopy(lang);
-  if (e.businessKind === "COST") return s.costNames[e.businessCategory ?? "OTHER"];
+  if (e.businessKind === "COST") return s.costNames[e.businessCategory ?? "OTHER"] ?? s.costNames.OTHER; // a category added after this build reads as Other
   return e.businessKind === "SALE" ? s.kindSaleShort : e.businessKind === "CAPITAL_IN" ? s.kindPutInShort : s.kindTookOutShort;
 }
 

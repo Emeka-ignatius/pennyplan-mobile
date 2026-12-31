@@ -75,6 +75,35 @@ describe("a business entry logged on the phone", () => {
     await pullChanges(db, once(fromServer({ id: "wa-1", businessKind: "SALE" })));
     expect(await peek.entry(db, "wa-1")).toMatchObject({ businessKind: "SALE", businessCategory: null, categoryId: null });
   });
+
+  // 30 Dec 2026: eight more cost categories. The column is plain text, so no migration; old entries read as before.
+  const NEW_CATEGORIES = ["DELIVERY", "ELECTRICITY", "DATA_AIRTIME", "REPAIRS", "SUPPLIES", "WATER", "LEVIES", "SPOILAGE"] as const;
+
+  it("takes the eight new cost categories: saved, queued and sent as they are, next to an older one", async () => {
+    const older = await createEntry(db, { type: "EXPENSE", amountKobo: 100_000, businessKind: "COST", businessCategory: "STOCK" });
+    const made = [];
+    for (const c of NEW_CATEGORIES) made.push(await createEntry(db, { type: "EXPENSE", amountKobo: 50_000, businessKind: "COST", businessCategory: c }));
+    expect(await peek.outboxCount(db)).toBe(9);
+    for (const [i, c] of NEW_CATEGORIES.entries()) expect(await peek.entry(db, made[i].id)).toMatchObject({ businessKind: "COST", businessCategory: c, synced: false });
+    const { payloads, send } = sent();
+    expect(await syncOutbox(db, send)).toMatchObject({ state: "synced", sent: 9 });
+    const byId = Object.fromEntries(payloads.map((p) => [p.id as string, p]));
+    for (const [i, c] of NEW_CATEGORIES.entries()) expect(byId[made[i].id]).toMatchObject({ businessKind: "COST", businessCategory: c });
+    expect(byId[older.id]).toMatchObject({ businessCategory: "STOCK" });
+  });
+
+  it("reads a new category that arrives from another phone or WhatsApp", async () => {
+    await pullChanges(db, once(fromServer({ id: "wa-spoilt", type: "EXPENSE", businessKind: "COST", businessCategory: "SPOILAGE" })));
+    expect(await peek.entry(db, "wa-spoilt")).toMatchObject({ businessKind: "COST", businessCategory: "SPOILAGE" });
+  });
+
+  it("moves a cost to a new category and back", async () => {
+    const cost = await createEntry(db, { type: "EXPENSE", amountKobo: 300_000, businessKind: "COST", businessCategory: "UTILITIES" });
+    await editEntry(db, cost.id, { businessCategory: "ELECTRICITY" });
+    expect(await peek.entry(db, cost.id)).toMatchObject({ businessCategory: "ELECTRICITY" });
+    await editEntry(db, cost.id, { businessCategory: "UTILITIES" });
+    expect(await peek.entry(db, cost.id)).toMatchObject({ businessCategory: "UTILITIES" });
+  });
 });
 
 describe("changing a business entry", () => {

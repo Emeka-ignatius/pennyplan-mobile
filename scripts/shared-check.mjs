@@ -50,6 +50,8 @@ export const SHARED = [
   ...fixture(web, "debt-math.v1"),
   ...fixture(web, "business-math.v1"),
   ...fixture(web, "business-phrases.v1"),
+  ...fixture(web, "business-math.v2"), // 30 Dec 2026: eight more cost categories; spoilage is cost of goods
+  ...fixture(web, "business-phrases.v2"),
   // M2: the mirror modules those fixtures test, and money
   web("lib/money.ts"),
   web("lib/debts/debt-math.ts"),

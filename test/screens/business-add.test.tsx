@@ -132,6 +132,36 @@ describe("adding to the business", () => {
     expect((await onlyEntry()).entry).toMatchObject({ type: "EXPENSE", businessKind: "COST", businessCategory: "STOCK" });
   });
 
+  it("shows all eighteen cost tiles in the owner's order, each named; spoilage is cost of goods, delivery a running cost", async () => {
+    await render(wrap(<AddRoute />));
+    await press("biz-kind-COST");
+    const tiles = await screen.findAllByTestId(/^biz-cat-[A-Z_]+$/);
+    expect(tiles.map((t) => String(t.props.testID).replace("biz-cat-", ""))).toEqual([
+      "STOCK", "PACKAGING", "TRANSPORT", "DELIVERY", "UTILITIES", "ELECTRICITY", "DATA_AIRTIME", "RENT", "STAFF",
+      "REPAIRS", "EQUIPMENT", "SUPPLIES", "MARKETING", "WATER", "LEVIES", "FEES", "SPOILAGE", "OTHER",
+    ]);
+    expect(tiles.map((t) => t.props.accessibilityLabel)).toEqual(tiles.map((t) => S.costNames[String(t.props.testID).replace("biz-cat-", "") as keyof typeof S.costNames]));
+    expect(screen.getByText("Delivery & dispatch")).toBeTruthy();
+    await press("biz-cat-SPOILAGE");
+    expect(screen.getByTestId("biz-cogs")).toBeTruthy();
+    expect(screen.getByText(S.cogsBody, { exact: false })).toBeTruthy();
+    await press("biz-cat-DELIVERY");
+    expect(screen.getByTestId("biz-running")).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId("biz-amount"), "1500");
+    await press("biz-log");
+    await waitFor(() => expect(mockRequestSync).toHaveBeenCalledTimes(1));
+    const { item, entry } = await onlyEntry();
+    expect(entry).toMatchObject({ type: "EXPENSE", businessKind: "COST", businessCategory: "DELIVERY", amountKobo: 150_000 });
+    expect(item.payload).toMatchObject({ businessKind: "COST", businessCategory: "DELIVERY" });
+  });
+
+  it("typed words pick a new category: 'nepa bill 15000' is Light & power", async () => {
+    await render(wrap(<AddRoute />));
+    await fireEvent.changeText(await screen.findByTestId("biz-words"), "nepa bill 15000");
+    expect(screen.getByTestId("biz-cat-ELECTRICITY").props.accessibilityState).toEqual({ checked: true });
+    expect(screen.getByTestId("biz-amount").props.value).toBe("15,000");
+  });
+
   it("money taken out shows its personal twin before saving, and is saved as such", async () => {
     await render(wrap(<AddRoute />));
     await press("biz-kind-OWNER_DRAW");
