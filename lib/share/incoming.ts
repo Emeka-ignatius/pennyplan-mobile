@@ -7,7 +7,8 @@ import { phoneKv, type PhoneKv } from "@/lib/widget/kv";
 /**
  * What opened the app from outside (M8): text shared into PennyPlan from another app (Android's share sheet, text
  * only), and the home-screen widget's taps (`pennyplan://add`, `pennyplan://add?tab=speak`,
- * `pennyplan://budgets?budget=new`). See lib/share/CLAUDE.md.
+ * `pennyplan://budgets?budget=new`, and the business side's `pennyplan://add?side=business&kind=sale[&speak=1]`).
+ * See lib/share/CLAUDE.md.
  *
  * `app/+native-intent.tsx` calls `redirectSystemPath` for every link that opens the app. A share or a widget tap is
  * noted here and sent to the hub route `/incoming` (always reachable), which waits for the gate: in the app, it opens
@@ -33,7 +34,7 @@ export interface SharePayloadLike {
 }
 
 /** Where a hub step goes: a path, or a path with its query (Expo Router's object form). */
-export type HubHref = "/" | { pathname: "/add" | "/budgets"; params?: Record<string, string> };
+export type HubHref = "/" | "/business" | { pathname: "/add" | "/budgets" | "/business/add"; params?: Record<string, string> };
 
 export interface IncomingDeps {
   kv: PhoneKv;
@@ -63,6 +64,12 @@ export function textFromPayloads(payloads: readonly SharePayloadLike[] | null | 
 
 /** A widget link (`pennyplan://add…`, `pennyplan://budgets?budget=new`) as the screen it opens; null for any other link. */
 export function widgetTarget(url: URL): HubHref | null {
+  if (url.hostname === "add" && url.searchParams.get("side") === "business") {
+    const kind = url.searchParams.get("kind")?.toLowerCase();
+    const params: Record<string, string> = { kind: kind && ["sale", "cost", "capital_in", "owner_draw"].includes(kind) ? kind : "sale" };
+    if (url.searchParams.get("speak") === "1") params.speak = "1";
+    return { pathname: "/business/add", params };
+  }
   if (url.hostname === "add") {
     const tab = url.searchParams.get("tab");
     return tab && ["type", "speak", "receipt", "paste"].includes(tab) ? { pathname: "/add", params: { tab } } : { pathname: "/add" };
@@ -173,6 +180,37 @@ export function hubStep(gate: Gate, deps: IncomingDeps = REAL): HubStep {
   }
   const kept = readKept(deps) !== null;
   return { kind: "go", href: "/", ...(kept ? { say: "kept" as const } : empty ? { say: "nothingToKeep" as const } : {}) };
+}
+
+/** What the app knows about the person's sides (components/business `useAppSide`): the layout, and the business's state. */
+export interface SideFacts {
+  side: "personal" | "both" | "business-only" | "waiting";
+  business: "loading" | "off" | "paused" | "on";
+}
+
+/**
+ * A widget tap's screen, for the side this person has: nobody lands on a side they don't have.
+ *  - The personal quick add (`/add`) for a business-only person (an old personal widget, or Android's cached one) opens
+ *    the business Add sheet on Sale instead (Speak → listening); with the business turned off, the business screens.
+ *  - The business Add sheet for someone with no business on (personal only, or turned off) opens the personal quick add.
+ *  - "wait" while the answer isn't known yet (the business's state is still coming).
+ * Anything else goes as it is (the personal tabs send a business-only person to the business screens themselves).
+ */
+export function hrefForSide(href: HubHref, facts: SideFacts): HubHref | "wait" {
+  if (typeof href === "string") return href;
+  if (href.pathname === "/add") {
+    if (facts.side === "waiting") return "wait";
+    if (facts.side !== "business-only") return href;
+    if (facts.business !== "on") return "/business";
+    return { pathname: "/business/add", params: { kind: "sale", ...(href.params?.tab === "speak" ? { speak: "1" } : {}) } };
+  }
+  if (href.pathname === "/business/add") {
+    if (facts.side === "waiting" || facts.business === "loading") return "wait";
+    if (facts.business === "on") return href;
+    if (facts.side === "business-only") return "/business";
+    return href.params?.speak === "1" ? { pathname: "/add", params: { tab: "speak" } } : { pathname: "/add" };
+  }
+  return href;
 }
 
 export function resetIncomingForTests(): void {

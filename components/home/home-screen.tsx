@@ -19,6 +19,7 @@ import { useBudgets, useHabits, useSafeToSpend } from "@/lib/queries/home-derive
 import { useMe } from "@/lib/queries/me";
 import { refusedPersonal, useOnThisPhone } from "@/lib/queries/on-this-phone";
 import { useKeptShare } from "@/lib/share/use-kept-share";
+import { useScreenFocused } from "@/lib/widget/screen-focus";
 import { useWidgetSnapshot } from "@/lib/widget/use-widget-snapshot";
 
 import { dateLine } from "./entry-words";
@@ -57,6 +58,7 @@ export function HomeScreen() {
   const onPhone = useOnThisPhone();
   const refused = useMemo(() => refusedPersonal(onPhone.data), [onPhone.data]);
   useSavedStore();
+  const focused = useScreenFocused();
 
   /** The Penny Bar's Paste: the clipboard is read only now, on the tap. Words open Paste alert, to be checked before saving. */
   const pasteFromClipboard = async () => {
@@ -102,8 +104,8 @@ export function HomeScreen() {
   const wasKobo = saved && safe.data?.leftTodayKobo != null ? Math.max(0, safe.data.leftTodayKobo - notCounted) + saved.amountKobo : null;
   const offline = online === false || phone.sync === "offline";
   const pending = Math.max(today.data?.pending ?? 0, phone.pending);
-  // M8: the home-screen widget shows the figure Home shows; words shared while signed out open quick add now.
-  useWidgetSnapshot({ safe: safe.data, updatedAt: safe.dataUpdatedAt, notCountedKobo: notCounted, lang });
+  // M8: the home-screen widget shows the figure Home shows (while Home is in front: the last Home opened wins); words shared while signed out open quick add now.
+  useWidgetSnapshot({ safe: safe.data, updatedAt: safe.dataUpdatedAt, notCountedKobo: notCounted, lang, active: focused });
   useKeptShare();
   const openEntry = useCallback((id: string) => router.push({ pathname: "/activity", params: { entry: id } }), []);
   // "Fix it" opens the entry straight on its edit sheet (Activity's `?fix=1`).

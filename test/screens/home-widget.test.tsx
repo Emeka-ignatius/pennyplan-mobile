@@ -23,11 +23,13 @@ jest.mock("@/lib/offline-sync/runtime", () => ({
   startOfflineSync: jest.fn(() => () => undefined),
 }));
 const mockPush = jest.fn();
+const mockFocus = { focused: true };
 jest.mock("expo-router", () => {
   const { useEffect } = jest.requireActual("react");
   return {
     router: { push: (...a: unknown[]) => mockPush(...a), navigate: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true },
-    useFocusEffect: (cb: () => void) => useEffect(() => cb(), [cb]),
+    // Home in front (focused), or covered (someone with both sides on the Business Home)
+    useFocusEffect: (cb: () => void | (() => void)) => useEffect(() => (mockFocus.focused ? cb() : undefined), [cb]),
     useLocalSearchParams: () => ({}),
   };
 });
@@ -51,6 +53,7 @@ beforeEach(async () => {
   mockDiary.db = await openTestDiary();
   mockKv.clear();
   mockPush.mockClear();
+  mockFocus.focused = true;
   (requestWidgetUpdate as jest.Mock).mockClear();
   resetIncomingForTests();
   jest.replaceProperty(Platform, "OS", "android");
@@ -71,6 +74,25 @@ describe("Home and the widget", () => {
     expect(snapshot).toMatchObject({ v: 1, basis: "budget", period: "WEEK", leftTodayKobo: 320000, remainingKobo: 960000, daysLeft: 3 });
     expect(JSON.stringify(snapshot)).not.toMatch(/Ada|ada@/); // never a name or an email
     await waitFor(() => expect((requestWidgetUpdate as jest.Mock).mock.calls.map((c) => c[0].widgetName)).toEqual(expect.arrayContaining(["SafeToSpend", "LogSpend"])));
+  });
+
+  it("takes the widget back from the business side when Home is opened (the last Home opened wins)", async () => {
+    goodDay(mockApi);
+    mockKv.set(SNAPSHOT_KEY, JSON.stringify({ v: 2, side: "business", userId: null, soldTodayKobo: 100, profitMonthKobo: 100, updatedAt: Date.now() }));
+    await render(wrap(<Home />));
+    expect(await screen.findByText("₦3,200")).toBeTruthy();
+    await waitFor(() => expect(JSON.parse(mockKv.get(SNAPSHOT_KEY)!)).toMatchObject({ v: 1, leftTodayKobo: 320000 }));
+  });
+
+  it("leaves the business side on the widget while Home is covered by the Business Home", async () => {
+    goodDay(mockApi);
+    mockFocus.focused = false;
+    const business = JSON.stringify({ v: 2, side: "business", userId: null, soldTodayKobo: 100, profitMonthKobo: 100, updatedAt: Date.now() });
+    mockKv.set(SNAPSHOT_KEY, business);
+    await render(wrap(<Home />));
+    expect(await screen.findByText("₦3,200")).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(mockKv.get(SNAPSHOT_KEY)).toBe(business);
   });
 
   it("writes nothing while there is no figure (the API has not answered)", async () => {

@@ -9,10 +9,10 @@ import { widgetCopy, widgetCopyEnglish } from "@/lib/messages-native/widget-copy
 import appJson from "../../app.json";
 import { memoryKv } from "./kv";
 import { figureMustGo, resetWidgetSessionWatchForTests, watchWidgetSession } from "./session-watch";
-import { HIDE_KEY, LANG_KEY, readSnapshot, readWidgetLang, SNAPSHOT_KEY, snapshotFrom, writeSnapshot, writeWidgetLang, type WidgetInput, type WidgetSnapshot } from "./snapshot";
+import { HIDE_KEY, LANG_KEY, readSnapshot, readWidgetLang, SNAPSHOT_KEY, snapshotFrom, writeSnapshot, writeWidgetLang, type PersonalSnapshot, type WidgetInput, businessSnapshotFrom, sideOf, type BusinessSnapshot } from "./snapshot";
 import { makeWidgetTaskHandler } from "./task-handler";
 import { refreshWidgets } from "./update";
-import { useWidgetSnapshot } from "./use-widget-snapshot";
+import { useBusinessWidgetSnapshot, useWidgetSnapshot } from "./use-widget-snapshot";
 import { APP_SCHEME, LINKS, LOG_SPEND_WIDGET, SAFE_TO_SPEND_WIDGET, WIDGET_NAMES, widgetFor } from "./views";
 
 // The library's own describer (the jest stand-in passes it through: __mocks__/react-native-android-widget.ts).
@@ -46,7 +46,7 @@ const SAFE = {
   message: "You're on track.",
 } as const;
 const AT = new Date(2026, 11, 27, 9, 40).getTime();
-const snap = (over: Partial<WidgetSnapshot> = {}): WidgetSnapshot => ({ ...snapshotFrom(SAFE, AT, 0, "user-ada"), ...over });
+const snap = (over: Partial<PersonalSnapshot> = {}): PersonalSnapshot => ({ ...snapshotFrom(SAFE, AT, 0, "user-ada"), ...over });
 const input = (over: Partial<WidgetInput> = {}): WidgetInput => ({ snapshot: snap(), hide: false, lang: "EN", now: AT + 60_000, ...over });
 
 describe("the 4×2 widget (safe to spend today)", () => {
@@ -202,7 +202,7 @@ describe("the snapshot", () => {
     await view.rerender({ safe: SAFE, updatedAt: AT }); // the same figure: no redraw
     expect(refresh.mock.calls.length).toBe(calls);
     await view.rerender({ safe: { ...SAFE, leftTodayKobo: 100000 } as never, updatedAt: AT + 60_000 });
-    expect(readSnapshot(kv)?.leftTodayKobo).toBe(100000);
+    expect((readSnapshot(kv) as PersonalSnapshot | null)?.leftTodayKobo).toBe(100000);
     expect(refresh.mock.calls.length).toBe(calls + 1);
     await view.unmount();
   });
@@ -284,5 +284,126 @@ describe("the widgets in dark (P5-Widget-Dark)", () => {
     spy.mockReturnValue("light");
     expect(fills(tree(LOG_SPEND_WIDGET))).toContain("#C2410C");
     spy.mockRestore();
+  });
+});
+
+// ---- The business side (the Business Home wrote the snapshot last) -----------------------------------------------------
+const biz = (over: Partial<BusinessSnapshot> = {}): BusinessSnapshot => ({ ...businessSnapshotFrom({ soldTodayKobo: 9_334_750, profitMonthKobo: 4_120_000 }, AT, "user-ike"), ...over });
+const bizInput = (over: Partial<WidgetInput> = {}): WidgetInput => input({ snapshot: biz(), ...over });
+
+describe("the 4×2 widget, business side", () => {
+  it("shows Sold today with Business Home's money format, this month's profit, when it was updated, Log a sale and the mic", () => {
+    const w = describeWidget(SAFE_TO_SPEND_WIDGET, bizInput());
+    expect(w.texts).toEqual(["SOLD TODAY", "Updated 9:40 am", "₦93,347.50", "Profit this month: ₦41,200", "Log a sale"]);
+    expect(w.taps).toEqual(["OPEN_APP", "pennyplan://add?side=business&kind=sale", "pennyplan://add?side=business&kind=sale&speak=1"]);
+    expect(w.texts.join(" ")).not.toMatch(/safe to spend|Log a spend|Set a weekly limit/i);
+  });
+
+  it("a month under: Business Home's own words, never a minus sign", () => {
+    const w = describeWidget(SAFE_TO_SPEND_WIDGET, bizInput({ snapshot: biz({ profitMonthKobo: -250_000 }) }));
+    expect(w.texts).toContain("Profit this month: Under by ₦2,500");
+    expect(w.texts.join(" ")).not.toContain("-");
+  });
+
+  it("nothing sold yet today: ₦0", () => {
+    expect(describeWidget(SAFE_TO_SPEND_WIDGET, bizInput({ snapshot: biz({ soldTodayKobo: 0 }) })).texts).toContain("₦0");
+  });
+
+  it("with amounts hidden, shows no amount anywhere", () => {
+    const w = describeWidget(SAFE_TO_SPEND_WIDGET, bizInput({ hide: true }));
+    expect(w.texts).toEqual(["SOLD TODAY", "Updated 9:40 am", widgetCopyEnglish.amountHidden, "Log a sale"]);
+    expect(w.texts.join(" ")).not.toMatch(/₦|\d+,\d{3}/);
+  });
+
+  it("with figures from an earlier day: no figure, a line to open the app for today's sales", () => {
+    const w = describeWidget(SAFE_TO_SPEND_WIDGET, bizInput({ now: AT + 24 * 60 * 60 * 1000 }));
+    expect(w.texts).toEqual(["SOLD TODAY", "Updated 9:40 am", widgetCopyEnglish.staleBusinessBody, "Log a sale"]);
+    expect(w.texts.join(" ")).not.toContain("₦");
+  });
+
+  it("in Pidgin: the draft lines; in Yoruba: English for the widget's own words", () => {
+    const pcm = describeWidget(SAFE_TO_SPEND_WIDGET, bizInput({ lang: "PCM" }));
+    expect(pcm.texts).toContain(widgetCopy("PCM").logSale);
+    expect(pcm.texts[0]).toBe(widgetCopy("PCM").soldToday.toUpperCase());
+    const yo = describeWidget(SAFE_TO_SPEND_WIDGET, bizInput({ lang: "YO" }));
+    expect(yo.texts).toContain("Log a sale");
+    expect(yo.texts.every((t) => t.trim() !== "" && !/[{}]/.test(t))).toBe(true);
+  });
+
+  it("the dark widget: the same card as the personal one", () => {
+    type D = { props: { backgroundColor?: string; borderColor?: { top?: string } }; children?: D[] };
+    const all = (n: D): D[] => [n, ...(n.children ?? []).flatMap(all)];
+    const dark = all(buildWidgetTree(widgetFor(SAFE_TO_SPEND_WIDGET, bizInput(), "dark")) as D);
+    expect(dark[0].props).toMatchObject({ backgroundColor: "#1A2B3D", borderColor: { top: "#1E2A3D" } });
+    expect(dark.map((n) => n.props.backgroundColor)).toContain("#FB923C");
+  });
+});
+
+describe("the 2×1 widget follows the side", () => {
+  it("says Log a sale, opening the business Add sheet on Sale, when the Business Home wrote last (even a day later)", () => {
+    for (const over of [{}, { now: AT + 2 * 24 * 60 * 60 * 1000 }, { hide: true }]) {
+      const w = describeWidget(LOG_SPEND_WIDGET, bizInput(over));
+      expect(w.texts).toEqual(["Log a sale"]);
+      expect(w.taps).toEqual([LINKS.logSale]);
+    }
+  });
+
+  it("says Log a spend for the personal side and with nothing kept", () => {
+    expect(describeWidget(LOG_SPEND_WIDGET, input()).texts).toEqual(["Log a spend"]);
+    expect(describeWidget(LOG_SPEND_WIDGET, input({ snapshot: null })).taps).toEqual([LINKS.logSpend]);
+  });
+});
+
+describe("the snapshot's two sides", () => {
+  it("keeps only the business figures, the side, the owner and the time: never a name, an entry or an item", () => {
+    expect(Object.keys(biz()).sort()).toEqual(["profitMonthKobo", "side", "soldTodayKobo", "updatedAt", "userId", "v"]);
+    expect(sideOf(biz())).toBe("business");
+  });
+
+  it("reads an old snapshot (v1, no side) as personal; ignores a broken or unknown one", () => {
+    const kv = memoryKv();
+    const old = snap(); // what an app from before the business widget wrote: v1, no side
+    expect("side" in old).toBe(false);
+    kv.set(SNAPSHOT_KEY, JSON.stringify(old));
+    expect(sideOf(readSnapshot(kv))).toBe("personal");
+    expect(describeWidget(SAFE_TO_SPEND_WIDGET, input({ snapshot: readSnapshot(kv) })).texts).toContain("₦3,200");
+    for (const bad of [{ v: 2, side: "business", updatedAt: AT }, { v: 1, side: "business", updatedAt: AT, daysLeft: 1, period: "WEEK" }, { v: 3, updatedAt: AT }, "x"]) {
+      kv.set(SNAPSHOT_KEY, JSON.stringify(bad));
+      expect(readSnapshot(kv)).toBeNull();
+    }
+  });
+
+  it("the latest Home wins: each one writes only while it is in front", async () => {
+    const kv = memoryKv();
+    const refresh = jest.fn(async () => undefined);
+    const deps = { kv, refresh, userId: () => "user-ike" };
+    const personal = await renderHook((p: { active: boolean }) => useWidgetSnapshot({ safe: SAFE as never, updatedAt: AT, notCountedKobo: 0, lang: "EN", active: p.active }, deps), { initialProps: { active: true } });
+    expect(sideOf(readSnapshot(kv))).toBe("personal");
+    await personal.rerender({ active: false }); // the Business Home opened over it
+    const business = await renderHook((p: { active: boolean; sold: number }) => useBusinessWidgetSnapshot({ figures: { soldTodayKobo: p.sold, profitMonthKobo: 4_120_000 }, updatedAt: AT, lang: "EN", active: p.active }, deps), { initialProps: { active: true, sold: 9_334_750 } });
+    expect(readSnapshot(kv)).toEqual(biz());
+    // the personal Home, mounted underneath, draws again: it does not take the widget back
+    await personal.rerender({ active: false });
+    expect(sideOf(readSnapshot(kv))).toBe("business");
+    // back on the personal Home: personal again
+    await business.rerender({ active: false, sold: 9_334_750 });
+    await personal.rerender({ active: true });
+    expect(sideOf(readSnapshot(kv))).toBe("personal");
+    await personal.unmount();
+    await business.unmount();
+  });
+
+  it("the Business Home writes nothing without figures (loading, paused, no business)", async () => {
+    const kv = memoryKv();
+    await renderHook(() => useBusinessWidgetSnapshot({ figures: null, updatedAt: AT, lang: "EN" }, { kv, refresh: async () => undefined, userId: () => "user-ike" }));
+    expect(readSnapshot(kv)).toBeNull();
+  });
+
+  it("signing out clears a business snapshot too", () => {
+    const kv = memoryKv();
+    writeSnapshot(biz(), kv);
+    watchWidgetSession({ getSession: () => ({ status: "signed-out" }), subscribe: () => () => undefined, kv, refresh: async () => undefined });
+    expect(kv.data.has(SNAPSHOT_KEY)).toBe(false);
+    resetWidgetSessionWatchForTests();
   });
 });
