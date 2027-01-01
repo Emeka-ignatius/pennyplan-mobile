@@ -1,7 +1,7 @@
 import { MAX_CHARS } from "@/components/add/add-logic";
 import { memoryKv } from "@/lib/widget/kv";
 
-import { hubStep, INCOMING_ROUTE, KEEP_MS, MAX_SHARE_CHARS, redirectSystemPath, resetIncomingForTests, SHARE_KEY, takeKeptShare, textFromPayloads, type IncomingDeps, type SharePayloadLike } from "./incoming";
+import { hrefForSide, hubStep, INCOMING_ROUTE, KEEP_MS, MAX_SHARE_CHARS, redirectSystemPath, resetIncomingForTests, SHARE_KEY, takeKeptShare, textFromPayloads, type IncomingDeps, type SharePayloadLike } from "./incoming";
 
 const ALERT = "Acct:012****789 Amt:NGN5,000.00 DR Desc:TRF TO CHIOMA EZE Chg:NGN26.88 Date:26-Dec-2026 14:14";
 
@@ -120,6 +120,9 @@ describe("widget taps", () => {
     ["pennyplan://add", { pathname: "/add" }],
     ["pennyplan://add?tab=speak", { pathname: "/add", params: { tab: "speak" } }],
     ["pennyplan://budgets?budget=new", { pathname: "/budgets", params: { budget: "new" } }],
+    ["pennyplan://add?side=business&kind=sale", { pathname: "/business/add", params: { kind: "sale" } }],
+    ["pennyplan://add?side=business&kind=sale&speak=1", { pathname: "/business/add", params: { kind: "sale", speak: "1" } }],
+    ["pennyplan://add?side=business&kind=nonsense", { pathname: "/business/add", params: { kind: "sale" } }],
   ])("%s opens its screen in the app", (link, href) => {
     const { deps } = setup([]);
     expect(redirectSystemPath({ path: link, initial: true }, deps)).toBe(INCOMING_ROUTE);
@@ -132,6 +135,44 @@ describe("widget taps", () => {
     redirectSystemPath({ path: "pennyplan://add?tab=speak", initial: true }, deps);
     expect(hubStep("signed-out", deps)).toEqual({ kind: "go", href: "/" });
     expect(hubStep("app", deps)).toEqual({ kind: "go", href: "/" });
+  });
+});
+
+describe("a widget tap meets the sides the person has (hrefForSide)", () => {
+  const sale = { pathname: "/business/add", params: { kind: "sale" } } as const;
+  const saleSpeak = { pathname: "/business/add", params: { kind: "sale", speak: "1" } } as const;
+  const quick = { pathname: "/add" } as const;
+  const quickSpeak = { pathname: "/add", params: { tab: "speak" } } as const;
+
+  it("business-only: the personal quick add becomes the business Add sheet on Sale (Speak: listening); never a personal screen", () => {
+    expect(hrefForSide(quick, { side: "business-only", business: "on" })).toEqual(sale);
+    expect(hrefForSide(quickSpeak, { side: "business-only", business: "on" })).toEqual(saleSpeak);
+    expect(hrefForSide(sale, { side: "business-only", business: "on" })).toEqual(sale);
+    // the business turned off: the business screens (the "turned off" screen), not the personal side
+    expect(hrefForSide(quick, { side: "business-only", business: "paused" })).toBe("/business");
+    expect(hrefForSide(saleSpeak, { side: "business-only", business: "paused" })).toBe("/business");
+  });
+
+  it("both sides: each link opens its own side", () => {
+    expect(hrefForSide(quick, { side: "both", business: "on" })).toEqual(quick);
+    expect(hrefForSide(saleSpeak, { side: "both", business: "on" })).toEqual(saleSpeak);
+  });
+
+  it("no business on: the business link opens the personal quick add", () => {
+    expect(hrefForSide(sale, { side: "personal", business: "off" })).toEqual(quick);
+    expect(hrefForSide(saleSpeak, { side: "personal", business: "paused" })).toEqual(quickSpeak);
+    expect(hrefForSide(quickSpeak, { side: "personal", business: "off" })).toEqual(quickSpeak);
+  });
+
+  it("waits while the answer is still coming", () => {
+    expect(hrefForSide(quick, { side: "waiting", business: "loading" })).toBe("wait");
+    expect(hrefForSide(sale, { side: "personal", business: "loading" })).toBe("wait");
+    expect(hrefForSide(quick, { side: "personal", business: "loading" })).toEqual(quick); // a personal link for someone not business-only needs no business answer
+  });
+
+  it("other screens go as they are", () => {
+    expect(hrefForSide({ pathname: "/budgets", params: { budget: "new" } }, { side: "business-only", business: "on" })).toEqual({ pathname: "/budgets", params: { budget: "new" } });
+    expect(hrefForSide("/", { side: "waiting", business: "loading" })).toBe("/");
   });
 });
 

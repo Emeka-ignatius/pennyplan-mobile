@@ -18,6 +18,8 @@ import { useAccountNames } from "@/lib/queries/lookups";
 import { useMe } from "@/lib/queries/me";
 import { useBusinessState } from "@/lib/queries/onboarding";
 import { keys } from "@/lib/query/keys";
+import { useScreenFocused } from "@/lib/widget/screen-focus";
+import { useBusinessWidgetSnapshot } from "@/lib/widget/use-widget-snapshot";
 
 import { homeFigures, keepOf100, paceTip, salesAndCosts, type HomeRange } from "./business-logic";
 import { FirstSaleCard, MonthHero, ProfitHero, PutInCard, RangeChips, SoldCosts, TodaySection, WeekBars } from "./home-parts";
@@ -75,6 +77,10 @@ export function BusinessHome() {
   const seeAll = useCallback(() => router.navigate("/business/activity"), []);
   const report = useCallback(() => router.push("/business/report"), []);
   const offline = online === false || phone.sync === "offline";
+  // The home-screen widget shows this Home's own figures while it is in front (the last Home opened wins): never the name.
+  const focused = useScreenFocused();
+  const widgetFigures = useMemo(() => (my.status === "on" && f ? { soldTodayKobo: salesAndCosts(f.todayEntries).salesKobo, profitMonthKobo: f.ranges.month.netProfitKobo } : null), [my.status, f]);
+  useBusinessWidgetSnapshot({ figures: widgetFigures, updatedAt: entries.dataUpdatedAt, lang, active: focused });
 
   if (my.status === "paused") return <BusinessPausedScreen />;
 

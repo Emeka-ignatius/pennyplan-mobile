@@ -16,6 +16,22 @@ import { redirectSystemPath, resetIncomingForTests } from "@/lib/share/incoming"
 import { useKeptShare } from "@/lib/share/use-kept-share";
 import { memoryKv } from "@/lib/widget/kv";
 import { HIDE_KEY } from "@/lib/widget/snapshot";
+import type { PennyPlanDb } from "@/lib/offline-sync/db";
+import { openTestDiary } from "@/test/diary";
+
+import { fakeApi, ME } from "./home-harness";
+
+const mockApi = fakeApi();
+const mockDiary: { db: PennyPlanDb | null } = { db: null };
+jest.mock("@/lib/offline-sync/runtime", () => ({
+  getDb: async () => mockDiary.db,
+  subscribeNetwork: (cb: (v: boolean) => void) => {
+    cb(true);
+    return () => undefined;
+  },
+  sendNow: jest.fn(async () => ({ state: "offline", pending: 0 })),
+  startOfflineSync: jest.fn(() => () => undefined),
+}));
 
 const mockReplace = jest.fn();
 const mockPush = jest.fn();
@@ -33,7 +49,7 @@ import { WidgetAmountsRow } from "@/components/settings/widget-amounts-row";
 const ALERT = "Acct:012****789 Amt:NGN2,000.00 DR Desc:POS PURCHASE";
 
 function wrap(ui: ReactElement, gate: Gate) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   return (
     <QueryClientProvider client={client}>
       <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
@@ -57,11 +73,32 @@ function KeptShareProbe() {
 
 const tick = () => new Promise((r) => setTimeout(r, 10));
 
-beforeEach(() => {
+const realFetch = globalThis.fetch;
+beforeAll(() => {
+  globalThis.fetch = mockApi.fetch as unknown as typeof fetch;
+});
+afterAll(() => {
+  globalThis.fetch = realFetch;
+});
+
+const BUSINESS = { name: "Ike's Kitchen", startedOn: "2026-11-01", openingCashKobo: null, paused: false, sells: "FOOD", createdAt: "2026-11-01T08:00:00.000Z" };
+/** who is signed in: personal only (no business), both sides, or business only (with the business on, turned off, or no answer yet) */
+function person(useFor: "PERSONAL" | "BOTH" | "BUSINESS", business: "on" | "paused" | "none" | "hang" = useFor === "PERSONAL" ? "none" : "on") {
+  mockApi.routes["GET /v1/me"] = () => ({ status: 200, body: { ...ME, useFor } });
+  mockApi.routes["GET /v1/business"] = () => (business === "hang" ? "hang" : business === "none" ? { status: 404, body: { code: "NOT_FOUND", details: { reason: "NOT_TURNED_ON" } } } : { status: 200, body: { ...BUSINESS, paused: business === "paused" } });
+}
+
+beforeEach(async () => {
   mockReplace.mockClear();
   mockPush.mockClear();
   mockKv.clear();
   resetIncomingForTests();
+  for (const k of Object.keys(mockApi.routes)) delete mockApi.routes[k];
+  person("PERSONAL");
+  mockDiary.db = await openTestDiary();
+});
+afterEach(async () => {
+  await mockDiary.db?.close().catch(() => undefined);
 });
 
 describe("/incoming", () => {
@@ -107,6 +144,56 @@ describe("/incoming", () => {
     await render(wrap(<Incoming />, "app"));
     await waitFor(() => expect(mockReplace).toHaveBeenCalled());
     expect(mockReplace).toHaveBeenCalledWith({ pathname: "/add", params: { tab: "speak" } });
+  });
+});
+
+describe("/incoming, the business widget's links", () => {
+  const tap = async (link: string) => {
+    redirectSystemPath({ path: link, initial: true });
+    await render(wrap(<Incoming />, "app"));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalled());
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    return mockReplace.mock.calls[0][0];
+  };
+
+  it("Log a sale opens the business Add sheet on Sale; the mic opens it listening", async () => {
+    person("BUSINESS");
+    expect(await tap("pennyplan://add?side=business&kind=sale")).toEqual({ pathname: "/business/add", params: { kind: "sale" } });
+    mockReplace.mockClear();
+    resetIncomingForTests();
+    expect(await tap("pennyplan://add?side=business&kind=sale&speak=1")).toEqual({ pathname: "/business/add", params: { kind: "sale", speak: "1" } });
+  });
+
+  it("a business-only person never lands on the personal quick add (an old Log a spend widget): the business Add sheet on Sale", async () => {
+    person("BUSINESS");
+    expect(await tap("pennyplan://add")).toEqual({ pathname: "/business/add", params: { kind: "sale" } });
+  });
+
+  it("a business-only person whose business is turned off: the business screens", async () => {
+    person("BUSINESS", "paused");
+    expect(await tap("pennyplan://add?tab=speak")).toBe("/business");
+  });
+
+  it("someone with both: each link opens its own side", async () => {
+    person("BOTH");
+    expect(await tap("pennyplan://add?side=business&kind=sale")).toEqual({ pathname: "/business/add", params: { kind: "sale" } });
+    mockReplace.mockClear();
+    resetIncomingForTests();
+    expect(await tap("pennyplan://add")).toEqual({ pathname: "/add" });
+  });
+
+  it("someone with no business: Log a sale opens the personal quick add", async () => {
+    person("PERSONAL");
+    expect(await tap("pennyplan://add?side=business&kind=sale&speak=1")).toEqual({ pathname: "/add", params: { tab: "speak" } });
+  });
+
+  it("waits for the business's answer rather than guess a side", async () => {
+    person("BUSINESS", "hang");
+    redirectSystemPath({ path: "pennyplan://add", initial: true });
+    await render(wrap(<Incoming />, "app"));
+    await tick();
+    await tick();
+    expect(mockReplace).not.toHaveBeenCalledWith({ pathname: "/add" });
   });
 });
 
